@@ -114,11 +114,23 @@
   var data = null, sortKey = "last_seen", sortDesc = true;
   var fixing = null;
   var cols = [["name", "Wine"], ["producer", "Producer"], ["vintage", "Vintage"], ["region", "Region"], ["country", "Country"],
-              ["style", "Style"], ["grapes", "Grapes"], ["checked", "Checked"], ["scans", "Scans", 1], ["first_seen", "First scanned"], ["last_seen", "Last scanned"]];
+              ["style", "Style"], ["grapes", "Grapes"], ["checked", "Checked"], ["price_usd", "Price ($)", 1], ["price_source", "Price from"], ["price_url", "Shop link"],
+              ["scans", "Scans", 1], ["first_seen", "First scanned"], ["last_seen", "Last scanned"]];
 
   function day(t) { return t ? new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function cell(w, k) { if (k === "first_seen" || k === "last_seen") return day(w[k]); if (k === "checked") return w[k] ? "✓" : ""; return w[k] == null ? "" : w[k]; }
+  function cell(w, k) {
+    if (k === "first_seen" || k === "last_seen") return day(w[k]);
+    if (k === "checked") return w[k] ? "✓" : "";
+    if (k === "price_usd") return w[k] ? Math.round(w[k] * 100) / 100 : "";
+    return w[k] == null ? "" : w[k];
+  }
+  // in the table a shop link is clickable (the CSV keeps the full address)
+  function show(w, k) {
+    if (k === "price_url" && w[k]) { var h = ""; try { h = new URL(w[k]).hostname.replace(/^www\./, ""); } catch (e) { h = "link"; }
+      return '<a href="' + esc(w[k]) + '" target="_blank" rel="noopener">' + esc(h) + "</a>"; }
+    return esc(cell(w, k));
+  }
 
   async function load() {
     var url = store.get("jero.url").replace(/\/+$/, ""), key = store.get("jero.admin");
@@ -163,7 +175,7 @@
     var rows = shown();
     $("count").textContent = rows.length.toLocaleString() + " wines";
     $("winesTable").innerHTML = "<tr><th></th>" + cols.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? " class=num" : "") + ">" + c[1] + (sortKey === c[0] ? (sortDesc ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr>" +
-      rows.map(function (w, i) { return '<tr><td><button class="fix" data-i="' + i + '">Fix</button></td>' + cols.map(function (c) { var v = esc(cell(w, c[0])); return "<td" + (c[2] ? " class=num" : "") + (c[0] === "checked" ? " class=tick" : "") + ">" + v + "</td>"; }).join("") + "</tr>"; }).join("");
+      rows.map(function (w, i) { return '<tr><td><button class="fix" data-i="' + i + '">Fix</button></td>' + cols.map(function (c) { var v = show(w, c[0]); return "<td" + (c[2] ? " class=num" : "") + (c[0] === "checked" ? " class=tick" : "") + ">" + v + "</td>"; }).join("") + "</tr>"; }).join("");
     Array.prototype.forEach.call(document.querySelectorAll("#winesTable button.fix"), function (b) {
       b.onclick = function () { openFix(rows[+b.getAttribute("data-i")]); };
     });
