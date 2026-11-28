@@ -32,6 +32,7 @@
   table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
   th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { position: sticky; top: 0; background: var(--card); color: var(--ink-2); font-weight: 600; cursor: pointer; user-select: none; }
+  .long { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr:last-child td { border-bottom: 0; }
   .tick { color: var(--ok); font-weight: 700; }
@@ -114,7 +115,8 @@
   var data = null, sortKey = "last_seen", sortDesc = true;
   var fixing = null;
   var cols = [["name", "Wine"], ["producer", "Producer"], ["vintage", "Vintage"], ["region", "Region"], ["country", "Country"],
-              ["style", "Style"], ["grapes", "Grapes"], ["checked", "Checked"], ["price_usd", "Price ($)", 1], ["price_source", "Price from"], ["price_url", "Shop link"],
+              ["style", "Style"], ["grapes", "Grapes"], ["grape_percent", "Blend %"], ["checked", "Checked"], ["score", "Score", 1], ["critics", "Critics"],
+              ["aromas", "Aromas"], ["palate", "Palate"], ["food", "Food"], ["drink_window", "Drink"], ["fun_fact", "Fun fact"], ["price_usd", "Price ($)", 1], ["price_source", "Price from"], ["price_url", "Shop link"],
               ["scans", "Scans", 1], ["first_seen", "First scanned"], ["last_seen", "Last scanned"]];
 
   function day(t) { return t ? new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") : ""; }
@@ -129,6 +131,8 @@
   function show(w, k) {
     if (k === "price_url" && w[k]) { var h = ""; try { h = new URL(w[k]).hostname.replace(/^www\./, ""); } catch (e) { h = "link"; }
       return '<a href="' + esc(w[k]) + '" target="_blank" rel="noopener">' + esc(h) + "</a>"; }
+    // long text is cut in the table (hover shows it all; the CSV has it in full)
+    if (["aromas", "palate", "food", "critics", "fun_fact"].indexOf(k) >= 0 && w[k]) return '<span class="long" title="' + esc(w[k]) + '">' + esc(w[k]) + "</span>";
     return esc(cell(w, k));
   }
 
