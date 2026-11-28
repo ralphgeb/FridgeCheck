@@ -41,6 +41,13 @@
   .bars div { flex: 1; background: var(--wine); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
   #login { max-width: 460px; }
   .hidden { display: none; }
+  button.fix { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; background: var(--wine-soft); color: var(--wine); }
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+  .sheet .card { width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; }
+  @media (min-width: 640px) { .sheet { align-items: center; } .sheet .card { border-radius: 20px; } }
+  .sheet label { display: block; font-size: 12.5px; color: var(--ink-2); margin: 10px 0 4px; }
+  .sheet input, .sheet select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .sheet .was { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
 </style>
 </head>
 <body>
@@ -78,6 +85,24 @@
     <div class="muted" id="count" style="margin-bottom:8px"></div>
     <div class="scroll" style="max-height:70vh"><table id="winesTable"></table></div>
   </div>
+
+  <div id="sheet" class="sheet hidden">
+    <div class="card">
+      <h2 style="margin-top:0">Fix this wine</h2>
+      <p class="was" id="fixWas"></p>
+      <p class="was">The fix replaces this wine everywhere: the online list, and every phone's scan list, cellar and tastings the next time the app opens.</p>
+      <label>Producer</label><input id="fProducer">
+      <label>Wine name</label><input id="fName">
+      <label>Vintage (empty if none)</label><input id="fVintage" inputmode="numeric">
+      <label>Region</label><input id="fRegion">
+      <label>Country</label><input id="fCountry">
+      <label>Style</label>
+      <select id="fStyle"><option>red</option><option>white</option><option>rose</option><option>sparkling</option><option>sweet</option><option>fortified</option><option>orange</option></select>
+      <label>Grapes (comma between them)</label><input id="fGrapes">
+      <div id="fixErr" class="err"></div>
+      <div class="row" style="margin-top:14px"><button id="fixSave">Save the fix</button><button id="fixCancel" class="quiet">Cancel</button></div>
+    </div>
+  </div>
 </div>
 <script>
 (function () {
@@ -86,6 +111,7 @@
                 del: function (k) { try { localStorage.removeItem(k); } catch (e) {} } };
   var $ = function (id) { return document.getElementById(id); };
   var data = null, sortKey = "last_seen", sortDesc = true;
+  var fixing = null;
   var cols = [["name", "Wine"], ["producer", "Producer"], ["vintage", "Vintage"], ["region", "Region"], ["country", "Country"],
               ["style", "Style"], ["grapes", "Grapes"], ["checked", "Checked"], ["scans", "Scans", 1], ["first_seen", "First scanned"], ["last_seen", "Last scanned"]];
 
@@ -135,12 +161,44 @@
   function table() {
     var rows = shown();
     $("count").textContent = rows.length.toLocaleString() + " wines";
-    $("winesTable").innerHTML = "<tr>" + cols.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? " class=num" : "") + ">" + c[1] + (sortKey === c[0] ? (sortDesc ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr>" +
-      rows.map(function (w) { return "<tr>" + cols.map(function (c) { var v = esc(cell(w, c[0])); return "<td" + (c[2] ? " class=num" : "") + (c[0] === "checked" ? " class=tick" : "") + ">" + v + "</td>"; }).join("") + "</tr>"; }).join("");
+    $("winesTable").innerHTML = "<tr><th></th>" + cols.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? " class=num" : "") + ">" + c[1] + (sortKey === c[0] ? (sortDesc ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr>" +
+      rows.map(function (w, i) { return '<tr><td><button class="fix" data-i="' + i + '">Fix</button></td>' + cols.map(function (c) { var v = esc(cell(w, c[0])); return "<td" + (c[2] ? " class=num" : "") + (c[0] === "checked" ? " class=tick" : "") + ">" + v + "</td>"; }).join("") + "</tr>"; }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#winesTable button.fix"), function (b) {
+      b.onclick = function () { openFix(rows[+b.getAttribute("data-i")]); };
+    });
     Array.prototype.forEach.call(document.querySelectorAll("#winesTable th"), function (th) {
       th.onclick = function () { var k = th.getAttribute("data-k"); if (sortKey === k) sortDesc = !sortDesc; else { sortKey = k; sortDesc = true; } table(); };
     });
   }
+
+  function openFix(w) {
+    if (!w.key) { alert("Deploy the latest worker first (the list has no wine keys yet)."); return; }
+    fixing = w;
+    $("fixWas").textContent = "Saved as: " + [w.producer, w.name, w.vintage].filter(Boolean).join(" · ");
+    $("fProducer").value = w.producer || ""; $("fName").value = w.name || ""; $("fVintage").value = w.vintage || "";
+    $("fRegion").value = w.region || ""; $("fCountry").value = w.country || ""; $("fStyle").value = w.style || "red";
+    $("fGrapes").value = w.grapes || ""; $("fixErr").textContent = "";
+    $("sheet").classList.remove("hidden");
+  }
+  async function saveFix() {
+    var wine = { producer: $("fProducer").value.trim(), name: $("fName").value.trim(), vintage: $("fVintage").value.trim(),
+                 region: $("fRegion").value.trim(), country: $("fCountry").value.trim(), style: $("fStyle").value };
+    var g = $("fGrapes").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (g.join(", ") !== (fixing.grapes || "")) { wine.grapes = g; wine.grape_percent = null; }
+    if (!wine.name) { $("fixErr").textContent = "The wine needs a name."; return; }
+    $("fixSave").disabled = true;
+    try {
+      var r = await fetch(store.get("jero.url").replace(/\/+$/, "") + "/admin/fix", { method: "POST",
+        headers: { "x-jero-admin": store.get("jero.admin"), "content-type": "application/json" },
+        body: JSON.stringify({ from: fixing.key, wine: wine }) });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+      $("sheet").classList.add("hidden"); fixing = null; load();
+    } catch (e) { $("fixErr").textContent = (e && e.message) || "Could not save."; }
+    $("fixSave").disabled = false;
+  }
+  $("fixSave").onclick = saveFix;
+  $("fixCancel").onclick = function () { $("sheet").classList.add("hidden"); fixing = null; };
 
   function csv() {
     var lines = [cols.map(function (c) { return c[1]; }).join(",")].concat(shown().map(function (w) {
