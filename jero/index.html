@@ -78,6 +78,16 @@
     <div class="card"><div class="bars" id="bars"></div><div class="muted" style="font-size:12px;margin-top:6px" id="barsNote"></div></div>
     <div class="scroll" style="margin-top:10px;max-height:260px"><table id="daysTable"></table></div>
 
+    <h2>Searches and calls per day</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">Every outside service the app uses: Claude (text), Claude paid web searches, Google Vision (image search), Brave (web search; "free" = answered from our own 30-day memory) and shared label photos. Dollars are our estimates.</div>
+    <div class="tiles" id="useTiles"></div>
+    <div class="scroll" style="margin-top:10px;max-height:300px"><table id="useTable"></table></div>
+
+    <h2>Label photos</h2>
+    <div class="muted" id="photoNote" style="font-size:12px;margin-bottom:6px">Only from phones that switched on Share label photos.</div>
+    <div class="row"><button id="loadPhotos">Show the photos</button></div>
+    <div id="photos" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+
     <h2>Wines</h2>
     <div class="row">
       <input id="q" class="grow" placeholder="Search name, producer, region, country…">
@@ -164,8 +174,42 @@
     $("barsNote").textContent = days.length ? "Last " + last.length + " days (phones are counted from build 92 on; older scans carry no phone count)." : "Phone counts start with the next app build.";
     $("daysTable").innerHTML = "<tr><th>Day</th><th class=num>Phones</th><th class=num>Scans</th></tr>" +
       days.map(function (d) { return "<tr><td>" + d.day + "</td><td class=num>" + d.phones + "</td><td class=num>" + d.scans + "</td></tr>"; }).join("");
+    usage();
     table();
   }
+
+  var NAMES = { claude: "Claude (text)", claude_web: "Claude paid web search", vision: "Google Vision", brave: "Brave search", photos: "Label photos" };
+  function usage() {
+    var rows = data.services || [], today = new Date().toISOString().slice(0, 10);
+    var tod = rows.filter(function (r) { return r.day === today; });
+    $("useTiles").innerHTML = Object.keys(NAMES).map(function (k) {
+      var r = tod.filter(function (x) { return x.service === k; })[0] || { calls: 0, cached: 0, usd: 0 };
+      return '<div class="card tile"><div class="v">' + r.calls + '</div><div class="l">' + NAMES[k] + " today" + (k === "brave" ? " (" + r.cached + " free)" : "") +
+             (r.usd ? " · $" + (Math.round(r.usd * 100) / 100) : "") + "</div></div>";
+    }).join("");
+    $("useTable").innerHTML = "<tr><th>Day</th><th>Service</th><th class=num>Calls</th><th class=num>Free (cached)</th><th class=num>$</th></tr>" +
+      (rows.length ? rows.map(function (r) { return "<tr><td>" + r.day + "</td><td>" + (NAMES[r.service] || r.service) + "</td><td class=num>" + r.calls + "</td><td class=num>" + (r.cached || 0) + "</td><td class=num>" + (Math.round(r.usd * 1000) / 1000) + "</td></tr>"; }).join("")
+                   : "<tr><td colspan=5>Counting starts once the new worker is deployed.</td></tr>");
+  }
+
+  async function showPhotos() {
+    var url = store.get("jero.url").replace(/\/+$/, ""), key = store.get("jero.admin");
+    $("photos").innerHTML = "";
+    try {
+      var r = await fetch(url + "/admin/photos", { headers: { "x-jero-admin": key } });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+      $("photoNote").textContent = j.count + " photos, " + Math.round(j.bytes / 1e5) / 10 + " MB stored (showing the newest " + j.photos.length + ").";
+      j.photos.forEach(function (p) {
+        var img = document.createElement("img");
+        img.style.cssText = "height:140px;border-radius:8px;background:#eee"; img.title = p.wine_key + " · " + p.day; img.loading = "lazy";
+        $("photos").appendChild(img);
+        fetch(url + "/admin/photo?id=" + encodeURIComponent(p.id), { headers: { "x-jero-admin": key } })
+          .then(function (x) { return x.blob(); }).then(function (b) { img.src = URL.createObjectURL(b); });
+      });
+    } catch (e) { $("photoNote").textContent = (e && e.message) || "Could not load the photos."; }
+  }
+  $("loadPhotos").onclick = showPhotos;
 
   function shown() {
     var q = $("q").value.trim().toLowerCase();
