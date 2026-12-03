@@ -107,7 +107,8 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <div><div class="eyebrow">Jero · owner only</div><h1>Dashboard</h1></div>
+    <div><div class="eyebrow">Jero · owner only</div><h1>Dashboard</h1>
+      <div class="seg hidden" id="tabs" style="margin-top:10px"><button data-t="scans" class="on">Scans</button><button data-t="store">App Store</button></div></div>
     <div class="datebox hidden" id="datebox">
       <button class="quiet" id="prev" aria-label="Previous day">‹</button>
       <input type="date" id="date">
@@ -176,6 +177,25 @@
     <div class="row" style="margin-top:18px;justify-content:space-between"><span class="muted" style="font-size:12px" id="stamp"></span><button id="out" class="quiet">Sign out</button></div>
   </div>
 
+  <div id="store" class="hidden">
+    <p class="hint" id="storeNote">Apple's daily reports, about a day late. Updated once a day by GitHub (App Store numbers workflow).</p>
+    <div class="grid g4" id="storeKpis"></div>
+    <section class="card">
+      <div class="spread">
+        <div><h2>Downloads and subscribers per day</h2><p class="hint" style="margin:0">Bars: first-time downloads. Dots: paying subscribers.</p></div>
+        <div class="seg" id="storeRange"><button data-n="14">14 days</button><button data-n="30" class="on">30 days</button><button data-n="45">45 days</button></div>
+      </div>
+      <div class="chart" id="storeChart"></div>
+      <div class="axis" id="storeAxis"></div>
+      <div class="legend" style="margin-top:8px"><span><i style="background:var(--wine-2)"></i>Downloads</span><span><i style="background:var(--ink);border-radius:50%"></i>Paying subscribers</span></div>
+    </section>
+    <section class="grid g2">
+      <div class="card"><h2>Subscription events</h2><p class="hint">In the chosen period, as Apple names them.</p><div style="overflow-x:auto"><table id="storeEvents"></table></div></div>
+      <div class="card"><h2>Downloads by country</h2><p class="hint">First-time downloads in the chosen period.</p><ul class="rank" id="storeCountries"></ul></div>
+    </section>
+    <div class="row" style="margin-top:18px;justify-content:space-between"><span class="muted" style="font-size:12px" id="storeStamp"></span></div>
+  </div>
+
   <div id="sheet" class="sheet hidden">
     <div class="card">
       <h2 style="margin-top:0">Fix this wine</h2>
@@ -236,7 +256,8 @@
       var j = await r.json();
       if (!r.ok) throw new Error(j.error || ("Error " + r.status));
       data = j; sel = sel || todayISO();
-      $("login").classList.add("hidden"); $("main").classList.remove("hidden"); $("datebox").classList.remove("hidden");
+      $("login").classList.add("hidden"); $("tabs").classList.remove("hidden");
+      if (window.jeroTab === "store") { window.jeroStore(); } else { $("main").classList.remove("hidden"); $("datebox").classList.remove("hidden"); }
       render();
     } catch (e) {
       $("login").classList.remove("hidden"); $("main").classList.add("hidden");
@@ -458,6 +479,80 @@
   });
   $("url").value = store.get("jero.url");
   load();
+})();
+</script>
+<script>
+// App Store tab: GET /admin/metrics (the worker keeps what asc-metrics.yml sent).
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var get = function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  var m = null, span = 30;
+  try { window.jeroTab = localStorage.getItem("jero.tab") || "scans"; } catch (e) { window.jeroTab = "scans"; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function n(x) { return Math.round(x || 0).toLocaleString(); }
+  function money(x) { return "$" + (x || 0).toFixed(2); }
+  function sum(a, f) { return a.reduce(function (s, x) { return s + (f(x) || 0); }, 0); }
+  function nice(s) { return new Date(s + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" }); }
+  function setTab(t) {
+    window.jeroTab = t; try { localStorage.setItem("jero.tab", t); } catch (e) {}
+    [].forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.dataset.t === t); });
+    $("main").classList.toggle("hidden", t !== "scans"); $("datebox").classList.toggle("hidden", t !== "scans");
+    $("store").classList.toggle("hidden", t !== "store");
+    if (t === "store") load();
+  }
+  window.jeroStore = function () { setTab("store"); };
+  $("tabs").addEventListener("click", function (e) { if (e.target.dataset.t) setTab(e.target.dataset.t); });
+  $("storeRange").addEventListener("click", function (e) {
+    if (!e.target.dataset.n) return; span = +e.target.dataset.n;
+    [].forEach.call($("storeRange").children, function (b) { b.classList.toggle("on", b === e.target); }); render();
+  });
+  async function load() {
+    var url = get("jero.url").replace(/\/+$/, ""), key = get("jero.admin");
+    if (!url || !key) return;
+    try {
+      var r = await fetch(url + "/admin/metrics", { headers: { "x-jero-admin": key } });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+      m = j; render();
+    } catch (e) {
+      $("storeKpis").innerHTML = '<div class="card err">Could not load the App Store numbers (' + esc(e.message) +
+        '). If it says "no", paste the latest worker.js into Cloudflare and Deploy.</div>';
+    }
+  }
+  function kpi(label, v, sub) { return '<div class="card kpi"><div class="l"><i></i>' + esc(label) + '</div><div class="v">' + v + '</div><div class="muted" style="font-size:12.5px">' + esc(sub) + '</div></div>'; }
+  function render() {
+    if (!m) return;
+    var all = m.days || [];
+    if (!all.length) { $("storeKpis").innerHTML = '<div class="card muted">No App Store numbers yet. Run the "App Store numbers" workflow on GitHub (it needs the vendor number).</div>'; return; }
+    var days = all.slice(-span), lastSubs = all.filter(function (d) { return d.active_paid != null; }).slice(-1)[0];
+    var dl = sum(days, function (d) { return d.downloads; }), buys = sum(days, function (d) { return d.purchases; });
+    var proceeds = sum(days, function (d) { return d.proceeds_usd; });
+    var ev = {}; days.forEach(function (d) { Object.keys(d.events || {}).forEach(function (k) { ev[k] = (ev[k] || 0) + d.events[k]; }); });
+    var cancels = sum(Object.keys(ev).filter(function (k) { return /cancel|refund/i.test(k); }), function (k) { return ev[k]; });
+    $("storeKpis").innerHTML =
+      kpi("Paying subscribers", lastSubs ? n(lastSubs.active_paid) : "–", lastSubs ? "on " + nice(lastSubs.date) + (lastSubs.active_trial ? " · " + n(lastSubs.active_trial) + " on a free trial" : "") : "no subscription report yet") +
+      kpi("Downloads", n(dl), "first-time, last " + span + " days") +
+      kpi("New subscriptions", n(buys), (dl ? (100 * buys / dl).toFixed(1) + "% of downloads" : "–") + " · " + n(cancels) + " cancelled or refunded") +
+      kpi("Your proceeds", money(proceeds), "after Apple's share, last " + span + " days (approx. US dollars)");
+    var max = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.downloads; })));
+    var maxS = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.active_paid || 0; })));
+    $("storeChart").innerHTML = days.map(function (d) {
+      var dot = d.active_paid != null ? '<span class="dot" style="bottom:' + (100 * d.active_paid / maxS).toFixed(1) + '%"></span>' : "";
+      return '<div class="col" title="' + esc(nice(d.date) + ": " + n(d.downloads) + " downloads, " + (d.active_paid == null ? "–" : n(d.active_paid)) + " paying") + '"><div class="bar" style="height:' + (100 * d.downloads / max).toFixed(1) + '%"></div>' + dot + "</div>";
+    }).join("");
+    $("storeAxis").innerHTML = "<span>" + esc(nice(days[0].date)) + "</span><span>" + esc(nice(days[days.length - 1].date)) + "</span>";
+    var keys = Object.keys(ev).sort(function (a, b) { return ev[b] - ev[a]; });
+    $("storeEvents").innerHTML = keys.length ? "<tr><th>Event</th><th class='num'>Count</th></tr>" + keys.map(function (k) { return "<tr><td>" + esc(k) + "</td><td class='num'>" + n(ev[k]) + "</td></tr>"; }).join("")
+                                             : "<tr><td class='muted'>None yet</td></tr>";
+    var c = {}; days.forEach(function (d) { Object.keys(d.countries || {}).forEach(function (k) { c[k] = (c[k] || 0) + d.countries[k]; }); });
+    var top = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 12), cmax = top.length ? c[top[0]] : 1;
+    var names = (Intl.DisplayNames ? new Intl.DisplayNames(undefined, { type: "region" }) : null);
+    $("storeCountries").innerHTML = top.length ? top.map(function (k) {
+      var name = k; try { name = names ? names.of(k) : k; } catch (e) {}
+      return '<li><span class="name">' + esc(name) + '</span><span class="n">' + n(c[k]) + '</span><span class="track"><span class="fill" style="display:block;width:' + (100 * c[k] / cmax).toFixed(1) + '%"></span></span></li>';
+    }).join("") : '<li class="muted">None yet</li>';
+    $("storeStamp").textContent = m.updated ? "Updated " + new Date(m.updated * 1000).toLocaleString() : "";
+  }
 })();
 </script>
 </body>
