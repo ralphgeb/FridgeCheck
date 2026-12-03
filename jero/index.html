@@ -313,7 +313,7 @@
     var body = SERVICES.map(function (s) {
       var k = s[0], d = pick(function (r) { return r.day === sel; }, k), m = pick(function (r) { return r.day.slice(0, 7) === mon; }, k);
       var a = tot[k] || pick(function () { return true; }, k);
-      if (!d.calls && !m.calls && !a.calls) return "";
+      if (!d.calls && !m.calls && !a.calls && k !== "gemini" && k !== "lens") return "";   // Gemini and Lens always show, even at 0
       sums[0].usd += d.usd; sums[1].usd += m.usd; sums[2].usd += a.usd || 0;
       return '<tr><td><div class="svc"><i>' + s[3] + '</i><div>' + s[1] + "<small>" + s[2] + "</small></div></div></td>" + cell(d, k) + cell(m, k) + cell(a, k) + "</tr>";
     }).join("");
