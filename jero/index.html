@@ -4,44 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Jero scans</title>
+<title>Jero dashboard</title>
 <style>
   :root {
-    --bg: #F5F4F2; --card: #FFFFFF; --ink: #1F1418; --ink-2: #6E6267; --line: #E4E0DD; --wine: #8B1538; --wine-soft: #F3E6EA; --ok: #1F8A70;
+    --bg: #F5F4F2; --card: #FFFFFF; --ink: #1F1418; --ink-2: #6E6267; --ink-3: #A39599; --line: #E8E3E0; --wine: #8B1538; --wine-2: #C4566F;
+    --wine-soft: #F3E6EA; --ok: #1F8A70; --track: #F0ECEA;
+    --s-red: #8B1538; --s-white: #C9A227; --s-rose: #E07A93; --s-sparkling: #9C8B4A; --s-sweet: #B8701E; --s-fortified: #6B3A1E; --s-orange: #E08A3C;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #1A0910; --card: #26121A; --ink: #F5ECE6; --ink-2: #B9A6AC; --line: #43202C; --wine: #F0D9C4; --wine-soft: #3A1B26; --ok: #4FD1A9; }
+    :root { --bg: #1A0910; --card: #25111A; --ink: #F5ECE6; --ink-2: #B9A6AC; --ink-3: #7E6A71; --line: #3D1D29; --wine: #F0D9C4; --wine-2: #D98EA0;
+            --wine-soft: #3A1B26; --ok: #4FD1A9; --track: #321823; --s-red: #D9546F; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 16px 60px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 60px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
   .eyebrow { color: var(--wine); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-  h1 { font-size: 32px; margin: 2px 0 4px; letter-spacing: -.02em; }
-  .sub { color: var(--ink-2); margin: 0 0 22px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
-  .tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tile .l { color: var(--ink-2); font-size: 12.5px; }
-  h2 { font-size: 19px; margin: 26px 0 10px; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  h1 { font-size: 32px; margin: 2px 0 0; letter-spacing: -.02em; }
+  h2 { font-size: 18px; margin: 0 0 2px; letter-spacing: -.01em; }
+  .hint { color: var(--ink-2); font-size: 12.5px; margin: 0 0 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .grid { display: grid; gap: 12px; }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  section { margin-top: 14px; }
+  .kpi .l { color: var(--ink-2); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .kpi .l i { width: 8px; height: 8px; border-radius: 50%; background: var(--wine); display: inline-block; }
+  .kpi .v { font-size: 34px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+  .trio { display: flex; gap: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+  .trio div { flex: 1; }
+  .trio div + div { border-left: 1px solid var(--line); padding-left: 12px; }
+  .trio b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .trio span { color: var(--ink-3); font-size: 11.5px; }
+  .seg { display: inline-flex; background: var(--track); border-radius: 10px; padding: 3px; }
+  .seg button { background: transparent; color: var(--ink-2); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .spread { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-width: 0; }
   input.grow { flex: 1 1 220px; }
-  button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 10px 16px; background: var(--wine); color: var(--bg); cursor: pointer; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 9px 16px; background: var(--wine); color: var(--bg); cursor: pointer; }
   button.quiet { background: var(--wine-soft); color: var(--wine); }
-  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
-  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { position: sticky; top: 0; background: var(--card); color: var(--ink-2); font-weight: 600; cursor: pointer; user-select: none; }
-  .long { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .datebox { display: flex; align-items: center; gap: 6px; }
+  .datebox button { padding: 8px 12px; }
+  /* charts */
+  .chart { position: relative; height: 190px; display: flex; align-items: flex-end; gap: 3px; padding-top: 8px; }
+  .chart .col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; position: relative; }
+  .chart .bar { background: var(--wine-2); border-radius: 4px 4px 1px 1px; min-height: 2px; opacity: .55; transition: opacity .15s; }
+  .chart .col:hover .bar { opacity: .85; }
+  .chart .col.sel .bar { background: var(--wine); opacity: 1; }
+  .chart .dot { position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
+  .axis { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .tip { position: absolute; transform: translate(-50%, -100%); background: var(--ink); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  /* services */
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--ink-3); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tr:last-child td { border-bottom: 0; }
-  .tick { color: var(--ok); font-weight: 700; }
+  td .usd { display: block; color: var(--ink-3); font-size: 11.5px; }
+  tr.total td { font-weight: 650; border-bottom: 0; }
+  .svc { display: flex; align-items: center; gap: 10px; }
+  .svc i { width: 28px; height: 28px; border-radius: 8px; background: var(--wine-soft); color: var(--wine); display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; }
+  .svc small { display: block; color: var(--ink-3); font-size: 11.5px; }
+  /* ranked lists */
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 6px 0; }
+  .rank .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .rank .n { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .rank .track { grid-column: 1 / -1; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  .rank .fill { height: 100%; background: var(--wine-2); border-radius: 3px; }
+  .stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--track); margin: 8px 0 12px; }
+  .stack div { height: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: var(--ink-2); }
+  .chips i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .muted { color: var(--ink-2); }
   .err { color: #E5484D; margin: 8px 0; }
-  .bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; }
-  .bars div { flex: 1; background: var(--wine); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+  .wines th { position: sticky; top: 0; background: var(--card); cursor: pointer; user-select: none; }
+  .wines td, .wines th { font-size: 13px; padding: 8px 10px; }
+  .long { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .tick { color: var(--ok); font-weight: 700; }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary h2::after { content: " ›"; color: var(--ink-3); }
+  details[open] > summary h2::after { content: " ⌄"; }
   #login { max-width: 460px; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   button.fix { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; background: var(--wine-soft); color: var(--wine); }
   .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
   .sheet .card { width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; }
@@ -49,53 +100,80 @@
   .sheet label { display: block; font-size: 12.5px; color: var(--ink-2); margin: 10px 0 4px; }
   .sheet input, .sheet select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
   .sheet .was { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
-  .sheet.hidden { display: none; }   /* the sheet's own display rule comes later than .hidden: hide it explicitly */
+  @media (max-width: 520px) { .kpi .v { font-size: 30px; } h1 { font-size: 28px; } .card { padding: 15px; } th, td { padding: 9px 5px; }
+    .svc i, .svc small { display: none; } #services td, #services th { font-size: 13px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow">Jero · owner only</div>
-  <h1>Every wine scanned</h1>
-  <p class="sub">All scans from every phone, newest first. Updated the moment someone scans a label: reload to refresh.</p>
+  <div class="top">
+    <div><div class="eyebrow">Jero · owner only</div><h1>Dashboard</h1></div>
+    <div class="datebox hidden" id="datebox">
+      <button class="quiet" id="prev" aria-label="Previous day">‹</button>
+      <input type="date" id="date">
+      <button class="quiet" id="next" aria-label="Next day">›</button>
+    </div>
+  </div>
 
   <div id="login" class="card">
     <p style="margin-top:0">Enter the server address and the password (the <b>ADMIN_KEY</b> secret you set on the Cloudflare worker). They are kept in this browser only.</p>
-    <div class="row"><input id="url" class="grow" placeholder="https://your-worker.workers.dev" autocomplete="off"></div>
+    <div class="row" style="margin-bottom:10px"><input id="url" class="grow" placeholder="https://your-worker.workers.dev" autocomplete="off"></div>
     <div class="row"><input id="key" class="grow" type="password" placeholder="Password" autocomplete="current-password"><button id="go">Open</button></div>
     <div id="loginErr" class="err"></div>
   </div>
 
   <div id="main" class="hidden">
-    <div class="tiles">
-      <div class="card tile"><div class="v" id="tWines">–</div><div class="l">different wines</div></div>
-      <div class="card tile"><div class="v" id="tScans">–</div><div class="l">scans in total</div></div>
-      <div class="card tile"><div class="v" id="tPhones">–</div><div class="l">phones that have scanned</div></div>
-      <div class="card tile"><div class="v" id="tToday">–</div><div class="l">scans today</div></div>
-      <div class="card tile"><div class="v" id="tPhonesToday">–</div><div class="l">phones today</div></div>
-    </div>
+    <p class="hint" id="dayNote"></p>
+    <div class="grid g4" id="kpis"></div>
 
-    <h2>Scans per day</h2>
-    <div class="card"><div class="bars" id="bars"></div><div class="muted" style="font-size:12px;margin-top:6px" id="barsNote"></div></div>
-    <div class="scroll" style="margin-top:10px;max-height:260px"><table id="daysTable"></table></div>
+    <section class="card">
+      <div class="spread">
+        <div><h2>Scans and phones per day</h2><p class="hint" style="margin:0">Tap a day to see it everywhere on this page.</p></div>
+        <div class="seg" id="range"><button data-n="30" class="on">30 days</button><button data-n="90">90 days</button><button data-n="365">Year</button></div>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="axis" id="axis"></div>
+      <div class="legend" style="margin-top:8px"><span><i style="background:var(--wine-2)"></i>Scans</span><span><i style="background:var(--ink);border-radius:50%"></i>Phones</span></div>
+    </section>
 
-    <h2>Searches and calls per day</h2>
-    <div class="muted" style="font-size:12px;margin-bottom:6px">Every outside service the app uses: Claude (text), Claude paid web searches, Google Vision (image search), Brave (web search; "free" = answered from our own 30-day memory) and shared label photos. Dollars are our estimates.</div>
-    <div class="tiles" id="useTiles"></div>
-    <div class="scroll" style="margin-top:10px;max-height:300px"><table id="useTable"></table></div>
+    <section class="card">
+      <h2>Searches and calls</h2>
+      <p class="hint">Every outside service the app pays for, on the chosen day, in its month and since the start. Dollars are our estimates.</p>
+      <div style="overflow-x:auto"><table id="services"></table></div>
+    </section>
 
-    <h2>Label photos</h2>
-    <div class="muted" id="photoNote" style="font-size:12px;margin-bottom:6px">Only from phones that switched on Share label photos.</div>
-    <div class="row"><button id="loadPhotos">Show the photos</button></div>
-    <div id="photos" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+    <section class="grid g2">
+      <div class="card"><h2>Countries</h2><p class="hint" id="trendNote">Scans of each country's wines.</p><ul class="rank" id="countries"></ul></div>
+      <div class="card"><h2>Styles</h2><p class="hint">Share of all scans.</p><div class="stack" id="styleBar"></div><div class="chips" id="styleChips"></div>
+        <h2 style="margin-top:18px">Grapes</h2><p class="hint">Wines scanned with each grape.</p><ul class="rank" id="grapes"></ul></div>
+    </section>
 
-    <h2>Wines</h2>
-    <div class="row">
-      <input id="q" class="grow" placeholder="Search name, producer, region, country…">
-      <button id="csv">Download for Excel</button>
-      <button id="out" class="quiet">Sign out</button>
-    </div>
-    <div class="muted" id="count" style="margin-bottom:8px"></div>
-    <div class="scroll" style="max-height:70vh"><table id="winesTable"></table></div>
+    <section class="grid g2">
+      <div class="card"><h2>Most scanned wines</h2><p class="hint">All time.</p><ul class="rank" id="topWines"></ul></div>
+      <div class="card"><h2>Prices</h2><p class="hint">Bottle prices of the scanned wines (US dollars).</p><div id="prices"></div>
+        <h2 style="margin-top:18px">New wines per month</h2><p class="hint">Wines scanned for the first time.</p><div id="newWines"></div></div>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary><h2>Every wine</h2><p class="hint" style="margin:0">Search, fix a wrong wine, or download the list for Excel.</p></summary>
+        <div class="row" style="margin:14px 0 10px">
+          <input id="q" class="grow" placeholder="Search name, producer, region, country…">
+          <button id="csv">Download for Excel</button>
+        </div>
+        <div class="muted" id="count" style="margin-bottom:8px;font-size:13px"></div>
+        <div class="scroll" style="max-height:70vh"><table class="wines" id="winesTable"></table></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details id="photoBox">
+        <summary><h2>Label photos</h2><p class="hint" style="margin:0" id="photoNote">From phones that share label photos.</p></summary>
+        <div id="photos" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
+      </details>
+    </section>
+
+    <div class="row" style="margin-top:18px;justify-content:space-between"><span class="muted" style="font-size:12px" id="stamp"></span><button id="out" class="quiet">Sign out</button></div>
   </div>
 
   <div id="sheet" class="sheet hidden">
@@ -115,6 +193,7 @@
       <div class="row" style="margin-top:14px"><button id="fixSave">Save the fix</button><button id="fixCancel" class="quiet">Cancel</button></div>
     </div>
   </div>
+
 </div>
 <script>
 (function () {
@@ -122,39 +201,43 @@
                 set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
                 del: function (k) { try { localStorage.removeItem(k); } catch (e) {} } };
   var $ = function (id) { return document.getElementById(id); };
-  var data = null, sortKey = "last_seen", sortDesc = true;
-  var fixing = null;
+  var data = null, sel = "", range = +(store.get("jero.range") || 30), sortKey = "last_seen", sortDesc = true, fixing = null;
+  var SERVICES = [
+    ["gemini", "Gemini", "Reads new labels, fun facts, prices", "G"],
+    ["lens", "Google Lens", "Picture search for labels with no words", "L"],
+    ["vision", "Google Vision", "Older picture search", "V"],
+    ["claude", "Claude", "Fallback when Gemini has no answer", "C"],
+    ["claude_web", "Claude web search", "Paid grape check", "W"],
+    ["brave", "Brave search", "Web search (cached answers are free)", "B"],
+    ["photos", "Label photos", "Photos shared by phones", "P"]];
+  var STYLE = { red: "Red", white: "White", rose: "Rosé", sparkling: "Sparkling", sweet: "Sweet", fortified: "Fortified", orange: "Orange" };
   var cols = [["name", "Wine"], ["producer", "Producer"], ["vintage", "Vintage"], ["region", "Region"], ["country", "Country"],
               ["style", "Style"], ["grapes", "Grapes"], ["grape_percent", "Blend %"], ["checked", "Checked"], ["score", "Score", 1], ["critics", "Critics"],
               ["aromas", "Aromas"], ["palate", "Palate"], ["food", "Food"], ["drink_window", "Drink"], ["fun_fact", "Fun fact"], ["price_usd", "Price ($)", 1], ["price_source", "Price from"], ["price_url", "Shop link"],
               ["scans", "Scans", 1], ["first_seen", "First scanned"], ["last_seen", "Last scanned"]];
 
-  function day(t) { return t ? new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function cell(w, k) {
-    if (k === "first_seen" || k === "last_seen") return day(w[k]);
-    if (k === "checked") return w[k] ? "✓" : "";
-    if (k === "price_usd") return w[k] ? Math.round(w[k] * 100) / 100 : "";
-    return w[k] == null ? "" : w[k];
-  }
-  // in the table a shop link is clickable (the CSV keeps the full address)
-  function show(w, k) {
-    if (k === "price_url" && w[k]) { var h = ""; try { h = new URL(w[k]).hostname.replace(/^www\./, ""); } catch (e) { h = "link"; }
-      return '<a href="' + esc(w[k]) + '" target="_blank" rel="noopener">' + esc(h) + "</a>"; }
-    // long text is cut in the table (hover shows it all; the CSV has it in full)
-    if (["aromas", "palate", "food", "critics", "fun_fact"].indexOf(k) >= 0 && w[k]) return '<span class="long" title="' + esc(w[k]) + '">' + esc(w[k]) + "</span>";
-    return esc(cell(w, k));
-  }
+  function n(x) { return (x || 0).toLocaleString(); }
+  function usd(x) { x = x || 0; return x === 0 ? "$0" : x < 0.01 ? "<$0.01" : "$" + (x < 10 ? x.toFixed(2) : Math.round(x).toLocaleString()); }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function todayISO() { return iso(new Date()); }
+  function addDays(s, k) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return iso(d); }
+  function dayOf(t) { return t ? new Date(t * 1000).toISOString().slice(0, 10) : ""; }
+  function nice(s) { return new Date(s + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); }
+  function monthName(m) { return new Date(m + "-15T12:00:00Z").toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" }); }
+  function sum(a, f) { return a.reduce(function (s, x) { return s + (f(x) || 0); }, 0); }
 
   async function load() {
     var url = store.get("jero.url").replace(/\/+$/, ""), key = store.get("jero.admin");
-    if (!url || !key) { $("login").classList.remove("hidden"); $("main").classList.add("hidden"); return; }
+    if (!url || !key) { $("login").classList.remove("hidden"); $("main").classList.add("hidden"); $("datebox").classList.add("hidden"); return; }
     $("loginErr").textContent = "";
     try {
       var r = await fetch(url + "/admin/scans", { headers: { "x-jero-admin": key } });
       var j = await r.json();
       if (!r.ok) throw new Error(j.error || ("Error " + r.status));
-      data = j; $("login").classList.add("hidden"); $("main").classList.remove("hidden"); render();
+      data = j; sel = sel || todayISO();
+      $("login").classList.add("hidden"); $("main").classList.remove("hidden"); $("datebox").classList.remove("hidden");
+      render();
     } catch (e) {
       $("login").classList.remove("hidden"); $("main").classList.add("hidden");
       $("loginErr").textContent = (e && e.message) || "Could not reach the server.";
@@ -162,55 +245,132 @@
   }
 
   function render() {
-    var w = data.wines, days = data.days || [];
-    var today = new Date().toISOString().slice(0, 10), td = days.find(function (d) { return d.day === today; }) || {};
-    $("tWines").textContent = w.length.toLocaleString();
-    $("tScans").textContent = w.reduce(function (a, x) { return a + (x.scans || 0); }, 0).toLocaleString();
-    $("tPhones").textContent = data.phones ? data.phones.toLocaleString() : "–";
-    $("tToday").textContent = (td.scans || 0).toLocaleString();
-    $("tPhonesToday").textContent = (td.phones || 0).toLocaleString();
-    var last = days.slice(0, 30).reverse(), max = Math.max.apply(null, last.map(function (d) { return d.scans; }).concat([1]));
-    $("bars").innerHTML = last.map(function (d) { return '<div title="' + d.day + ": " + d.scans + " scans, " + d.phones + ' phones" style="height:' + Math.round(d.scans / max * 100) + '%"></div>'; }).join("");
-    $("barsNote").textContent = days.length ? "Last " + last.length + " days (phones are counted from build 92 on; older scans carry no phone count)." : "Phone counts start with the next app build.";
-    $("daysTable").innerHTML = "<tr><th>Day</th><th class=num>Phones</th><th class=num>Scans</th></tr>" +
-      days.map(function (d) { return "<tr><td>" + d.day + "</td><td class=num>" + d.phones + "</td><td class=num>" + d.scans + "</td></tr>"; }).join("");
-    usage();
-    table();
+    $("date").value = sel; $("date").max = todayISO();
+    var mon = sel.slice(0, 7);
+    $("dayNote").textContent = "Showing " + nice(sel) + " · its month is " + monthName(mon) + ".";
+    kpis(); chart(); services(); trends(); table();
+    $("stamp").textContent = "Loaded " + new Date((data.at || Date.now() / 1000) * 1000).toLocaleString();
   }
 
-  var NAMES = { claude: "Claude (text)", claude_web: "Claude paid web search", vision: "Google Vision", brave: "Brave search", photos: "Label photos" };
-  function usage() {
-    var rows = data.services || [], today = new Date().toISOString().slice(0, 10);
-    var tod = rows.filter(function (r) { return r.day === today; });
-    $("useTiles").innerHTML = Object.keys(NAMES).map(function (k) {
-      var r = tod.filter(function (x) { return x.service === k; })[0] || { calls: 0, cached: 0, usd: 0 };
-      return '<div class="card tile"><div class="v">' + r.calls + '</div><div class="l">' + NAMES[k] + " today" + (k === "brave" ? " (" + r.cached + " free)" : "") +
-             (r.usd ? " · $" + (Math.round(r.usd * 100) / 100) : "") + "</div></div>";
+  // ---- the four headline cards: the chosen day, its month, all time
+  function kpis() {
+    var days = data.days || [], mon = sel.slice(0, 7), w = data.wines || [];
+    var d = days.filter(function (x) { return x.day === sel; })[0] || {};
+    var mDays = days.filter(function (x) { return x.day.slice(0, 7) === mon; });
+    var m = (data.months || []).filter(function (x) { return x.month === mon; })[0];
+    var svc = data.services || [], tot = data.serviceTotals || [];
+    var cards = [
+      ["Scans", d.scans, m ? m.scans : sum(mDays, function (x) { return x.scans; }), sum(w, function (x) { return x.scans; }), n],
+      ["Phones scanning", d.phones, m ? m.phones : null, data.phones, n],
+      ["New wines", w.filter(function (x) { return dayOf(x.first_seen) === sel; }).length,
+                    w.filter(function (x) { return dayOf(x.first_seen).slice(0, 7) === mon; }).length, w.length, n],
+      ["Spent on services", sum(svc.filter(function (x) { return x.day === sel; }), function (x) { return x.usd; }),
+                    sum(svc.filter(function (x) { return x.day.slice(0, 7) === mon; }), function (x) { return x.usd; }),
+                    tot.length ? sum(tot, function (x) { return x.usd; }) : sum(svc, function (x) { return x.usd; }), usd]];
+    $("kpis").innerHTML = cards.map(function (c) {
+      var f = c[4];
+      return '<div class="card kpi"><div class="l"><i></i>' + c[0] + '</div><div class="v">' + f(c[1] || 0) + '</div>' +
+        '<div class="trio"><div><b>' + f(c[1] || 0) + '</b><span>Day</span></div><div><b>' + (c[2] == null ? "–" : f(c[2])) + '</b><span>Month</span></div>' +
+        '<div><b>' + (c[3] == null ? "–" : f(c[3])) + '</b><span>All time</span></div></div></div>';
     }).join("");
-    $("useTable").innerHTML = "<tr><th>Day</th><th>Service</th><th class=num>Calls</th><th class=num>Free (cached)</th><th class=num>$</th></tr>" +
-      (rows.length ? rows.map(function (r) { return "<tr><td>" + r.day + "</td><td>" + (NAMES[r.service] || r.service) + "</td><td class=num>" + r.calls + "</td><td class=num>" + (r.cached || 0) + "</td><td class=num>" + (Math.round(r.usd * 1000) / 1000) + "</td></tr>"; }).join("")
-                   : "<tr><td colspan=5>Counting starts once the new worker is deployed.</td></tr>");
   }
 
-  async function showPhotos() {
-    var url = store.get("jero.url").replace(/\/+$/, ""), key = store.get("jero.admin");
-    $("photos").innerHTML = "";
-    try {
-      var r = await fetch(url + "/admin/photos", { headers: { "x-jero-admin": key } });
-      var j = await r.json();
-      if (!r.ok) throw new Error(j.error || ("Error " + r.status));
-      $("photoNote").textContent = j.count + " photos, " + Math.round(j.bytes / 1e5) / 10 + " MB stored (showing the newest " + j.photos.length + ").";
-      j.photos.forEach(function (p) {
-        var img = document.createElement("img");
-        img.style.cssText = "height:140px;border-radius:8px;background:#eee"; img.title = p.wine_key + " · " + p.day; img.loading = "lazy";
-        $("photos").appendChild(img);
-        fetch(url + "/admin/photo?id=" + encodeURIComponent(p.id), { headers: { "x-jero-admin": key } })
-          .then(function (x) { return x.blob(); }).then(function (b) { img.src = URL.createObjectURL(b); });
-      });
-    } catch (e) { $("photoNote").textContent = (e && e.message) || "Could not load the photos."; }
+  // ---- bars = scans, dots = phones; tap a day to choose it
+  function chart() {
+    var by = {}; (data.days || []).forEach(function (x) { by[x.day] = x; });
+    var end = todayISO(); if (sel > end) end = sel;
+    var list = []; for (var i = range - 1; i >= 0; i--) { var k = addDays(end, -i); list.push({ day: k, scans: (by[k] || {}).scans || 0, phones: (by[k] || {}).phones || 0 }); }
+    var max = Math.max.apply(null, list.map(function (x) { return x.scans; }).concat([1]));
+    $("chart").style.gap = range > 120 ? "1px" : range > 40 ? "2px" : "4px";
+    $("chart").innerHTML = list.map(function (x) {
+      return '<div class="col' + (x.day === sel ? " sel" : "") + '" data-d="' + x.day + '" data-t="' + esc(nice(x.day) + " · " + x.scans + " scans · " + x.phones + " phones") + '">' +
+        (x.phones ? '<span class="dot" style="bottom:calc(' + (x.phones / max * 100) + '% - 3px)"></span>' : "") +
+        '<div class="bar" style="height:' + (x.scans / max * 100) + '%"></div></div>';
+    }).join("");
+    $("axis").innerHTML = "<span>" + nice(list[0].day) + "</span><span>" + max + " scans max</span><span>" + nice(list[list.length - 1].day) + "</span>";
+    var tip = null;
+    Array.prototype.forEach.call(document.querySelectorAll("#chart .col"), function (c) {
+      c.onclick = function () { sel = c.getAttribute("data-d"); render(); };
+      c.onmouseenter = function () {
+        tip = document.createElement("div"); tip.className = "tip"; tip.textContent = c.getAttribute("data-t");
+        tip.style.left = (c.offsetLeft + c.offsetWidth / 2) + "px"; tip.style.top = "0px";
+        $("chart").appendChild(tip);
+      };
+      c.onmouseleave = function () { if (tip) tip.remove(); tip = null; };
+    });
   }
-  $("loadPhotos").onclick = showPhotos;
 
+  // ---- one tidy row per service: day / month / all time
+  function services() {
+    var rows = data.services || [], mon = sel.slice(0, 7), tot = {};
+    (data.serviceTotals || []).forEach(function (t) { tot[t.service] = t; });
+    function pick(f, k) { var a = rows.filter(function (r) { return r.service === k && f(r); }); return { calls: sum(a, function (r) { return r.calls; }), cached: sum(a, function (r) { return r.cached; }), usd: sum(a, function (r) { return r.usd; }) }; }
+    function cell(x, k) {
+      return '<td class="num">' + n(x.calls) + (k === "brave" && x.cached ? ' <span class="muted" style="font-size:12px">(' + n(x.cached) + " free)</span>" : "") +
+             '<span class="usd">' + usd(x.usd) + "</span></td>";
+    }
+    var sums = [{ usd: 0 }, { usd: 0 }, { usd: 0 }];
+    var body = SERVICES.map(function (s) {
+      var k = s[0], d = pick(function (r) { return r.day === sel; }, k), m = pick(function (r) { return r.day.slice(0, 7) === mon; }, k);
+      var a = tot[k] || pick(function () { return true; }, k);
+      if (!d.calls && !m.calls && !a.calls) return "";
+      sums[0].usd += d.usd; sums[1].usd += m.usd; sums[2].usd += a.usd || 0;
+      return '<tr><td><div class="svc"><i>' + s[3] + '</i><div>' + s[1] + "<small>" + s[2] + "</small></div></div></td>" + cell(d, k) + cell(m, k) + cell(a, k) + "</tr>";
+    }).join("");
+    $("services").innerHTML = '<tr><th>Service</th><th class="num">Day</th><th class="num">Month</th><th class="num">All time</th></tr>' +
+      (body || '<tr><td colspan="4" class="muted">Nothing counted yet.</td></tr>') +
+      '<tr class="total"><td>Total spent</td><td class="num">' + usd(sums[0].usd) + '</td><td class="num">' + usd(sums[1].usd) + '</td><td class="num">' + usd(sums[2].usd) + "</td></tr>";
+  }
+
+  function ranked(id, pairs, unit) {
+    var max = Math.max.apply(null, pairs.map(function (p) { return p[1]; }).concat([1]));
+    $(id).innerHTML = pairs.length ? pairs.map(function (p) {
+      return '<li><span class="name" title="' + esc(p[0]) + '">' + esc(p[0]) + '</span><span class="n">' + n(p[1]) + (unit ? " " + unit : "") + '</span>' +
+             '<span class="track"><span class="fill" style="display:block;width:' + (p[1] / max * 100) + '%"></span></span></li>';
+    }).join("") : '<li class="muted">No wines yet.</li>';
+  }
+  function tally(f) {
+    var t = {}; (data.wines || []).forEach(function (w) { f(w).forEach(function (k) { if (k) t[k] = (t[k] || 0) + (w.scans || 1); }); });
+    return Object.keys(t).map(function (k) { return [k, t[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  }
+
+  // ---- what people scan
+  function trends() {
+    var w = data.wines || [];
+    ranked("countries", tally(function (x) { return [x.country]; }).slice(0, 8), "scans");
+    ranked("grapes", tally(function (x) { return String(x.grapes || "").split(",").map(function (g) { return g.trim(); }); }).slice(0, 8), "");
+    ranked("topWines", w.slice().sort(function (a, b) { return (b.scans || 0) - (a.scans || 0); }).slice(0, 8)
+      .map(function (x) { return [[x.producer, x.name, x.vintage].filter(Boolean).join(" · "), x.scans || 0]; }), "scans");
+    var st = tally(function (x) { return [x.style || "red"]; }), all = sum(st, function (p) { return p[1]; }) || 1;
+    $("styleBar").innerHTML = st.map(function (p) { return '<div title="' + esc(STYLE[p[0]] || p[0]) + '" style="width:' + (p[1] / all * 100) + '%;background:var(--s-' + p[0] + ', var(--ink-3))"></div>'; }).join("");
+    $("styleChips").innerHTML = st.map(function (p) { return '<span><i style="background:var(--s-' + p[0] + ', var(--ink-3))"></i>' + esc(STYLE[p[0]] || p[0]) + " " + Math.round(p[1] / all * 100) + "%</span>"; }).join("");
+    // prices: median + bands
+    var ps = w.map(function (x) { return x.price_usd; }).filter(function (p) { return p > 0; }).sort(function (a, b) { return a - b; });
+    var bands = [["Under $20", 0, 20], ["$20–50", 20, 50], ["$50–100", 50, 100], ["$100–300", 100, 300], ["$300+", 300, 1e9]];
+    if (ps.length) {
+      var med = ps[Math.floor(ps.length / 2)], avg = sum(ps, function (p) { return p; }) / ps.length;
+      $("prices").innerHTML = '<div class="row" style="gap:28px;margin-bottom:8px"><div><div class="big">' + usd(med) + '</div><div class="muted" style="font-size:12px">Median bottle</div></div>' +
+        '<div><div class="big">' + usd(avg) + '</div><div class="muted" style="font-size:12px">Average</div></div><div><div class="big">' + n(ps.length) + '</div><div class="muted" style="font-size:12px">Wines with a price</div></div></div><ul class="rank" id="priceBands"></ul>';
+      ranked("priceBands", bands.map(function (b) { return [b[0], ps.filter(function (p) { return p >= b[1] && p < b[2]; }).length]; }), "wines");
+    } else $("prices").innerHTML = '<p class="muted">No prices yet.</p>';
+    var nm = {}; w.forEach(function (x) { var m = dayOf(x.first_seen).slice(0, 7); if (m) nm[m] = (nm[m] || 0) + 1; });
+    $("newWines").innerHTML = '<ul class="rank" id="newRank"></ul>';
+    ranked("newRank", Object.keys(nm).sort().reverse().slice(0, 6).map(function (m) { return [monthName(m), nm[m]]; }), "wines");
+  }
+
+  // ---- every wine (search, sort, fix, CSV)
+  function cellOf(w, k) {
+    if (k === "first_seen" || k === "last_seen") return w[k] ? new Date(w[k] * 1000).toISOString().slice(0, 16).replace("T", " ") : "";
+    if (k === "checked") return w[k] ? "✓" : "";
+    if (k === "price_usd") return w[k] ? Math.round(w[k] * 100) / 100 : "";
+    return w[k] == null ? "" : w[k];
+  }
+  function show(w, k) {
+    if (k === "price_url" && w[k]) { var h = ""; try { h = new URL(w[k]).hostname.replace(/^www\./, ""); } catch (e) { h = "link"; }
+      return '<a href="' + esc(w[k]) + '" target="_blank" rel="noopener">' + esc(h) + "</a>"; }
+    if (["aromas", "palate", "food", "critics", "fun_fact"].indexOf(k) >= 0 && w[k]) return '<span class="long" title="' + esc(w[k]) + '">' + esc(w[k]) + "</span>";
+    return esc(cellOf(w, k));
+  }
   function shown() {
     var q = $("q").value.trim().toLowerCase();
     var rows = data.wines.filter(function (w) { return !q || cols.some(function (c) { return String(w[c[0]] || "").toLowerCase().indexOf(q) >= 0; }); });
@@ -218,20 +378,16 @@
       var r = (typeof x === "number" && typeof y === "number") ? x - y : String(x).localeCompare(String(y)); return sortDesc ? -r : r; });
     return rows;
   }
-
   function table() {
     var rows = shown();
     $("count").textContent = rows.length.toLocaleString() + " wines";
-    $("winesTable").innerHTML = "<tr><th></th>" + cols.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? " class=num" : "") + ">" + c[1] + (sortKey === c[0] ? (sortDesc ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr>" +
-      rows.map(function (w, i) { return '<tr><td><button class="fix" data-i="' + i + '">Fix</button></td>' + cols.map(function (c) { var v = show(w, c[0]); return "<td" + (c[2] ? " class=num" : "") + (c[0] === "checked" ? " class=tick" : "") + ">" + v + "</td>"; }).join("") + "</tr>"; }).join("");
-    Array.prototype.forEach.call(document.querySelectorAll("#winesTable button.fix"), function (b) {
-      b.onclick = function () { openFix(rows[+b.getAttribute("data-i")]); };
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("#winesTable th"), function (th) {
+    $("winesTable").innerHTML = "<tr><th></th>" + cols.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? ' class="num"' : "") + ">" + c[1] + (sortKey === c[0] ? (sortDesc ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr>" +
+      rows.map(function (w, i) { return '<tr><td><button class="fix" data-i="' + i + '">Fix</button></td>' + cols.map(function (c) { return "<td" + (c[2] ? ' class="num"' : "") + (c[0] === "checked" ? ' class="tick"' : "") + ">" + show(w, c[0]) + "</td>"; }).join("") + "</tr>"; }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#winesTable button.fix"), function (b) { b.onclick = function () { openFix(rows[+b.getAttribute("data-i")]); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("#winesTable th[data-k]"), function (th) {
       th.onclick = function () { var k = th.getAttribute("data-k"); if (sortKey === k) sortDesc = !sortDesc; else { sortKey = k; sortDesc = true; } table(); };
     });
   }
-
   function openFix(w) {
     if (!w.key) { alert("Deploy the latest worker first (the list has no wine keys yet)."); return; }
     fixing = w;
@@ -258,23 +414,48 @@
     } catch (e) { $("fixErr").textContent = (e && e.message) || "Could not save."; }
     $("fixSave").disabled = false;
   }
-  $("fixSave").onclick = saveFix;
-  $("fixCancel").onclick = function () { $("sheet").classList.add("hidden"); fixing = null; };
-
   function csv() {
     var lines = [cols.map(function (c) { return c[1]; }).join(",")].concat(shown().map(function (w) {
-      return cols.map(function (c) { var v = String(cell(w, c[0])); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+      return cols.map(function (c) { var v = String(cellOf(w, c[0])); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
     }));
     var blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "jero-scans-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    a.download = "jero-scans-" + todayISO() + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function showPhotos() {
+    var url = store.get("jero.url").replace(/\/+$/, ""), key = store.get("jero.admin");
+    $("photos").innerHTML = "";
+    try {
+      var r = await fetch(url + "/admin/photos", { headers: { "x-jero-admin": key } });
+      var j = await r.json();
+      if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+      $("photoNote").textContent = j.count + " photos, " + Math.round(j.bytes / 1e5) / 10 + " MB stored (newest " + j.photos.length + " shown).";
+      j.photos.forEach(function (p) {
+        var img = document.createElement("img");
+        img.style.cssText = "height:140px;border-radius:10px;background:var(--track)"; img.title = p.wine_key + " · " + p.day; img.loading = "lazy";
+        $("photos").appendChild(img);
+        fetch(url + "/admin/photo?id=" + encodeURIComponent(p.id), { headers: { "x-jero-admin": key } })
+          .then(function (x) { return x.blob(); }).then(function (b) { img.src = URL.createObjectURL(b); });
+      });
+    } catch (e) { $("photoNote").textContent = (e && e.message) || "Could not load the photos."; }
   }
 
+  $("photoBox").addEventListener("toggle", function () { if ($("photoBox").open && !$("photos").children.length) showPhotos(); });
+  $("fixSave").onclick = saveFix;
+  $("fixCancel").onclick = function () { $("sheet").classList.add("hidden"); fixing = null; };
   $("go").onclick = function () { store.set("jero.url", $("url").value.trim()); store.set("jero.admin", $("key").value); load(); };
   $("key").onkeydown = function (e) { if (e.key === "Enter") $("go").onclick(); };
   $("q").oninput = function () { if (data) table(); };
   $("csv").onclick = csv;
   $("out").onclick = function () { store.del("jero.admin"); data = null; load(); };
+  $("date").onchange = function () { if ($("date").value) { sel = $("date").value; render(); } };
+  $("prev").onclick = function () { sel = addDays(sel, -1); render(); };
+  $("next").onclick = function () { if (sel < todayISO()) { sel = addDays(sel, 1); render(); } };
+  Array.prototype.forEach.call(document.querySelectorAll("#range button"), function (b) {
+    if (+b.getAttribute("data-n") === range) { document.querySelectorAll("#range button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); }
+    b.onclick = function () { range = +b.getAttribute("data-n"); store.set("jero.range", String(range));
+      document.querySelectorAll("#range button").forEach(function (x) { x.classList.toggle("on", x === b); }); if (data) chart(); };
+  });
   $("url").value = store.get("jero.url");
   load();
 })();
