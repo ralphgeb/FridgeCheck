@@ -523,7 +523,7 @@
   function render() {
     if (!m) return;
     var all = m.days || [];
-    if (!all.length) { $("storeKpis").innerHTML = '<div class="card muted">No App Store numbers yet. Run the "App Store numbers" workflow on GitHub (it needs the vendor number).</div>'; return; }
+    if (!all.length) { $("storeKpis").innerHTML = '<div class="card muted">' + esc(m.note || 'No App Store numbers yet. The "App Store numbers" workflow on GitHub fills this in once a day.') + '</div>'; return; }
     var days = all.slice(-span), lastSubs = all.filter(function (d) { return d.active_paid != null; }).slice(-1)[0];
     var dl = sum(days, function (d) { return d.downloads; }), buys = sum(days, function (d) { return d.purchases; });
     var proceeds = sum(days, function (d) { return d.proceeds_usd; });
