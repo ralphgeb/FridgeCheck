@@ -238,6 +238,7 @@
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function n(x) { return (x || 0).toLocaleString(); }
+  function cost(x) { x = x || 0; return x === 0 ? "$0" : x < 0.001 ? "<$0.001" : "$" + (x < 10 ? x.toFixed(3) : x.toFixed(2)); }
   function usd(x) { x = x || 0; return x === 0 ? "$0" : x < 0.01 ? "<$0.01" : "$" + (x < 10 ? x.toFixed(2) : Math.round(x).toLocaleString()); }
   function iso(d) { return d.toISOString().slice(0, 10); }
   function todayISO() { return iso(new Date()); }
@@ -328,7 +329,7 @@
     function pick(f, k) { var a = rows.filter(function (r) { return r.service === k && f(r); }); return { calls: sum(a, function (r) { return r.calls; }), cached: sum(a, function (r) { return r.cached; }), usd: sum(a, function (r) { return r.usd; }) }; }
     function cell(x, k) {
       return '<td class="num">' + n(x.calls) + (k === "brave" && x.cached ? ' <span class="muted" style="font-size:12px">(' + n(x.cached) + " free)</span>" : "") +
-             '<span class="usd">' + usd(x.usd) + "</span></td>";
+             '<span class="usd">' + cost(x.usd) + "</span></td>";
     }
     var sums = [{ usd: 0 }, { usd: 0 }, { usd: 0 }];
     var body = SERVICES.map(function (s) {
@@ -340,7 +341,7 @@
     }).join("");
     $("services").innerHTML = '<tr><th>Service</th><th class="num">Day</th><th class="num">Month</th><th class="num">All time</th></tr>' +
       (body || '<tr><td colspan="4" class="muted">Nothing counted yet.</td></tr>') +
-      '<tr class="total"><td>Total spent</td><td class="num">' + usd(sums[0].usd) + '</td><td class="num">' + usd(sums[1].usd) + '</td><td class="num">' + usd(sums[2].usd) + "</td></tr>";
+      '<tr class="total"><td>Total spent</td><td class="num">' + cost(sums[0].usd) + '</td><td class="num">' + cost(sums[1].usd) + '</td><td class="num">' + cost(sums[2].usd) + "</td></tr>";
   }
 
   function ranked(id, pairs, unit) {
