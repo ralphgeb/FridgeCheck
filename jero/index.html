@@ -157,10 +157,15 @@
 
     <section class="card">
       <details>
-        <summary><h2>Every wine</h2><p class="hint" style="margin:0">Search, fix a wrong wine, or download the list for Excel.</p></summary>
+        <summary><h2>Every wine</h2><p class="hint" style="margin:0">Search, pick the days scanned, fix a wrong wine, or download the list for Excel.</p></summary>
         <div class="row" style="margin:14px 0 10px">
           <input id="q" class="grow" placeholder="Search name, producer, region, country…">
           <button id="csv">Download for Excel</button>
+        </div>
+        <div class="row" style="margin:0 0 10px;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="muted" style="font-size:13px">Scanned from</span><input type="date" id="from">
+          <span class="muted" style="font-size:13px">to</span><input type="date" id="to">
+          <div class="seg" id="quick"><button data-q="0">Today</button><button data-q="1">Since yesterday</button><button data-q="6">7 days</button><button data-q="all">All</button></div>
         </div>
         <div class="muted" id="count" style="margin-bottom:8px;font-size:13px"></div>
         <div class="scroll" style="max-height:70vh"><table class="wines" id="winesTable"></table></div>
@@ -393,16 +398,33 @@
     if (["aromas", "palate", "food", "critics", "fun_fact"].indexOf(k) >= 0 && w[k]) return '<span class="long" title="' + esc(w[k]) + '">' + esc(w[k]) + "</span>";
     return esc(cellOf(w, k));
   }
+  // scanned between two days (by the day it was last scanned): "" = no limit
+  var from = store.get("jero.from"), to = store.get("jero.to");
+  function inRange(w) { var d = dayOf(w.last_seen); return (!from || d >= from) && (!to || d <= to); }
+  function setRange(f, t) {
+    from = f || ""; to = t || ""; if (from && to && from > to) { var x = from; from = to; to = x; }
+    store.set("jero.from", from); store.set("jero.to", to);
+    $("from").value = from; $("to").value = to;
+    var today = todayISO();
+    Array.prototype.forEach.call(document.querySelectorAll("#quick button"), function (b) {
+      var q = b.getAttribute("data-q");
+      b.classList.toggle("on", q === "all" ? (!from && !to) : (to === today && from === addDays(today, -(+q))));
+    });
+    if (data) table();
+  }
   function shown() {
     var q = $("q").value.trim().toLowerCase();
-    var rows = data.wines.filter(function (w) { return !q || cols.some(function (c) { return String(w[c[0]] || "").toLowerCase().indexOf(q) >= 0; }); });
+    var rows = data.wines.filter(function (w) { return inRange(w) && (!q || cols.some(function (c) { return String(w[c[0]] || "").toLowerCase().indexOf(q) >= 0; })); });
     rows.sort(function (a, b) { var x = a[sortKey], y = b[sortKey]; if (x == null) x = ""; if (y == null) y = "";
       var r = (typeof x === "number" && typeof y === "number") ? x - y : String(x).localeCompare(String(y)); return sortDesc ? -r : r; });
     return rows;
   }
   function table() {
     var rows = shown();
-    $("count").textContent = rows.length.toLocaleString() + " wines";
+    var fresh = rows.filter(function (w) { var d = dayOf(w.first_seen); return (!from || d >= from) && (!to || d <= to); }).length;
+    $("count").textContent = rows.length.toLocaleString() + " wines" + (from || to
+      ? " last scanned " + (from === to ? "on " + nice(from) : (from ? "from " + nice(from) : "") + (to ? " to " + nice(to) : "")) + " · " + fresh + " of them new"
+      : "") + ". Scans = all-time count for each wine.";
     $("winesTable").innerHTML = "<tr><th></th>" + cols.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? ' class="num"' : "") + ">" + c[1] + (sortKey === c[0] ? (sortDesc ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr>" +
       rows.map(function (w, i) { return '<tr><td><button class="fix" data-i="' + i + '">Fix</button></td>' + cols.map(function (c) { return "<td" + (c[2] ? ' class="num"' : "") + (c[0] === "checked" ? ' class="tick"' : "") + ">" + show(w, c[0]) + "</td>"; }).join("") + "</tr>"; }).join("");
     Array.prototype.forEach.call(document.querySelectorAll("#winesTable button.fix"), function (b) { b.onclick = function () { openFix(rows[+b.getAttribute("data-i")]); }; });
@@ -469,6 +491,13 @@
   $("key").onkeydown = function (e) { if (e.key === "Enter") $("go").onclick(); };
   $("q").oninput = function () { if (data) table(); };
   $("csv").onclick = csv;
+  $("from").max = $("to").max = todayISO();
+  $("from").onchange = function () { setRange($("from").value, $("to").value); };
+  $("to").onchange = function () { setRange($("from").value, $("to").value); };
+  Array.prototype.forEach.call(document.querySelectorAll("#quick button"), function (b) {
+    b.onclick = function () { var q = b.getAttribute("data-q"), t = todayISO(); if (q === "all") setRange("", ""); else setRange(addDays(t, -(+q)), t); };
+  });
+  setRange(from, to);
   $("out").onclick = function () { store.del("jero.admin"); data = null; load(); };
   $("date").onchange = function () { if ($("date").value) { sel = $("date").value; render(); } };
   $("prev").onclick = function () { sel = addDays(sel, -1); render(); };
