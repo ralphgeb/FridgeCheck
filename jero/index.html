@@ -279,6 +279,10 @@
         <div id="phonePhotos" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px"></div>
         <h2 style="font-size:15px;margin-top:14px">Settings</h2>
         <p class="hint" id="phoneSettings"></p>
+        <div class="spread" style="margin-top:14px"><h2 style="font-size:15px;margin:0">History</h2>
+          <div class="seg" id="histFilter"><button data-h="all" class="on">All</button><button data-h="label">Label scans</button><button data-h="list">Wine lists</button><button data-h="visit">Visits</button></div></div>
+        <p class="hint">Everything this phone did, newest first: each time the app was opened (and for how long), each label scanned and each wine list. Times of visits are the phone's own clock.</p>
+        <div id="phoneHistory" class="scroll" style="max-height:60vh;overflow:auto"></div>
         <h2 style="font-size:15px;margin-top:14px">Day by day</h2>
         <div style="overflow-x:auto"><table class="wines" id="phoneDays"></table></div>
       </section>
@@ -968,6 +972,37 @@
     Object.keys(p.scanDays || {}).forEach(function (d) { if (!have[d]) rows.push({ day: d, seconds: null, sessions: null, tabs: {}, events: {} }); });
     return rows.sort(function (a, b) { return b.day.localeCompare(a.day); });
   }
+  var histKind = "all", histPhone = null;
+  $("histFilter").addEventListener("click", function (e) {
+    var h = e.target.dataset.h; if (!h) return; histKind = h;
+    [].forEach.call($("histFilter").children, function (b) { b.classList.toggle("on", b === e.target); });
+    if (histPhone) history(histPhone);
+  });
+  function history(p) {
+    histPhone = p;
+    var items = [];
+    (p.history || []).forEach(function (h) {
+      var d = new Date(h.ts * 1000);
+      items.push({ day: d.toISOString().slice(0, 10), time: d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), sort: h.ts, kind: h.kind, text: h.name, id: h.id });
+    });
+    (p.daily || []).forEach(function (d) { (d.visits || []).forEach(function (v) {
+      var hm = String(v[0] || "00:00").split(":");
+      items.push({ day: d.day, time: v[0], sort: Date.parse(d.day + "T00:00:00Z") / 1000 + (+hm[0]) * 3600 + (+hm[1]) * 60, kind: "visit", text: v[1] ? "Used the app for " + mins(v[1]) : "Opened the app" });
+    }); });
+    items = items.filter(function (x) { return histKind === "all" || x.kind === histKind; }).sort(function (a, b) { return b.sort - a.sort; });
+    var ICON = { label: "🏷️", list: "📜", visit: "📱" }, NAME = { label: "Label scan", list: "Wine list", visit: "Visit" };
+    if (!items.length) { $("phoneHistory").innerHTML = '<p class="muted" style="font-size:13px">Nothing yet. Label scans are logged from the new worker on; visits from the next app build.</p>'; return; }
+    var out = "", last = "";
+    items.slice(0, 400).forEach(function (x) {
+      if (x.day !== last) { out += '<div style="font-weight:600;font-size:13px;margin:12px 0 4px;color:var(--ink-2)">' + esc(new Date(x.day + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })) + "</div>"; last = x.day; }
+      out += '<div style="display:grid;grid-template-columns:52px 22px 1fr;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px' + (x.kind === "list" ? ';cursor:pointer" data-menu="' + esc(x.id) : "") + '">' +
+        '<span class="muted" style="font-variant-numeric:tabular-nums">' + esc(x.time) + "</span><span>" + ICON[x.kind] + "</span><span><b>" + NAME[x.kind] + "</b> · " + esc(x.text) + "</span></div>";
+    });
+    $("phoneHistory").innerHTML = out;
+    [].forEach.call($("phoneHistory").querySelectorAll("[data-menu]"), function (el) {
+      el.onclick = function () { if (window.jeroOpenMenu) window.jeroOpenMenu(el.getAttribute("data-menu")); };
+    });
+  }
   function testCell(p) {
     var ex = p.exams || []; if (!ex.length) return "–";
     var best = Math.max.apply(null, ex.map(function (e) { return e.score; }));
@@ -999,6 +1034,7 @@
     $("phoneScans").textContent = (p.scans || 0) + " label scans in the period" + (p.photos ? ", " + p.photos + " label photos kept (tap one to enlarge)" : "") +
       (Object.keys(sd).length ? " · " + Object.keys(sd).sort().reverse().slice(0, 10).map(function (d) { return nice(d) + ": " + sd[d]; }).join(", ") : "");
     phonePhotos(p);
+    history(p);
     var st = pr && pr.settings;
     $("phoneSettings").textContent = st ? Object.keys(SET).filter(function (k) { return st[k] !== undefined; }).map(function (k) { return SET[k] + ": " + (st[k] === true ? "on" : st[k] === false ? "off" : st[k]); }).join(" · ") : "Not sent yet.";
     $("phoneDays").innerHTML = "<tr><th>Day</th><th class='num'>Time</th><th class='num'>Opens</th><th class='num'>Scans</th><th>Tabs</th><th>Did</th><th>Tests</th><th>Lessons (score)</th></tr>" + dayRows(p).map(function (d) {
@@ -1029,6 +1065,7 @@
       [].forEach.call(document.querySelectorAll("#menuTable tr[data-i]"), function (tr) { tr.onclick = function () { open(menus[+tr.dataset.i].id); }; });
     } catch (e) { $("menuKpis").innerHTML = '<div class="card err">Could not load the wine lists (' + esc(e.message) + ').' + missing + '</div>'; }
   }
+  window.jeroOpenMenu = function (id) { var b = document.querySelector('#tabs button[data-t=menus]'); if (b) b.click(); open(id); };
   async function open(id) {
     urls.forEach(function (x) { URL.revokeObjectURL(x); }); urls = [];
     $("menuOne").classList.remove("hidden"); $("menuMsg").textContent = "Loading…"; $("menuPages").innerHTML = ""; $("menuWines").innerHTML = "";
