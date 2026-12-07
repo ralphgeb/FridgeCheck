@@ -217,6 +217,7 @@
     </section>
     <section class="grid g2">
       <div class="card"><h2>App versions</h2><p class="hint">Phone-days on each version.</p><ul class="rank" id="usageVersions"></ul></div>
+      <div class="card"><h2>Mock exams</h2><p class="hint">Tests taken in the chosen period, by level: how many, average score, pass rate (70%+).</p><ul class="rank" id="usageExams"></ul></div>
     </section>
     <section class="card">
       <h2>Each phone</h2><p class="hint" style="margin:0 0 8px">One row per install (a random number, not a person). Tap a phone to see what it did each day.</p>
@@ -229,6 +230,11 @@
         <div><h2 style="font-size:15px">Time on each tab</h2><ul class="rank" id="phoneTabs"></ul></div>
         <div><h2 style="font-size:15px">What they did</h2><ul class="rank" id="phoneEvents"></ul></div>
       </section>
+      <h2 style="font-size:15px;margin-top:14px">Progress</h2>
+      <div class="grid g4" id="phoneKpis"></div>
+      <ul class="rank" id="phoneLevels"></ul>
+      <h2 style="font-size:15px;margin-top:14px">Mock exams</h2>
+      <div style="overflow-x:auto"><table class="wines" id="phoneExams"></table></div>
       <h2 style="font-size:15px;margin-top:14px">Day by day</h2>
       <div style="overflow-x:auto"><table class="wines" id="phoneDays"></table></div>
     </section>
@@ -692,7 +698,23 @@
     ranked("usageTabs", Object.keys(u.tabs || {}).map(function (k) { return [TABS[k] || k, u.tabs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), mins);
     ranked("usageEvents", Object.keys(u.events || {}).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), u.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
     ranked("usageVersions", Object.keys(u.versions || {}).map(function (k) { return [k, u.versions[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
+    exams();
     phones();
+  }
+  function exams() {
+    var by = {};
+    (u.each || []).forEach(function (p) { (p.exams || []).forEach(function (e) {
+      var b = by[e.level] || (by[e.level] = { n: 0, sum: 0, pass: 0, phones: {} }); b.n++; b.sum += e.score; if (e.score >= 70) b.pass++; b.phones[p.phone] = 1; }); });
+    var ks = Object.keys(by).sort();
+    $("usageExams").innerHTML = ks.length ? ks.map(function (k) {
+      var b = by[k], avg = b.sum / b.n;
+      return '<li><span class="name">Level ' + esc(k) + ' · ' + b.n + ' tests by ' + Object.keys(b.phones).length + ' phones</span><span class="n">avg ' + Math.round(avg) + '% · ' + Math.round(100 * b.pass / b.n) + '% passed</span><span class="track"><span class="fill" style="display:block;width:' + avg.toFixed(1) + '%"></span></span></li>';
+    }).join("") : '<li class="muted">No tests yet</li>';
+  }
+  function levelOf(p) {
+    var pr = p.progress; if (!pr || !pr.levels) return 0;
+    var open = pr.levels.filter(function (l) { return l.open; }).map(function (l) { return l.level; });
+    return open.length ? Math.max.apply(null, open) : 1;
   }
   // ---- each phone
   var pSort = "seconds", pDesc = true, openPhone = null;
@@ -710,14 +732,19 @@
     var val = function (p) {
       if (pSort === "avg") return p.days ? p.seconds / p.days : 0;
       if (pSort === "events") return Object.keys(p.events).reduce(function (s, k) { return s + p.events[k]; }, 0);
+      if (pSort === "level") return levelOf(p);
+      if (pSort === "xp") return p.progress ? p.progress.xp : -1;
+      if (pSort === "lessons") return p.progress ? p.progress.lessons : -1;
+      if (pSort === "tests") return (p.exams || []).length;
       return p[pSort];
     };
     list.sort(function (a, b) { var x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * (pDesc ? -1 : 1); });
-    var cols = [["phone", "Phone"], ["last", "Last seen"], ["days", "Days used"], ["seconds", "Total time"], ["avg", "Per day"], ["sessions", "Opens"], ["tabs", "Tabs"], ["events", "Did"], ["version", "Version"]];
+    var cols = [["phone", "Phone"], ["last", "Last seen"], ["level", "Level"], ["xp", "XP"], ["lessons", "Lessons"], ["tests", "Tests"], ["days", "Days used"], ["seconds", "Total time"], ["avg", "Per day"], ["sessions", "Opens"], ["tabs", "Tabs"], ["events", "Did"], ["version", "Version"]];
     $("usagePhones").innerHTML = "<tr>" + cols.map(function (c) { return '<th data-k="' + c[0] + '" style="cursor:pointer">' + c[1] + (pSort === c[0] ? (pDesc ? " ▾" : " ▴") : "") + "</th>"; }).join("") + "</tr>" +
       (list.length ? list.map(function (p, i) {
         return '<tr data-i="' + i + '" style="cursor:pointer"><td><b>' + esc(p.phone) + "</b>" + (p.plus ? ' <span class="muted">Plus</span>' : "") + (p.tf ? ' <span class="muted">TF</span>' : "") +
-          "</td><td>" + esc(nice(p.last)) + "</td><td class='num'>" + p.days + "</td><td class='num'>" + mins(p.seconds) + "</td><td class='num'>" + mins(p.days ? p.seconds / p.days : 0) +
+          "</td><td>" + esc(nice(p.last)) + "</td><td class='num'>" + (levelOf(p) || "–") + "</td><td class='num'>" + (p.progress ? n(p.progress.xp) : "–") +
+          "</td><td class='num'>" + (p.progress ? p.progress.lessons : "–") + "</td><td class='num'>" + testCell(p) + "</td><td class='num'>" + p.days + "</td><td class='num'>" + mins(p.seconds) + "</td><td class='num'>" + mins(p.days ? p.seconds / p.days : 0) +
           "</td><td class='num'>" + p.sessions + "</td><td>" + esc(tabSplit(p.tabs)) + "</td><td>" + evShort(p.events) + "</td><td>" + esc(p.version) + "</td></tr>";
       }).join("") : '<tr><td class="muted">No phones yet</td></tr>');
     [].forEach.call($("usagePhones").querySelectorAll("th"), function (th) {
@@ -726,6 +753,11 @@
     [].forEach.call($("usagePhones").querySelectorAll("tr[data-i]"), function (tr) { tr.onclick = function () { showPhone(list[+tr.getAttribute("data-i")]); }; });
     if (openPhone) { var again = list.filter(function (p) { return p.phone === openPhone; })[0]; if (again) showPhone(again, true); }
   }
+  function testCell(p) {
+    var ex = p.exams || []; if (!ex.length) return "–";
+    var best = Math.max.apply(null, ex.map(function (e) { return e.score; }));
+    return ex.length + " (best " + best + "%)";
+  }
   function showPhone(p, quiet) {
     openPhone = p.phone;
     $("phoneCard").classList.remove("hidden");
@@ -733,8 +765,25 @@
     $("phoneSub").textContent = "First seen " + nice(p.first) + ", last seen " + nice(p.last) + " · " + p.days + " days · " + mins(p.seconds) + " in all · " + p.sessions + " opens · version " + (p.version || "?") + (p.plus ? " · Jero Plus" : "") + (p.tf ? " · TestFlight" : "");
     ranked("phoneTabs", Object.keys(p.tabs).map(function (k) { return [TABS[k] || k, p.tabs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), mins);
     ranked("phoneEvents", Object.keys(p.events).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), p.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
-    $("phoneDays").innerHTML = "<tr><th>Day</th><th class='num'>Time</th><th class='num'>Opens</th><th>Tabs</th><th>Did</th></tr>" + p.daily.map(function (d) {
-      return "<tr><td>" + esc(nice(d.day)) + "</td><td class='num'>" + mins(d.seconds) + "</td><td class='num'>" + d.sessions + "</td><td>" + esc(tabSplit(d.tabs)) + "</td><td>" + evShort(d.events) + "</td></tr>";
+    var pr = p.progress;
+    $("phoneKpis").innerHTML = pr ?
+      kpi("XP", n(pr.xp), n(pr.xpToday) + " today") +
+      kpi("Lessons", n(pr.lessons), pr.perfect + " perfect · started at Level " + (pr.startLevel || 1)) +
+      kpi("Answers right", pr.answered ? Math.round(100 * pr.correct / pr.answered) + "%" : "–", n(pr.answered) + " questions answered") +
+      kpi("Streak", pr.streak + " days", "best " + pr.bestStreak + " · " + pr.practice + " practice sessions · " + pr.badges + " badges")
+      : '<div class="muted">No progress sent yet (needs the next app build).</div>';
+    $("phoneLevels").innerHTML = pr && pr.levels ? pr.levels.map(function (l) {
+      var pc = l.total ? 100 * l.done / l.total : 0;
+      return '<li><span class="name">Level ' + l.level + (l.open ? "" : " (locked)") + '</span><span class="n">' + l.done + ' of ' + l.total + ' lessons</span><span class="track"><span class="fill" style="display:block;width:' + pc.toFixed(1) + '%"></span></span></li>';
+    }).join("") : "";
+    var ex = (p.exams || []).slice().reverse();
+    $("phoneExams").innerHTML = ex.length ? "<tr><th>Day</th><th>Time</th><th>Level</th><th class='num'>Score</th><th class='num'>Questions</th><th>Result</th></tr>" + ex.map(function (e) {
+      return "<tr><td>" + esc(nice(e.day)) + "</td><td>" + esc(e.time) + "</td><td>Level " + e.level + "</td><td class='num'>" + e.score + "%</td><td class='num'>" + e.questions + "</td><td>" + (e.score >= 70 ? "Passed" : "Not yet") + "</td></tr>";
+    }).join("") : '<tr><td class="muted">No tests taken</td></tr>';
+    $("phoneDays").innerHTML = "<tr><th>Day</th><th class='num'>Time</th><th class='num'>Opens</th><th>Tabs</th><th>Did</th><th>Tests</th><th>Lessons (score)</th></tr>" + p.daily.map(function (d) {
+      return "<tr><td>" + esc(nice(d.day)) + "</td><td class='num'>" + mins(d.seconds) + "</td><td class='num'>" + d.sessions + "</td><td>" + esc(tabSplit(d.tabs)) + "</td><td>" + evShort(d.events) + "</td><td>" +
+        ((d.exams || []).map(function (e) { return "L" + e.level + " " + e.score + "%"; }).join(", ") || "–") + "</td><td>" +
+        (Object.keys(d.lessons || {}).map(function (k) { return esc(k) + " " + d.lessons[k] + "%"; }).join(", ") || "–") + "</td></tr>";
     }).join("");
     if (!quiet) $("phoneCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
