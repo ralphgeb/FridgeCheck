@@ -105,6 +105,40 @@
 </style>
 </head>
 <body>
+<div id="lightbox" class="hidden" style="position:fixed;inset:0;z-index:100;background:rgba(10,4,6,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;padding:16px">
+  <button id="lbClose" aria-label="Close" style="position:absolute;top:12px;right:12px;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:20px;width:40px;height:40px;font-size:20px;cursor:pointer">✕</button>
+  <button id="lbPrev" aria-label="Previous" style="position:absolute;left:8px;top:50%;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:20px;width:40px;height:40px;font-size:22px;cursor:pointer">‹</button>
+  <button id="lbNext" aria-label="Next" style="position:absolute;right:8px;top:50%;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:20px;width:40px;height:40px;font-size:22px;cursor:pointer">›</button>
+  <img id="lbImg" alt="" style="max-width:100%;max-height:calc(100vh - 90px);object-fit:contain;border-radius:8px;touch-action:pinch-zoom">
+  <div id="lbCap" style="color:#eee;font-size:13px;margin-top:10px;text-align:center"></div>
+</div>
+<script>
+// Tap any photo to see it full screen (label photos, wine-list pages, a phone's photos). Arrows / swipe / keys move between them.
+(function () {
+  var list = [], i = 0, x0 = null, $ = function (id) { return document.getElementById(id); };
+  function show() { $("lbImg").src = list[i].src; $("lbCap").textContent = (list[i].cap || "") + (list.length > 1 ? "  ·  " + (i + 1) + " / " + list.length : "");
+    $("lbPrev").style.display = $("lbNext").style.display = list.length > 1 ? "" : "none"; }
+  window.jeroZoom = function (items, at) { list = items.filter(function (x) { return x.src; }); if (!list.length) return;
+    i = Math.max(0, list.findIndex(function (x) { return x === items[at]; })); $("lightbox").classList.remove("hidden"); document.body.style.overflow = "hidden"; show(); };
+  function close() { $("lightbox").classList.add("hidden"); document.body.style.overflow = ""; }
+  function move(d) { i = (i + d + list.length) % list.length; show(); }
+  $("lbClose").onclick = close; $("lbPrev").onclick = function (e) { e.stopPropagation(); move(-1); }; $("lbNext").onclick = function (e) { e.stopPropagation(); move(1); };
+  $("lightbox").onclick = function (e) { if (e.target === this) close(); };
+  document.addEventListener("keydown", function (e) { if ($("lightbox").classList.contains("hidden")) return;
+    if (e.key === "Escape") close(); if (e.key === "ArrowLeft") move(-1); if (e.key === "ArrowRight") move(1); });
+  $("lightbox").addEventListener("touchstart", function (e) { if (e.touches.length === 1) x0 = e.touches[0].clientX; }, { passive: true });
+  $("lightbox").addEventListener("touchend", function (e) { if (x0 == null || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50 && list.length > 1) move(dx < 0 ? 1 : -1); });
+  // a gallery helper: every <img data-zoom> inside `box` opens the viewer with its neighbours
+  window.jeroZoomBox = function (box) {
+    box.addEventListener("click", function (e) {
+      var t = e.target.closest("img[data-zoom]"); if (!t) return; e.preventDefault();
+      var imgs = [].slice.call(box.querySelectorAll("img[data-zoom]")), items = imgs.map(function (m) { return { src: m.src, cap: m.getAttribute("data-zoom") }; });
+      jeroZoom(items, imgs.indexOf(t));
+    });
+  };
+})();
+</script>
 <div class="wrap">
   <div class="top">
     <div><div class="eyebrow">Jero · owner only</div><h1>Dashboard</h1>
@@ -240,6 +274,9 @@
         <ul class="rank" id="phoneLevels"></ul>
         <h2 style="font-size:15px;margin-top:14px">Mock exams</h2>
         <div style="overflow-x:auto"><table class="wines" id="phoneExams"></table></div>
+        <h2 style="font-size:15px;margin-top:14px">Label scans</h2>
+        <p class="hint" id="phoneScans"></p>
+        <div id="phonePhotos" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px"></div>
         <h2 style="font-size:15px;margin-top:14px">Settings</h2>
         <p class="hint" id="phoneSettings"></p>
         <h2 style="font-size:15px;margin-top:14px">Day by day</h2>
@@ -582,7 +619,8 @@
       $("photoNote").textContent = j.count + " photos, " + Math.round(j.bytes / 1e5) / 10 + " MB stored (newest " + j.photos.length + " shown).";
       j.photos.forEach(function (p) {
         var img = document.createElement("img");
-        img.style.cssText = "height:140px;border-radius:10px;background:var(--track)"; img.title = p.wine_key + " · " + p.day; img.loading = "lazy";
+        img.style.cssText = "height:140px;border-radius:10px;background:var(--track);cursor:zoom-in"; img.title = p.wine_key + " · " + p.day; img.loading = "lazy";
+        img.setAttribute("data-zoom", p.wine_key + " · " + p.day + (p.phone ? " · phone " + p.phone : ""));
         $("photos").appendChild(img);
         fetch(url + "/admin/photo?id=" + encodeURIComponent(p.id), { headers: { "x-jero-admin": key } })
           .then(function (x) { return x.blob(); }).then(function (b) { img.src = URL.createObjectURL(b); });
@@ -590,6 +628,7 @@
     } catch (e) { $("photoNote").textContent = (e && e.message) || "Could not load the photos."; }
   }
 
+  jeroZoomBox($("photos"));
   $("photoBox").addEventListener("toggle", function () { if ($("photoBox").open && !$("photos").children.length) showPhotos(); });
   $("fixSave").onclick = saveFix;
   $("fixCancel").onclick = function () { $("sheet").classList.add("hidden"); fixing = null; };
@@ -888,15 +927,16 @@
       if (pSort === "xp") return p.progress ? p.progress.xp : -1;
       if (pSort === "lessons") return p.progress ? p.progress.lessons : -1;
       if (pSort === "tests") return (p.exams || []).length;
+      if (pSort === "scans") return p.scans || 0;
       return p[pSort];
     };
     list.sort(function (a, b) { var x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * (pDesc ? -1 : 1); });
-    var cols = [["phone", "Phone"], ["last", "Last seen"], ["level", "Level"], ["xp", "XP"], ["lessons", "Lessons"], ["tests", "Tests"], ["days", "Days used"], ["seconds", "Total time"], ["avg", "Per day"], ["sessions", "Opens"], ["tabs", "Tabs"], ["events", "Did"], ["version", "Version"]];
+    var cols = [["phone", "Phone"], ["last", "Last seen"], ["level", "Level"], ["xp", "XP"], ["lessons", "Lessons"], ["tests", "Tests"], ["scans", "Scans"], ["days", "Days used"], ["seconds", "Total time"], ["avg", "Per day"], ["sessions", "Opens"], ["tabs", "Tabs"], ["events", "Did"], ["version", "Version"]];
     $("usagePhones").innerHTML = "<tr>" + cols.map(function (c) { return '<th data-k="' + c[0] + '" style="cursor:pointer">' + c[1] + (pSort === c[0] ? (pDesc ? " ▾" : " ▴") : "") + "</th>"; }).join("") + "</tr>" +
       (list.length ? list.map(function (p, i) {
         return '<tr data-i="' + i + '" style="cursor:pointer"><td><b>' + esc(p.phone) + "</b>" + (p.plus ? ' <span class="muted">Plus</span>' : "") + (p.tf ? ' <span class="muted">TF</span>' : "") +
           "</td><td>" + esc(nice(p.last)) + "</td><td class='num'>" + (levelOf(p) || "–") + "</td><td class='num'>" + (p.progress ? n(p.progress.xp) : "–") +
-          "</td><td class='num'>" + (p.progress ? p.progress.lessons : "–") + "</td><td class='num'>" + testCell(p) + "</td><td class='num'>" + p.days + "</td><td class='num'>" + mins(p.seconds) + "</td><td class='num'>" + mins(p.days ? p.seconds / p.days : 0) +
+          "</td><td class='num'>" + (p.progress ? p.progress.lessons : "–") + "</td><td class='num'>" + testCell(p) + "</td><td class='num'>" + (p.scans || 0) + (p.photos ? " <span class='muted'>(" + p.photos + " 📷)</span>" : "") + "</td><td class='num'>" + p.days + "</td><td class='num'>" + mins(p.seconds) + "</td><td class='num'>" + mins(p.days ? p.seconds / p.days : 0) +
           "</td><td class='num'>" + p.sessions + "</td><td>" + esc(tabSplit(p.tabs)) + "</td><td>" + evShort(p.events) + "</td><td>" + esc(p.version) + "</td></tr>";
       }).join("") : '<tr><td class="muted">No phones yet</td></tr>');
     [].forEach.call($("usagePhones").querySelectorAll("th"), function (th) {
@@ -904,6 +944,29 @@
     });
     [].forEach.call($("usagePhones").querySelectorAll("tr[data-i]"), function (tr) { tr.onclick = function () { showPhone(list[+tr.getAttribute("data-i")]); }; });
     if (openPhone) { var again = list.filter(function (p) { return p.phone === openPhone; })[0]; if (again) showPhone(again, true); }
+  }
+  var photoToken = 0;
+  async function phonePhotos(p) {
+    var box = $("phonePhotos"), tok = ++photoToken; box.innerHTML = "";
+    if (!p.photos) return;
+    try {
+      var j = await call("/admin/photos?phone=" + encodeURIComponent(p.phone));
+      (j.photos || []).forEach(function (ph) {
+        if (tok !== photoToken) return;
+        var img = document.createElement("img");
+        img.style.cssText = "height:120px;border-radius:10px;background:var(--track);cursor:zoom-in;flex:none";
+        img.setAttribute("data-zoom", ph.wine_key + " · " + ph.day); img.loading = "lazy"; box.appendChild(img);
+        call("/admin/photo?id=" + encodeURIComponent(ph.id)).then(function (r) { return r.blob(); }).then(function (b) { img.src = URL.createObjectURL(b); });
+      });
+    } catch (e) { box.innerHTML = '<span class="muted" style="font-size:13px">Could not load the photos.</span>'; }
+  }
+  jeroZoomBox($("phonePhotos"));
+  // the days with usage, plus days that only have label scans (older app versions send no usage)
+  function dayRows(p) {
+    var have = {}, rows = (p.daily || []).slice();
+    rows.forEach(function (d) { have[d.day] = 1; });
+    Object.keys(p.scanDays || {}).forEach(function (d) { if (!have[d]) rows.push({ day: d, seconds: null, sessions: null, tabs: {}, events: {} }); });
+    return rows.sort(function (a, b) { return b.day.localeCompare(a.day); });
   }
   function testCell(p) {
     var ex = p.exams || []; if (!ex.length) return "–";
@@ -914,9 +977,9 @@
     openPhone = p.phone;
     $("phoneCard").classList.remove("hidden");
     $("phoneTitle").textContent = "Phone " + p.phone;
-    $("phoneSub").textContent = "First seen " + nice(p.first) + ", last seen " + nice(p.last) + " · " + p.days + " days · " + mins(p.seconds) + " in all · " + p.sessions + " opens · version " + (p.version || "?") + (p.plus ? " · Jero Plus" : "") + (p.tf ? " · TestFlight" : "");
+    $("phoneSub").textContent = (p.noUsage ? "Older app version: only label scans are known. " : "") + "First seen " + nice(p.first) + ", last seen " + nice(p.last) + " · " + p.days + " days · " + mins(p.seconds) + " in all · " + p.sessions + " opens · version " + (p.version || "?") + (p.plus ? " · Jero Plus" : "") + (p.tf ? " · TestFlight" : "");
     ranked("phoneTabs", Object.keys(p.tabs).map(function (k) { return [TABS[k] || k, p.tabs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), mins);
-    ranked("phoneEvents", Object.keys(p.events).filter(function (k) { return k.indexOf(":") < 0 || k.indexOf("use:") === 0; }).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), p.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
+    ranked("phoneEvents", Object.keys(p.events).filter(function (k) { return k.indexOf(":") < 0 || k.indexOf("use:") === 0; }).map(function (k) { var t = k.replace(/^use:/, "Opened "); return [t.charAt(0).toUpperCase() + t.slice(1), p.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
     var pr = p.progress;
     $("phoneKpis").innerHTML = pr ?
       kpi("XP", n(pr.xp), n(pr.xpToday) + " today") +
@@ -932,10 +995,14 @@
     $("phoneExams").innerHTML = ex.length ? "<tr><th>Day</th><th>Time</th><th>Level</th><th class='num'>Score</th><th class='num'>Questions</th><th>Result</th></tr>" + ex.map(function (e) {
       return "<tr><td>" + esc(nice(e.day)) + "</td><td>" + esc(e.time) + "</td><td>Level " + e.level + "</td><td class='num'>" + e.score + "%</td><td class='num'>" + e.questions + "</td><td>" + (e.score >= 70 ? "Passed" : "Not yet") + "</td></tr>";
     }).join("") : '<tr><td class="muted">No tests taken</td></tr>';
+    var sd = p.scanDays || {};
+    $("phoneScans").textContent = (p.scans || 0) + " label scans in the period" + (p.photos ? ", " + p.photos + " label photos kept (tap one to enlarge)" : "") +
+      (Object.keys(sd).length ? " · " + Object.keys(sd).sort().reverse().slice(0, 10).map(function (d) { return nice(d) + ": " + sd[d]; }).join(", ") : "");
+    phonePhotos(p);
     var st = pr && pr.settings;
     $("phoneSettings").textContent = st ? Object.keys(SET).filter(function (k) { return st[k] !== undefined; }).map(function (k) { return SET[k] + ": " + (st[k] === true ? "on" : st[k] === false ? "off" : st[k]); }).join(" · ") : "Not sent yet.";
-    $("phoneDays").innerHTML = "<tr><th>Day</th><th class='num'>Time</th><th class='num'>Opens</th><th>Tabs</th><th>Did</th><th>Tests</th><th>Lessons (score)</th></tr>" + p.daily.map(function (d) {
-      return "<tr><td>" + esc(nice(d.day)) + "</td><td class='num'>" + mins(d.seconds) + "</td><td class='num'>" + d.sessions + "</td><td>" + esc(tabSplit(d.tabs)) + "</td><td>" + evShort(d.events) + "</td><td>" +
+    $("phoneDays").innerHTML = "<tr><th>Day</th><th class='num'>Time</th><th class='num'>Opens</th><th class='num'>Scans</th><th>Tabs</th><th>Did</th><th>Tests</th><th>Lessons (score)</th></tr>" + dayRows(p).map(function (d) {
+      return "<tr><td>" + esc(nice(d.day)) + "</td><td class='num'>" + (d.seconds == null ? "–" : mins(d.seconds)) + "</td><td class='num'>" + (d.sessions == null ? "–" : d.sessions) + "</td><td class='num'>" + (sd[d.day] || 0) + "</td><td>" + esc(tabSplit(d.tabs)) + "</td><td>" + evShort(d.events) + "</td><td>" +
         ((d.exams || []).map(function (e) { return "L" + e.level + " " + e.score + "%"; }).join(", ") || "–") + "</td><td>" +
         (Object.keys(d.lessons || {}).map(function (k) { return esc(k) + " " + d.lessons[k] + "%"; }).join(", ") || "–") + "</td></tr>";
     }).join("");
@@ -983,12 +1050,13 @@
       for (var i = 0; i < (m.pages || 0); i++) {
         var r = await call("/admin/menu/page?id=" + encodeURIComponent(id) + "&n=" + i);
         var u2 = URL.createObjectURL(await r.blob()); urls.push(u2);
-        $("menuPages").insertAdjacentHTML("beforeend", '<a href="' + u2 + '" target="_blank"><img src="' + u2 + '" style="height:260px;border-radius:10px;border:1px solid var(--line)"></a>');
+        $("menuPages").insertAdjacentHTML("beforeend", '<img data-zoom="Page ' + (i + 1) + '" src="' + u2 + '" style="height:260px;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">');
       }
       if (!m.pages) $("menuPages").innerHTML = '<span class="muted" style="font-size:13px">No page photos (the phone may still be sending them, or photo storage is not set up).</span>';
       $("menuOne").scrollIntoView({ behavior: "smooth" });
     } catch (e) { $("menuMsg").textContent = "Could not open this list (" + e.message + ")."; }
   }
+  jeroZoomBox($("menuPages"));
   $("menuClose").onclick = function () { $("menuOne").classList.add("hidden"); };
   $("menuFetch").onclick = async function () {
     if (!one) return;
