@@ -108,7 +108,7 @@
 <div class="wrap">
   <div class="top">
     <div><div class="eyebrow">Jero · owner only</div><h1>Dashboard</h1>
-      <div class="seg hidden" id="tabs" style="margin-top:10px"><button data-t="scans" class="on">Scans</button><button data-t="store">App Store</button></div></div>
+      <div class="seg hidden" id="tabs" style="margin-top:10px"><button data-t="scans" class="on">Scans</button><button data-t="store">App Store</button><button data-t="usage">Usage</button><button data-t="menus">Wine lists</button></div></div>
     <div class="datebox hidden" id="datebox">
       <button class="quiet" id="prev" aria-label="Previous day">‹</button>
       <input type="date" id="date">
@@ -201,6 +201,40 @@
     <div class="row" style="margin-top:18px;justify-content:space-between"><span class="muted" style="font-size:12px" id="storeStamp"></span></div>
   </div>
 
+  <div id="usage" class="hidden">
+    <div class="spread" style="margin-bottom:10px">
+      <p class="hint" style="margin:0">Anonymous, from phones with "Share how you use Jero" on (builds after 1.0.2 beta). Country from the connection.</p>
+      <div class="seg" id="usageRange"><button data-n="7">7 days</button><button data-n="30" class="on">30 days</button><button data-n="90">90 days</button></div>
+    </div>
+    <div class="grid g4" id="usageKpis"></div>
+    <section class="card">
+      <h2>Phones and time per day</h2><p class="hint" style="margin:0">Bars: phones that opened the app. Dots: average minutes per phone.</p>
+      <div class="chart" id="usageChart"></div><div class="axis" id="usageAxis"></div>
+    </section>
+    <section class="grid g2">
+      <div class="card"><h2>Time on each tab</h2><p class="hint">All phones together, in the chosen period.</p><ul class="rank" id="usageTabs"></ul></div>
+      <div class="card"><h2>What people do</h2><p class="hint">Times each was done.</p><ul class="rank" id="usageEvents"></ul></div>
+    </section>
+    <section class="grid g2">
+      <div class="card"><h2>Where people are</h2><p class="hint">Phones per country.</p><ul class="rank" id="usageCountries"></ul></div>
+      <div class="card"><h2>App versions</h2><p class="hint">Phone-days on each version.</p><ul class="rank" id="usageVersions"></ul></div>
+    </section>
+  </div>
+
+  <div id="menus" class="hidden">
+    <p class="hint">Restaurant wine lists scanned on phones that share photos. Open one to see its pages and every wine; "Look up every wine"
+      starts the menu-wines workflow on GitHub (or run it by hand with the list's id), which fills the wine table so the next scan of any of them is free.</p>
+    <div class="grid g4" id="menuKpis"></div>
+    <section class="card"><div style="overflow-x:auto"><table class="wines" id="menuTable"></table></div></section>
+    <section class="card hidden" id="menuOne">
+      <div class="spread"><div><h2 id="menuTitle"></h2><p class="hint" style="margin:0" id="menuSub"></p></div>
+        <div class="row" style="gap:8px"><button id="menuFetch">Look up every wine</button><button id="menuCsv" class="quiet">Download for Excel</button><button id="menuClose" class="quiet">Close</button></div></div>
+      <div id="menuPages" style="display:flex;gap:8px;overflow-x:auto;margin:12px 0"></div>
+      <div class="muted" id="menuMsg" style="font-size:13px;margin-bottom:8px"></div>
+      <div class="scroll" style="max-height:70vh"><table class="wines" id="menuWines"></table></div>
+    </section>
+  </div>
+
   <div id="sheet" class="sheet hidden">
     <div class="card">
       <h2 style="margin-top:0">Fix this wine</h2>
@@ -263,7 +297,7 @@
       if (!r.ok) throw new Error(j.error || ("Error " + r.status));
       data = j; sel = sel || todayISO();
       $("login").classList.add("hidden"); $("tabs").classList.remove("hidden");
-      if (window.jeroTab === "store") { window.jeroStore(); } else { $("main").classList.remove("hidden"); $("datebox").classList.remove("hidden"); }
+      if (window.jeroTab && window.jeroTab !== "scans") { window.jeroStore(window.jeroTab); } else { $("main").classList.remove("hidden"); $("datebox").classList.remove("hidden"); }
       render();
     } catch (e) {
       $("login").classList.remove("hidden"); $("main").classList.add("hidden");
@@ -528,9 +562,13 @@
     [].forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.dataset.t === t); });
     $("main").classList.toggle("hidden", t !== "scans"); $("datebox").classList.toggle("hidden", t !== "scans");
     $("store").classList.toggle("hidden", t !== "store");
+    $("usage").classList.toggle("hidden", t !== "usage");
+    $("menus").classList.toggle("hidden", t !== "menus");
     if (t === "store") load();
+    if (t === "usage" && window.jeroUsage) window.jeroUsage();
+    if (t === "menus" && window.jeroMenus) window.jeroMenus();
   }
-  window.jeroStore = function () { setTab("store"); };
+  window.jeroStore = function (t) { setTab(t || "store"); };
   $("tabs").addEventListener("click", function (e) { if (e.target.dataset.t) setTab(e.target.dataset.t); });
   $("storeRange").addEventListener("click", function (e) {
     if (!e.target.dataset.n) return; span = +e.target.dataset.n;
@@ -583,6 +621,131 @@
     }).join("") : '<li class="muted">None yet</li>';
     $("storeStamp").textContent = m.updated ? "Updated " + new Date(m.updated * 1000).toLocaleString() : "";
   }
+})();
+
+// Usage tab (GET /admin/usage) and Wine lists tab (GET /admin/menus, /admin/menu, /admin/menu/page, POST /admin/menu/fetch).
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var get = function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function n(x) { return Math.round(x || 0).toLocaleString(); }
+  function mins(sec) { sec = sec || 0; return sec < 3600 ? Math.round(sec / 60) + " min" : (sec / 3600).toFixed(1) + " h"; }
+  function nice(s) { return new Date(s + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" }); }
+  var names = Intl.DisplayNames ? new Intl.DisplayNames(undefined, { type: "region" }) : null;
+  function country(c) { if (!c || c === "?") return "Unknown"; try { return names ? names.of(c) : c; } catch (e) { return c; } }
+  function kpi(label, v, sub) { return '<div class="card kpi"><div class="l"><i></i>' + esc(label) + '</div><div class="v">' + v + '</div><div class="muted" style="font-size:12.5px">' + esc(sub) + '</div></div>'; }
+  function ranked(id, pairs, fmt) {
+    var max = Math.max.apply(null, pairs.map(function (p) { return p[1]; }).concat([1]));
+    $(id).innerHTML = pairs.length ? pairs.map(function (p) {
+      return '<li><span class="name">' + esc(p[0]) + '</span><span class="n">' + esc(fmt ? fmt(p[1]) : n(p[1])) + '</span><span class="track"><span class="fill" style="display:block;width:' + (100 * p[1] / max).toFixed(1) + '%"></span></span></li>';
+    }).join("") : '<li class="muted">Nothing yet</li>';
+  }
+  async function call(path, opts) {
+    var url = get("jero.url").replace(/\/+$/, ""), key = get("jero.admin");
+    var r = await fetch(url + path, Object.assign({ headers: { "x-jero-admin": key } }, opts || {}));
+    if ((r.headers.get("content-type") || "").indexOf("json") < 0) { if (!r.ok) throw new Error("Error " + r.status); return r; }
+    var j = await r.json();
+    if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+    return j;
+  }
+  var missing = ' If it says "no", paste the latest worker.js into Cloudflare and Deploy.';
+
+  // ---- usage
+  var span = 30, u = null;
+  $("usageRange").addEventListener("click", function (e) {
+    if (!e.target.dataset.n) return; span = +e.target.dataset.n;
+    [].forEach.call($("usageRange").children, function (b) { b.classList.toggle("on", b === e.target); }); loadUsage();
+  });
+  async function loadUsage() {
+    try { u = await call("/admin/usage?days=" + span); renderUsage(); }
+    catch (e) { $("usageKpis").innerHTML = '<div class="card err">Could not load usage (' + esc(e.message) + ').' + missing + '</div>'; }
+  }
+  var TABS = { learn: "Learn", practice: "Practice", atlas: "Atlas", cellar: "Cellar" };
+  function renderUsage() {
+    var days = (u.days || []).slice().reverse();
+    var secs = days.reduce(function (s, d) { return s + d.seconds; }, 0), phoneDays = days.reduce(function (s, d) { return s + d.phones; }, 0);
+    var sess = days.reduce(function (s, d) { return s + d.sessions; }, 0), last = days[days.length - 1];
+    $("usageKpis").innerHTML =
+      kpi("Phones", n(u.phones), n(u.plusPhones) + " with Jero Plus, last " + span + " days") +
+      kpi("Phones today", last ? n(last.phones) : "0", last ? nice(last.day) : "no data yet") +
+      kpi("Time per phone", phoneDays ? mins(secs / phoneDays) : "–", "average a day, on days the app was opened") +
+      kpi("Opens per phone", phoneDays ? (sess / phoneDays).toFixed(1) : "–", "average a day");
+    var max = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.phones; })));
+    var avg = days.map(function (d) { return d.phones ? d.seconds / d.phones : 0; }), maxA = Math.max(1, Math.max.apply(null, avg));
+    $("usageChart").innerHTML = days.map(function (d, i) {
+      return '<div class="col" title="' + esc(nice(d.day) + ": " + d.phones + " phones, " + mins(avg[i]) + " each") + '"><div class="bar" style="height:' + (100 * d.phones / max).toFixed(1) + '%"></div><span class="dot" style="bottom:' + (100 * avg[i] / maxA).toFixed(1) + '%"></span></div>';
+    }).join("");
+    $("usageAxis").innerHTML = days.length ? "<span>" + esc(nice(days[0].day)) + "</span><span>" + esc(nice(days[days.length - 1].day)) + "</span>" : "";
+    ranked("usageTabs", Object.keys(u.tabs || {}).map(function (k) { return [TABS[k] || k, u.tabs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), mins);
+    ranked("usageEvents", Object.keys(u.events || {}).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), u.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
+    ranked("usageCountries", (u.countries || []).slice(0, 15).map(function (c) { return [country(c.country), c.phones]; }));
+    ranked("usageVersions", Object.keys(u.versions || {}).map(function (k) { return [k, u.versions[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
+  }
+  window.jeroUsage = loadUsage;
+
+  // ---- wine lists
+  var menus = [], one = null, urls = [];
+  async function loadMenus() {
+    try {
+      menus = (await call("/admin/menus")).menus || [];
+      var wines = menus.reduce(function (s, m) { return s + (m.n_wines || 0); }, 0), cs = {};
+      menus.forEach(function (m) { cs[m.country || "?"] = 1; });
+      $("menuKpis").innerHTML = kpi("Wine lists", n(menus.length), "most recent first") + kpi("Wines on them", n(wines), "all lists together") +
+        kpi("Countries", n(Object.keys(cs).length), "where lists were scanned") +
+        kpi("Looked up", n(menus.filter(function (m) { return m.fetch_state === "done"; }).length), "lists with every wine looked up");
+      $("menuTable").innerHTML = "<tr><th>Scanned</th><th>Restaurant</th><th>Country</th><th class='num'>Wines</th><th class='num'>Pages</th><th>Lookup</th></tr>" +
+        (menus.length ? menus.map(function (m, i) {
+          return "<tr data-i='" + i + "' style='cursor:pointer'><td>" + esc(m.day) + "</td><td>" + esc(m.restaurant || "Wine list") + "</td><td>" + esc(m.country) + " · " + esc(m.currency) +
+            "</td><td class='num'>" + n(m.n_wines) + "</td><td class='num'>" + n(m.pages) + "</td><td>" + esc(m.fetch_state || "–") + (m.fetch_note ? " <span class='muted'>" + esc(m.fetch_note) + "</span>" : "") + "</td></tr>";
+        }).join("") : "<tr><td class='muted' colspan='6'>No wine lists yet.</td></tr>");
+      [].forEach.call(document.querySelectorAll("#menuTable tr[data-i]"), function (tr) { tr.onclick = function () { open(menus[+tr.dataset.i].id); }; });
+    } catch (e) { $("menuKpis").innerHTML = '<div class="card err">Could not load the wine lists (' + esc(e.message) + ').' + missing + '</div>'; }
+  }
+  async function open(id) {
+    urls.forEach(function (x) { URL.revokeObjectURL(x); }); urls = [];
+    $("menuOne").classList.remove("hidden"); $("menuMsg").textContent = "Loading…"; $("menuPages").innerHTML = ""; $("menuWines").innerHTML = "";
+    try {
+      one = await call("/admin/menu?id=" + encodeURIComponent(id));
+      var m = one.menu, w = one.wines || [];
+      $("menuTitle").textContent = m.restaurant || "Wine list";
+      $("menuSub").textContent = m.day + " · " + (m.country || "?") + " · " + m.currency + " · " + w.length + " wines · id " + m.id;
+      var known = w.filter(function (x) { return x.known; }).length;
+      $("menuMsg").textContent = known + " of " + w.length + " wines are already in the wine table." + (m.fetch_state ? " Lookup: " + m.fetch_state + (m.fetch_note ? " (" + m.fetch_note + ")" : "") : "");
+      $("menuWines").innerHTML = "<tr><th>#</th><th>Producer</th><th>Wine</th><th>Vintage</th><th>Style</th><th>Region</th><th>Grapes</th><th class='num'>Bottle</th><th class='num'>Glass</th><th class='num'>Shop</th><th class='num'>×</th><th>In table</th><th>Drink</th><th>Fun fact</th></tr>" +
+        w.map(function (x, i) {
+          var mk = x.shop > 0 && (x.bottle || x.glass * 5) > 0 ? ((x.bottle || x.glass * 5) / x.shop).toFixed(1) : "";
+          var d = x.details || {};
+          return "<tr><td>" + (i + 1) + "</td><td>" + esc(x.producer) + "</td><td>" + esc(x.name) + "</td><td>" + esc(x.vintage) + "</td><td>" + esc(x.colour) + "</td><td>" + esc([x.region, x.country].filter(Boolean).join(", ")) +
+            "</td><td>" + esc(x.grapes || (d.grapes || []).join(", ")) + "</td><td class='num'>" + (x.bottle || "") + "</td><td class='num'>" + (x.glass || "") + "</td><td class='num'>" + (x.shop ? Math.round(x.shop) : "") +
+            "</td><td class='num'>" + mk + "</td><td>" + (x.known ? (x.checked ? "✓ checked" : "✓") : "–") + "</td><td>" + esc(d.drinkWindow || "") + "</td><td>" + esc(d.funFact || "") + "</td></tr>";
+        }).join("");
+      for (var i = 0; i < (m.pages || 0); i++) {
+        var r = await call("/admin/menu/page?id=" + encodeURIComponent(id) + "&n=" + i);
+        var u2 = URL.createObjectURL(await r.blob()); urls.push(u2);
+        $("menuPages").insertAdjacentHTML("beforeend", '<a href="' + u2 + '" target="_blank"><img src="' + u2 + '" style="height:260px;border-radius:10px;border:1px solid var(--line)"></a>');
+      }
+      if (!m.pages) $("menuPages").innerHTML = '<span class="muted" style="font-size:13px">No page photos (the phone may still be sending them, or photo storage is not set up).</span>';
+      $("menuOne").scrollIntoView({ behavior: "smooth" });
+    } catch (e) { $("menuMsg").textContent = "Could not open this list (" + e.message + ")."; }
+  }
+  $("menuClose").onclick = function () { $("menuOne").classList.add("hidden"); };
+  $("menuFetch").onclick = async function () {
+    if (!one) return;
+    try {
+      var r = await call("/admin/menu/fetch?id=" + encodeURIComponent(one.menu.id), { method: "POST" });
+      $("menuMsg").textContent = r.started ? "Started: the menu-wines workflow is looking up the wines (a few minutes). Reload later."
+        : "Marked. The worker has no GITHUB_TOKEN, so run the \"Look up a wine list's wines\" workflow on GitHub (leave 'requested').";
+      loadMenus();
+    } catch (e) { $("menuMsg").textContent = "Could not start it (" + e.message + ")."; }
+  };
+  $("menuCsv").onclick = function () {
+    if (!one) return;
+    var cols = ["producer", "name", "vintage", "colour", "region", "country", "grapes", "bottle", "glass", "shop", "section", "known"];
+    var csv = [cols.join(",")].concat(one.wines.map(function (x) { return cols.map(function (c) { return '"' + String(x[c] == null ? "" : x[c]).replace(/"/g, '""') + '"'; }).join(","); })).join("\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+    a.download = (one.menu.restaurant || "wine-list") + "-" + one.menu.day + ".csv"; a.click();
+  };
+  window.jeroMenus = loadMenus;
 })();
 </script>
 </body>
