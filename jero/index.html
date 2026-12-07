@@ -202,42 +202,95 @@
   </div>
 
   <div id="usage" class="hidden">
-    <div class="spread" style="margin-bottom:10px">
-      <p class="hint" style="margin:0">Anonymous, from every phone on builds after the 1.0.2 beta (run 143).</p>
+    <div class="spread" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <div class="seg" id="usageSub"><button data-s="overview" class="on">Overview</button><button data-s="phones">Phones</button><button data-s="learning">Learning</button><button data-s="offer">Plus offer</button><button data-s="features">Features</button><button data-s="settings">Settings</button><button data-s="retention">Retention</button></div>
       <div class="seg" id="usageRange"><button data-n="7">7 days</button><button data-n="30" class="on">30 days</button><button data-n="90">90 days</button></div>
     </div>
-    <div class="grid g4" id="usageKpis"></div>
-    <section class="card">
-      <h2>Phones and time per day</h2><p class="hint" style="margin:0">Bars: phones that opened the app. Dots: average minutes per phone.</p>
-      <div class="chart" id="usageChart"></div><div class="axis" id="usageAxis"></div>
-    </section>
-    <section class="grid g2">
-      <div class="card"><h2>Time on each tab</h2><p class="hint">All phones together, in the chosen period.</p><ul class="rank" id="usageTabs"></ul></div>
-      <div class="card"><h2>What people do</h2><p class="hint">Times each was done.</p><ul class="rank" id="usageEvents"></ul></div>
-    </section>
-    <section class="grid g2">
-      <div class="card"><h2>App versions</h2><p class="hint">Phone-days on each version.</p><ul class="rank" id="usageVersions"></ul></div>
-      <div class="card"><h2>Mock exams</h2><p class="hint">Tests taken in the chosen period, by level: how many, average score, pass rate (70%+).</p><ul class="rank" id="usageExams"></ul></div>
-    </section>
-    <section class="card">
-      <h2>Each phone</h2><p class="hint" style="margin:0 0 8px">One row per install (a random number, not a person). Tap a phone to see what it did each day.</p>
-      <div style="overflow-x:auto"><table class="wines" id="usagePhones"></table></div>
-    </section>
-    <section class="card hidden" id="phoneCard">
-      <div class="spread"><h2 id="phoneTitle" style="margin:0"></h2><button class="quiet" id="phoneClose">Close</button></div>
-      <p class="hint" id="phoneSub"></p>
-      <section class="grid g2">
-        <div><h2 style="font-size:15px">Time on each tab</h2><ul class="rank" id="phoneTabs"></ul></div>
-        <div><h2 style="font-size:15px">What they did</h2><ul class="rank" id="phoneEvents"></ul></div>
+    <p class="hint" style="margin:0 0 10px">Anonymous: each phone is a random install number. Progress, tests and the newer details come from builds after 7 Dec.</p>
+
+    <div data-sub="overview">
+      <div class="grid g4" id="usageKpis"></div>
+      <section class="card">
+        <h2>Phones and time per day</h2><p class="hint" style="margin:0">Bars: phones that opened the app. Dots: average minutes per phone.</p>
+        <div class="chart" id="usageChart"></div><div class="axis" id="usageAxis"></div>
       </section>
-      <h2 style="font-size:15px;margin-top:14px">Progress</h2>
-      <div class="grid g4" id="phoneKpis"></div>
-      <ul class="rank" id="phoneLevels"></ul>
-      <h2 style="font-size:15px;margin-top:14px">Mock exams</h2>
-      <div style="overflow-x:auto"><table class="wines" id="phoneExams"></table></div>
-      <h2 style="font-size:15px;margin-top:14px">Day by day</h2>
-      <div style="overflow-x:auto"><table class="wines" id="phoneDays"></table></div>
-    </section>
+      <section class="grid g2">
+        <div class="card"><h2>Time on each tab</h2><p class="hint">All phones together, in the chosen period.</p><ul class="rank" id="usageTabs"></ul></div>
+        <div class="card"><h2>What people do</h2><p class="hint">Times each was done.</p><ul class="rank" id="usageEvents"></ul></div>
+      </section>
+      <section class="grid g2">
+        <div class="card"><h2>App versions</h2><p class="hint">Phone-days on each version.</p><ul class="rank" id="usageVersions"></ul></div>
+      </section>
+    </div>
+
+    <div data-sub="phones" class="hidden">
+      <section class="card">
+        <h2>Each phone</h2><p class="hint" style="margin:0 0 8px">One row per install. Tap a column to sort, tap a phone to see what it did each day.</p>
+        <div style="overflow-x:auto"><table class="wines" id="usagePhones"></table></div>
+      </section>
+      <section class="card hidden" id="phoneCard">
+        <div class="spread"><h2 id="phoneTitle" style="margin:0"></h2><button class="quiet" id="phoneClose">Close</button></div>
+        <p class="hint" id="phoneSub"></p>
+        <section class="grid g2">
+          <div><h2 style="font-size:15px">Time on each tab</h2><ul class="rank" id="phoneTabs"></ul></div>
+          <div><h2 style="font-size:15px">What they did</h2><ul class="rank" id="phoneEvents"></ul></div>
+        </section>
+        <h2 style="font-size:15px;margin-top:14px">Progress</h2>
+        <div class="grid g4" id="phoneKpis"></div>
+        <ul class="rank" id="phoneLevels"></ul>
+        <h2 style="font-size:15px;margin-top:14px">Mock exams</h2>
+        <div style="overflow-x:auto"><table class="wines" id="phoneExams"></table></div>
+        <h2 style="font-size:15px;margin-top:14px">Settings</h2>
+        <p class="hint" id="phoneSettings"></p>
+        <h2 style="font-size:15px;margin-top:14px">Day by day</h2>
+        <div style="overflow-x:auto"><table class="wines" id="phoneDays"></table></div>
+      </section>
+    </div>
+
+    <div data-sub="learning" class="hidden">
+      <section class="grid g2">
+        <div class="card"><h2>Mock exams</h2><p class="hint">By level: tests taken, average score, pass rate (70%+).</p><ul class="rank" id="usageExams"></ul></div>
+        <div class="card"><h2>Onboarding</h2><p class="hint">Phones that reached each step (new installs in the period). The drop shows where people stop.</p><ul class="rank" id="usageFunnel"></ul></div>
+      </section>
+      <section class="card">
+        <h2>Where people give up</h2><p class="hint" style="margin:0 0 8px">Lessons, practice and exams left before the end, and the question they were on (question/total).</p>
+        <div style="overflow-x:auto"><table class="wines" id="usageQuits"></table></div>
+      </section>
+      <section class="card">
+        <div class="spread"><h2 style="margin:0">Hardest questions</h2>
+          <label class="muted" style="font-size:13px">Asked at least <select id="minAsked"><option>1</option><option selected>3</option><option>5</option><option>10</option><option>25</option></select> times</label></div>
+        <p class="hint">First try only. A question many people get wrong may be unclear, or a lesson may not teach it well enough.</p>
+        <div class="scroll" style="max-height:70vh;overflow:auto"><table class="wines" id="usageCards"></table></div>
+      </section>
+    </div>
+
+    <div data-sub="offer" class="hidden">
+      <div class="grid g4" id="offerKpis"></div>
+      <section class="card">
+        <h2>What opened the Plus offer</h2><p class="hint" style="margin:0 0 8px">Times shown, bought and closed, by what the person was trying to do.</p>
+        <div style="overflow-x:auto"><table class="wines" id="offerTable"></table></div>
+      </section>
+    </div>
+
+    <div data-sub="features" class="hidden">
+      <section class="card">
+        <h2>Feature reach</h2><p class="hint" style="margin:0 0 8px">How many of the phones in the period used each part of the app at least once, and how often.</p>
+        <div style="overflow-x:auto"><table class="wines" id="featureTable"></table></div>
+      </section>
+    </div>
+
+    <div data-sub="settings" class="hidden">
+      <p class="hint">Each phone's latest settings.</p>
+      <section class="grid g2" id="settingsCards"></section>
+    </div>
+
+    <div data-sub="retention" class="hidden">
+      <div class="grid g4" id="retKpis"></div>
+      <section class="card">
+        <h2>Coming back, by the week they started</h2><p class="hint" style="margin:0 0 8px">Of the phones first seen that week: the share that opened the app again 1, 7 and 30 days or more later. A dash: too early to tell.</p>
+        <div style="overflow-x:auto"><table class="wines" id="retTable"></table></div>
+      </section>
+    </div>
   </div>
 
   <div id="menus" class="hidden">
@@ -696,10 +749,109 @@
     }).join("");
     $("usageAxis").innerHTML = days.length ? "<span>" + esc(nice(days[0].day)) + "</span><span>" + esc(nice(days[days.length - 1].day)) + "</span>" : "";
     ranked("usageTabs", Object.keys(u.tabs || {}).map(function (k) { return [TABS[k] || k, u.tabs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), mins);
-    ranked("usageEvents", Object.keys(u.events || {}).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), u.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
+    ranked("usageEvents", Object.keys(u.events || {}).filter(function (k) { return k.indexOf(":") < 0; }).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), u.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
     ranked("usageVersions", Object.keys(u.versions || {}).map(function (k) { return [k, u.versions[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
     exams();
     phones();
+    funnel(); quits(); cards(); offer(); features(); settings(); retention();
+  }
+  // ---- sections
+  $("usageSub").addEventListener("click", function (e) {
+    var s = e.target.dataset.s; if (!s) return;
+    [].forEach.call($("usageSub").children, function (b) { b.classList.toggle("on", b === e.target); });
+    [].forEach.call(document.querySelectorAll("#usage [data-sub]"), function (d) { d.classList.toggle("hidden", d.getAttribute("data-sub") !== s); });
+  });
+  function sumEv(prefix) {   // {name: [phones, times]} for events starting with prefix
+    var out = {};
+    (u.each || []).forEach(function (p) { Object.keys(p.events || {}).forEach(function (k) {
+      if (k.indexOf(prefix) !== 0) return; var name = k.slice(prefix.length), o = out[name] || (out[name] = [0, 0]); o[0]++; o[1] += p.events[k]; }); });
+    return out;
+  }
+  var OB = { "0": "Welcome", "1": "Name", "2": "Wine experience", "3": "Where you live", "4": "Level", "5": "Daily goal", "6": "Reminders", "done": "Finished", "10": "Welcome back", "11": "Pick up", "12": "Placement result" };
+  function funnel() {
+    var ob = sumEv("ob:"), order = ["0", "1", "2", "3", "4", "5", "6", "done"];
+    var pairs = order.filter(function (k) { return ob[k]; }).map(function (k) { return [OB[k], ob[k][0]]; });
+    var back = ["10", "11", "12"].filter(function (k) { return ob[k]; }).map(function (k) { return [OB[k] + " (returning)", ob[k][0]]; });
+    ranked("usageFunnel", pairs.concat(back), function (v) { var top = pairs.length ? pairs[0][1] : 0; return v + (v === 1 ? " phone" : " phones") + (top ? " · " + Math.round(100 * v / top) + "%" : ""); });
+    if (!pairs.length && !back.length) $("usageFunnel").innerHTML = '<li class="muted">No new installs with this build yet</li>';
+  }
+  function quits() {
+    var q = u.quits || [];
+    $("usageQuits").innerHTML = q.length ? "<tr><th>Lesson or session</th><th class='num'>Times left</th><th>Most often at question</th></tr>" + q.map(function (x) {
+      var at = Object.keys(x.at).sort(function (a, b) { return x.at[b] - x.at[a]; }).slice(0, 4).map(function (k) { return esc(k) + " (" + x.at[k] + ")"; }).join(", ");
+      return "<tr><td>" + esc(x.what) + "</td><td class='num'>" + x.times + "</td><td>" + at + "</td></tr>";
+    }).join("") : '<tr><td class="muted">Nobody has left a lesson early yet</td></tr>';
+  }
+  $("minAsked").onchange = function () { if (u) cards(); };
+  function cards() {
+    var min = +$("minAsked").value, c = (u.cards || []).filter(function (x) { return x.asked >= min; });
+    $("usageCards").innerHTML = c.length ? "<tr><th>Question</th><th class='num'>Wrong</th><th class='num'>Asked</th><th class='num'>Phones</th><th>Id</th></tr>" + c.slice(0, 150).map(function (x) {
+      var pc = Math.round(100 * x.wrong / x.asked);
+      return "<tr><td>" + esc(x.text || "(generated question)") + "</td><td class='num'><b style='color:" + (pc >= 60 ? "#E5484D" : pc >= 35 ? "#B7791F" : "inherit") + "'>" + pc + "%</b></td><td class='num'>" + x.asked + "</td><td class='num'>" + x.phones + "</td><td class='muted' style='font-size:12px'>" + esc(x.id) + "</td></tr>";
+    }).join("") : '<tr><td class="muted">Not enough answers yet</td></tr>';
+  }
+  var OFFER = { level: "Locked level", guidebook: "Level guidebook", exam: "Mock exam", search: "Search limit", "blind tasting": "Blind tasting", "wine list": "Wine list", food: "Food pairing", country: "Atlas country", scans: "Scan limit", cellar: "Cellar / journal", atlas: "Atlas cards", general: "General (first lesson, Settings)", other: "Other" };
+  function offer() {
+    var sh = sumEv("offer:"), bo = sumEv("bought:"), cl = sumEv("closed:");
+    var keys = Object.keys(Object.assign({}, sh, bo)).sort(function (a, b) { return (sh[b] || [0, 0])[1] - (sh[a] || [0, 0])[1]; });
+    var tS = 0, tB = 0, phonesSaw = 0;
+    keys.forEach(function (k) { tS += (sh[k] || [0, 0])[1]; tB += (bo[k] || [0, 0])[1]; });
+    (u.each || []).forEach(function (p) { if (Object.keys(p.events || {}).some(function (k) { return k.indexOf("offer:") === 0; })) phonesSaw++; });
+    $("offerKpis").innerHTML = kpi("Offer shown", n(tS), phonesSaw + " phones saw it") + kpi("Bought", n(tB), tS ? (100 * tB / tS).toFixed(1) + "% of times shown" : "–") +
+      kpi("Jero Plus phones", n(u.plusPhones), "of " + n(u.phones) + " phones in the period") + kpi("Closed", n(keys.reduce(function (s, k) { return s + (cl[k] || [0, 0])[1]; }, 0)), "without buying");
+    $("offerTable").innerHTML = keys.length ? "<tr><th>Opened by</th><th class='num'>Shown</th><th class='num'>Phones</th><th class='num'>Bought</th><th class='num'>Closed</th><th class='num'>Bought %</th></tr>" + keys.map(function (k) {
+      var s1 = (sh[k] || [0, 0]), b1 = (bo[k] || [0, 0]), c1 = (cl[k] || [0, 0]);
+      return "<tr><td>" + esc(OFFER[k] || k) + "</td><td class='num'>" + s1[1] + "</td><td class='num'>" + s1[0] + "</td><td class='num'>" + b1[1] + "</td><td class='num'>" + c1[1] + "</td><td class='num'>" + (s1[1] ? (100 * b1[1] / s1[1]).toFixed(1) + "%" : "–") + "</td></tr>";
+    }).join("") : '<tr><td class="muted">No offers shown with this build yet</td></tr>';
+  }
+  var FEAT = { lesson: "Lessons", practice: "Practice", "mock exam": "Mock exams", "wine scan": "Label scans", "wine list scan": "Wine list scans", "grape card": "Grape cards", "wine card": "Wine cards" };
+  function features() {
+    var all = (u.each || []).length || 1, rows = {};
+    (u.each || []).forEach(function (p) { Object.keys(p.events || {}).forEach(function (k) {
+      var name;
+      if (k.indexOf("use:") === 0) name = k.slice(4); else if (FEAT[k]) name = FEAT[k]; else return;
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+      var r = rows[name] || (rows[name] = [0, 0]); r[0]++; r[1] += p.events[k]; }); });
+    var keys = Object.keys(rows).sort(function (a, b) { return rows[b][0] - rows[a][0] || rows[b][1] - rows[a][1]; });
+    $("featureTable").innerHTML = keys.length ? "<tr><th>Feature</th><th class='num'>Phones</th><th class='num'>Of all phones</th><th class='num'>Times</th><th class='num'>Per phone that used it</th></tr>" + keys.map(function (k) {
+      var r = rows[k]; return "<tr><td>" + esc(k) + "</td><td class='num'>" + r[0] + "</td><td class='num'>" + Math.round(100 * r[0] / all) + "%</td><td class='num'>" + r[1] + "</td><td class='num'>" + (r[1] / r[0]).toFixed(1) + "</td></tr>";
+    }).join("") : '<tr><td class="muted">Nothing yet</td></tr>';
+  }
+  var SET = { appearance: "Appearance", reminders: "Evening reminder", facts: "Morning fun fact", goal: "Daily goal (XP)", textSize: "Text size (%)", ai: "AI wine lookup allowed", icloud: "iCloud sync", drinkAlerts: "Drinking-window alerts", sharePhotos: "Share label photos", voiceOver: "VoiceOver on", reduceMotion: "Reduce Motion on" };
+  function settings() {
+    var by = {}, count = 0;
+    (u.each || []).forEach(function (p) { var st = p.progress && p.progress.settings; if (!st) return; count++;
+      Object.keys(st).forEach(function (k) { var v = st[k] === true ? "On" : st[k] === false ? "Off" : String(st[k]); var o = by[k] || (by[k] = {}); o[v] = (o[v] || 0) + 1; }); });
+    var keys = Object.keys(SET).filter(function (k) { return by[k]; });
+    $("settingsCards").innerHTML = keys.length ? keys.map(function (k, i) {
+      return '<div class="card"><h2 style="font-size:15px">' + esc(SET[k]) + '</h2><ul class="rank" id="set' + i + '"></ul></div>';
+    }).join("") : '<div class="card muted">No settings sent yet (needs the new build).</div>';
+    keys.forEach(function (k, i) {
+      ranked("set" + i, Object.keys(by[k][0] === undefined ? by[k] : by[k]).map(function (v) { return [v, by[k][v]]; }).sort(function (a, b) { return b[1] - a[1]; }),
+        function (v) { return v + " · " + Math.round(100 * v / count) + "%"; });
+    });
+  }
+  function dayNum(s) { return Math.round(Date.parse(s + "T00:00:00Z") / 864e5); }
+  function retention() {
+    var today = dayNum(new Date().toISOString().slice(0, 10)), weeks = {}, tot = { n: 0, d1: [0, 0], d7: [0, 0], d30: [0, 0] };
+    (u.each || []).forEach(function (p) {
+      var first = p.firstEver || p.first, f = dayNum(first), days = (p.allDays || p.daily.map(function (d) { return d.day; })).map(dayNum);
+      var monday = new Date((f - ((new Date(f * 864e5).getUTCDay() + 6) % 7)) * 864e5).toISOString().slice(0, 10);
+      var w = weeks[monday] || (weeks[monday] = { n: 0, d1: [0, 0], d7: [0, 0], d30: [0, 0] });
+      [[1, "d1"], [7, "d7"], [30, "d30"]].forEach(function (x) {
+        if (today - f < x[0]) return;
+        var back = days.some(function (d) { return d - f >= x[0]; }) ? 1 : 0;
+        w[x[1]][0] += back; w[x[1]][1]++; tot[x[1]][0] += back; tot[x[1]][1]++;
+      });
+      w.n++; tot.n++;
+    });
+    var pc = function (a) { return a[1] ? Math.round(100 * a[0] / a[1]) + "%" : "–"; };
+    $("retKpis").innerHTML = kpi("Phones", n(tot.n), "seen in the period") + kpi("Back after 1 day", pc(tot.d1), tot.d1[1] + " phones old enough") +
+      kpi("Back after 7 days", pc(tot.d7), tot.d7[1] + " phones old enough") + kpi("Back after 30 days", pc(tot.d30), tot.d30[1] + " phones old enough");
+    var ks = Object.keys(weeks).sort().reverse();
+    $("retTable").innerHTML = ks.length ? "<tr><th>Week starting</th><th class='num'>New phones</th><th class='num'>Day 1+</th><th class='num'>Day 7+</th><th class='num'>Day 30+</th></tr>" + ks.map(function (k) {
+      var w = weeks[k]; return "<tr><td>" + esc(nice(k)) + "</td><td class='num'>" + w.n + "</td><td class='num'>" + pc(w.d1) + "</td><td class='num'>" + pc(w.d7) + "</td><td class='num'>" + pc(w.d30) + "</td></tr>";
+    }).join("") : '<tr><td class="muted">No phones yet</td></tr>';
   }
   function exams() {
     var by = {};
@@ -719,7 +871,7 @@
   // ---- each phone
   var pSort = "seconds", pDesc = true, openPhone = null;
   function evShort(ev) {
-    return Object.keys(ev || {}).sort(function (a, b) { return ev[b] - ev[a]; }).map(function (k) { return esc(k) + " " + ev[k]; }).join(", ") || "–";
+    return Object.keys(ev || {}).filter(function (k) { return k.indexOf(":") < 0; }).sort(function (a, b) { return ev[b] - ev[a]; }).map(function (k) { return esc(k) + " " + ev[k]; }).join(", ") || "–";
   }
   function tabSplit(t) {
     var tot = Object.keys(t || {}).reduce(function (s, k) { return s + t[k]; }, 0);
@@ -764,7 +916,7 @@
     $("phoneTitle").textContent = "Phone " + p.phone;
     $("phoneSub").textContent = "First seen " + nice(p.first) + ", last seen " + nice(p.last) + " · " + p.days + " days · " + mins(p.seconds) + " in all · " + p.sessions + " opens · version " + (p.version || "?") + (p.plus ? " · Jero Plus" : "") + (p.tf ? " · TestFlight" : "");
     ranked("phoneTabs", Object.keys(p.tabs).map(function (k) { return [TABS[k] || k, p.tabs[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), mins);
-    ranked("phoneEvents", Object.keys(p.events).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), p.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
+    ranked("phoneEvents", Object.keys(p.events).filter(function (k) { return k.indexOf(":") < 0 || k.indexOf("use:") === 0; }).map(function (k) { return [k.charAt(0).toUpperCase() + k.slice(1), p.events[k]]; }).sort(function (a, b) { return b[1] - a[1]; }));
     var pr = p.progress;
     $("phoneKpis").innerHTML = pr ?
       kpi("XP", n(pr.xp), n(pr.xpToday) + " today") +
@@ -780,6 +932,8 @@
     $("phoneExams").innerHTML = ex.length ? "<tr><th>Day</th><th>Time</th><th>Level</th><th class='num'>Score</th><th class='num'>Questions</th><th>Result</th></tr>" + ex.map(function (e) {
       return "<tr><td>" + esc(nice(e.day)) + "</td><td>" + esc(e.time) + "</td><td>Level " + e.level + "</td><td class='num'>" + e.score + "%</td><td class='num'>" + e.questions + "</td><td>" + (e.score >= 70 ? "Passed" : "Not yet") + "</td></tr>";
     }).join("") : '<tr><td class="muted">No tests taken</td></tr>';
+    var st = pr && pr.settings;
+    $("phoneSettings").textContent = st ? Object.keys(SET).filter(function (k) { return st[k] !== undefined; }).map(function (k) { return SET[k] + ": " + (st[k] === true ? "on" : st[k] === false ? "off" : st[k]); }).join(" · ") : "Not sent yet.";
     $("phoneDays").innerHTML = "<tr><th>Day</th><th class='num'>Time</th><th class='num'>Opens</th><th>Tabs</th><th>Did</th><th>Tests</th><th>Lessons (score)</th></tr>" + p.daily.map(function (d) {
       return "<tr><td>" + esc(nice(d.day)) + "</td><td class='num'>" + mins(d.seconds) + "</td><td class='num'>" + d.sessions + "</td><td>" + esc(tabSplit(d.tabs)) + "</td><td>" + evShort(d.events) + "</td><td>" +
         ((d.exams || []).map(function (e) { return "L" + e.level + " " + e.score + "%"; }).join(", ") || "–") + "</td><td>" +
