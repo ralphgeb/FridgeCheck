@@ -238,7 +238,8 @@
   <div class="bar">
     <a class="brand" href="#" onclick="return false"><svg id="logo1" viewBox="0 0 1024 1024"></svg><div><b>Jero</b><span>Owner dashboard</span></div></a>
     <nav class="tabs hidden" id="tabs">
-      <button data-t="wines" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8M12 15v7M7 3h10l1 5a6 6 0 0 1-12 0z"/></svg>Wine searches</button>
+      <button data-t="pricing" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg>Pricing</button>
+      <button data-t="wines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8M12 15v7M7 3h10l1 5a6 6 0 0 1-12 0z"/></svg>Wine searches</button>
       <button data-t="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Wine lists</button>
       <button data-t="usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Usage</button>
       <button data-t="store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 12.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>App Store</button>
@@ -259,6 +260,47 @@
     <input id="key" type="password" placeholder="Password" autocomplete="current-password">
     <button class="btn" id="go">Open</button>
     <div id="loginErr" class="err" style="margin-top:8px;font-size:13px"></div>
+  </div>
+
+  <!-- ============ PRICING ============ -->
+  <div id="p-pricing" class="page hidden">
+    <div class="page-head">
+      <div><h1>Pricing</h1><p>What the app spends on outside services: bottles scanned one by one, wine lists, and Google searches.</p></div>
+      <select id="pMonth" aria-label="Month"></select>
+    </div>
+    <div class="kpis" id="pKpis"></div>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Spend per day</h2><p class="sub" id="pDayNote">Bottles and wine lists, in US dollars.</p></div>
+        <div class="legend"><span><i style="background:var(--wine-2)"></i>Bottles</span><span><i style="background:var(--ok)"></i>Wine lists</span></div></div>
+      <div class="chart" id="pChart"></div><div class="axis" id="pAxis"></div>
+    </section>
+
+    <section class="grid g3">
+      <div class="card"><h2>Google searches</h2><p class="sub">Searches Gemini ran this month. Google gives 5,000 free a month, then 1.4 c each.</p><div id="pSearch"></div></div>
+      <div class="card"><h2>Where the money goes</h2><p class="sub">Each service's share of the month.</p><div class="donut-row"><svg class="donut" id="pDonut" viewBox="0 0 42 42"></svg><div class="donut-legend" id="pDonutLegend"></div></div></div>
+      <div class="card"><h2>Cost of one…</h2><p class="sub">Average for the month.</p><ul class="rank plain" id="pUnits"></ul></div>
+    </section>
+
+    <section class="grid g2">
+      <div class="card"><h2>Google searches by month</h2><p class="sub">Bottles and wine lists. The line is Google's free 5,000.</p><div id="pSearchMonths"></div></div>
+      <div class="card"><h2>Income against costs</h2><p class="sub">Your App Store proceeds against what the services cost, by month.</p><div id="pMargin"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Month by month</h2><p class="sub">Billed searches = searches above Google's free 5,000. Searches were first counted on their own on 8 Dec; before that their cost sits in Gemini.</p></div></div>
+      <div class="table-wrap"><table id="pMonths"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Every service</h2><p class="sub">Calls and dollars: today, in the chosen month and since the start. Dollars are our estimates at list price.</p></div></div>
+      <div class="table-wrap"><table id="pServices"></table></div>
+    </section>
+
+    <section class="grid g2">
+      <div class="card"><h2>Limits in force</h2><p class="sub">Set on the Cloudflare worker (Settings &gt; Variables); these are its current values.</p><div id="pCaps"></div></div>
+      <div class="card"><h2>Saved by reusing prices</h2><p class="sub">Shop prices found for wine lists are kept, so a later list with the same wine needs no search.</p><div id="pSaved"></div></div>
+    </section>
   </div>
 
   <!-- ============ WINE SEARCHES ============ -->
@@ -306,10 +348,6 @@
     <section class="grid g2">
       <div class="card"><h2>New wines each month</h2><p class="sub">Wines scanned for the first time.</p><div class="mini" id="wNew"></div></div>
       <div class="card"><h2>Label photos</h2><p class="sub" id="phNote">Newest photos shared by phones. Tap one to enlarge.</p><div class="strip" id="phStrip"></div></div>
-    </section>
-    <section class="card">
-      <div class="card-head"><div><h2>What the scans cost</h2><p class="sub">Every outside service the app pays for: today, this month and since the start. Dollars are our estimates.</p></div></div>
-      <div class="table-wrap"><table id="wServices"></table></div>
     </section>
   </div>
 
@@ -620,9 +658,9 @@
   zoomBox($("dBody"));
 
   // ================= tabs + sign in =================
-  var tab = store.get("jero.tab2") || "wines", loaded = {};
+  var tab = store.get("jero.tab3") || "pricing", loaded = {};
   function setTab(t) {
-    tab = t; store.set("jero.tab2", t);
+    tab = t; store.set("jero.tab3", t);
     qa("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); });
     qa(".page").forEach(function (p) { p.classList.toggle("hidden", p.id !== "p-" + t); });
     if (!loaded[t]) { loaded[t] = true; LOAD[t](); }
@@ -680,7 +718,6 @@
     var span = period === 0 ? 120 : Math.max(period, 30), list = [];
     for (var i = span - 1; i >= 0; i--) { var k = addDays(today(), -i); list.push({ day: k, scans: (by[k] || {}).scans || 0, phones: (by[k] || {}).phones || 0 }); }
     barChart("wChart", "wAxis", list, "scans", "phones", function (x) { return nice(x.day, true) + " · " + x.scans + " scans · " + x.phones + " phones"; });
-    services();
     function maxPhones(ds) { return Math.max.apply(null, ds.filter(function (d) { return inPeriod(d.day, period); }).map(function (d) { return d.phones || 0; }).concat([0])); }
   }
 
@@ -819,24 +856,134 @@
     $("wNew").innerHTML = months.map(function (m) { return '<div><b>' + (nm[m] ? n(nm[m]) : "") + '</b><i style="height:' + (100 * (nm[m] || 0) / mx).toFixed(1) + '%"></i>' + esc(monthShort(m)) + "</div>"; }).join("");
   }
 
-  // ---- services table
-  var SERVICES = [["gemini", "Gemini", "Reads new labels, fun facts, prices", "G"], ["lens", "Google Lens", "Picture search for labels with no words", "L"],
-    ["vision", "Google Vision", "Older picture search", "V"], ["claude", "Claude", "Fallback when Gemini has no answer", "C"],
-    ["claude_web", "Claude web search", "Paid grape check", "W"], ["brave", "Brave search", "Web search (cached answers are free)", "B"], ["photos", "Label photos", "Photos shared by phones", "P"]];
-  function services() {
-    var rows = scans.services || [], mon = today().slice(0, 7), t = today(), tot = {};
-    (scans.serviceTotals || []).forEach(function (x) { tot[x.service] = x; });
+  // ================= PRICING =================
+  // services: bottles = everything a label scan uses; lists = the wine-list calls (counted apart from 8 Dec)
+  var SERVICES = [["gemini", "Gemini", "Reads labels, fun facts, prices", "G", "b"], ["search", "Google search (bottles)", "Searches Gemini runs for a bottle", "S", "b"],
+    ["lens", "Google Lens", "Picture search (SerpApi, 250 free a month)", "L", "b"], ["vision", "Google Vision", "Older picture search", "V", "b"],
+    ["claude", "Claude", "Fallback when Gemini has no answer", "C", "b"], ["claude_web", "Claude web search", "Paid grape check", "W", "b"],
+    ["brave", "Brave search", "Web search (cached answers are free)", "B", "b"], ["gemini_list", "Gemini (wine lists)", "Reads lists, shop price guesses", "G", "l"],
+    ["search_list", "Google search (wine lists)", "Shop prices of unsure wines", "S", "l"], ["photos", "Label photos", "Photos shared by phones", "P", "b"]];
+  var SVC = {}; SERVICES.forEach(function (x) { SVC[x[0]] = x; });
+  var SVC_COL = { gemini: "#8B1538", search: "#C4566F", lens: "#D8285A", vision: "#E88FA6", claude: "#6B3A1E", claude_web: "#B8701E", brave: "#9C8B4A", gemini_list: "#1F8A70", search_list: "#6CC3A8" };
+  var pMonth = "", menusAll = null, metricsAll = null;
+  $("pMonth").onchange = function () { pMonth = $("pMonth").value; renderPricing(); };
+  async function loadPricing() {
+    renderPricing();
+    var got = await Promise.all([call("/admin/menus").catch(function () { return null; }), call("/admin/metrics").catch(function () { return null; })]);
+    menusAll = got[0]; metricsAll = got[1]; renderPricing();
+  }
+  function monthOf(d) { return String(d || "").slice(0, 7); }
+  function svcSum(rows, f) { var o = { b: 0, l: 0, all: 0, calls: {} , usd: {} };
+    rows.forEach(function (r) { if (!f(r)) return; var g = (SVC[r.service] || [0, 0, 0, 0, "b"])[4]; o[g] += r.usd || 0; o.all += r.usd || 0;
+      o.calls[r.service] = (o.calls[r.service] || 0) + (r.calls || 0); o.usd[r.service] = (o.usd[r.service] || 0) + (r.usd || 0); });
+    return o; }
+  function renderPricing() {
+    if (!scans) return;
+    var rows = scans.services || [], t = today(), thisM = t.slice(0, 7);
+    var months = {}; rows.forEach(function (r) { months[monthOf(r.day)] = 1; }); months[thisM] = 1;
+    (scans.days || []).forEach(function (d) { months[monthOf(d.day)] = 1; });
+    var ms = Object.keys(months).filter(Boolean).sort().reverse();
+    if (!pMonth || ms.indexOf(pMonth) < 0) pMonth = thisM;
+    $("pMonth").innerHTML = ms.map(function (m) { return '<option value="' + m + '"' + (m === pMonth ? " selected" : "") + ">" + new Date(m + "-15T12:00:00Z").toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" }) + "</option>"; }).join("");
+    var prevM = (function () { var d = new Date(pMonth + "-15T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+    var cur = svcSum(rows, function (r) { return monthOf(r.day) === pMonth; }), prv = svcSum(rows, function (r) { return monthOf(r.day) === prevM; });
+    var bottleScans = sum((scans.days || []).filter(function (d) { return monthOf(d.day) === pMonth; }), function (d) { return d.scans; });
+    var listsM = (scans.lists || []).filter(function (d) { return monthOf(d.day) === pMonth; }), listN = sum(listsM, function (d) { return d.lists; });
+    var srch = (cur.calls.search || 0) + (cur.calls.search_list || 0), free = (scans.caps && scans.caps.freeSearches) || 5000, per = (scans.caps && scans.caps.searchUSD) || 0.014;
+    var billed = Math.max(0, srch - free) * per;
+    var mName = new Date(pMonth + "-15T12:00:00Z").toLocaleDateString(undefined, { month: "long", timeZone: "UTC" });
+    // at list price every search costs; Google's free 5,000 make the real bill smaller
+    var real = cur.all - (cur.usd.search || 0) - (cur.usd.search_list || 0) + billed;
+    $("pKpis").innerHTML =
+      kpi("money", "Spent in " + mName, usd(real), "after Google's free searches · " + usd(cur.all) + " at list price", deltaTag(cur.all, prv.all)) +
+      kpi("wine", "Bottles scanned", usd(cur.b), n(bottleScans) + " scans" + (bottleScans ? " · " + cost(cur.b / bottleScans) + " each" : "")) +
+      kpi("list", "Wine lists", usd(cur.l), n(listN) + " lists" + (listN ? " · " + cost(cur.l / listN) + " each" : "")) +
+      kpi("globe", "Google searches", n(srch), Math.max(0, free - srch).toLocaleString() + " of " + free.toLocaleString() + " free left" + (billed ? " · " + usd(billed) + " billed" : ""));
+    // spend per day in the month, stacked
+    var by = {}; rows.forEach(function (r) { if (monthOf(r.day) !== pMonth) return; var o = by[r.day] || (by[r.day] = { b: 0, l: 0 }); o[(SVC[r.service] || [0, 0, 0, 0, "b"])[4]] += r.usd || 0; });
+    var first = pMonth + "-01", list = [], d0 = new Date(first + "T00:00:00Z");
+    for (var dd = new Date(d0); dd.getUTCMonth() === d0.getUTCMonth(); dd.setUTCDate(dd.getUTCDate() + 1)) { var k = iso(dd); if (k > t) break; list.push({ day: k, b: (by[k] || {}).b || 0, l: (by[k] || {}).l || 0 }); }
+    var mx = Math.max.apply(null, list.map(function (x) { return x.b + x.l; }).concat([0.001]));
+    $("pChart").style.gap = "4px";
+    $("pChart").innerHTML = list.map(function (x, i) { return '<div class="col' + (x.day === t ? " today" : "") + '" data-i="' + i + '"><div class="b" style="height:' + (100 * x.l / mx).toFixed(1) + '%;background:var(--ok);opacity:.75;border-radius:4px 4px 0 0' + (x.l ? "" : ";min-height:0") + '"></div><div class="b" style="height:' + (100 * x.b / mx).toFixed(1) + '%;border-radius:' + (x.l ? "0" : "4px 4px") + ' 1px 1px"></div></div>'; }).join("");
+    $("pAxis").innerHTML = list.length ? "<span>" + esc(nice(list[0].day)) + "</span><span>" + usd(mx) + " max</span><span>" + esc(nice(list[list.length - 1].day)) + "</span>" : "";
+    var tip = null;
+    qa(".col", $("pChart")).forEach(function (c) { var x = list[+c.dataset.i];
+      c.onmouseenter = function () { tip = document.createElement("div"); tip.className = "tip"; tip.textContent = nice(x.day, true) + " · bottles " + cost(x.b) + " · lists " + cost(x.l);
+        tip.style.left = (c.offsetLeft + c.offsetWidth / 2) + "px"; tip.style.top = "0px"; $("pChart").appendChild(tip); };
+      c.onmouseleave = function () { if (tip) tip.remove(); tip = null; }; });
+    // google searches gauge
+    var pc = Math.min(100, 100 * srch / free);
+    $("pSearch").innerHTML = '<div class="donut-row"><svg class="donut" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--track)" stroke-width="5"/>' +
+      '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + (pc >= 90 ? "var(--bad)" : pc >= 70 ? "var(--warn)" : "var(--wine)") + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + pc.toFixed(2) + " " + (100 - pc).toFixed(2) + '" stroke-dashoffset="25"/>' +
+      '<text x="21" y="20.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="var(--ink)">' + Math.round(pc) + '%</text><text x="21" y="26" text-anchor="middle" font-size="3.2" fill="var(--ink-3)">of free</text></svg>' +
+      '<div class="donut-legend"><div><span class="dot" style="background:var(--wine-2)"></span>Bottles<b>' + n(cur.calls.search || 0) + '</b></div><div><span class="dot" style="background:var(--ok)"></span>Wine lists<b>' + n(cur.calls.search_list || 0) + "</b></div>" +
+      '<div><span class="dot" style="background:var(--track)"></span>Free left<b>' + n(Math.max(0, free - srch)) + '</b></div><div><span class="dot" style="background:var(--bad)"></span>Billed<b>' + usd(billed) + "</b></div></div></div>";
+    // donut per service
+    var ks = Object.keys(cur.usd).filter(function (k) { return cur.usd[k] > 0; }).sort(function (a, b) { return cur.usd[b] - cur.usd[a]; }), off = 25, tot = cur.all || 1;
+    $("pDonut").innerHTML = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--track)" stroke-width="6"/>' + ks.map(function (k) {
+      var q = 100 * cur.usd[k] / tot, c = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + (SVC_COL[k] || "var(--ink-3)") + '" stroke-width="6" stroke-dasharray="' + q.toFixed(2) + " " + (100 - q).toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '"/>'; off -= q; return c; }).join("") +
+      '<text x="21" y="22.5" text-anchor="middle" font-size="5.5" font-weight="700" fill="var(--ink)">' + usd(cur.all) + "</text>";
+    $("pDonutLegend").innerHTML = ks.length ? ks.map(function (k) { return '<div><span class="dot" style="background:' + (SVC_COL[k] || "var(--ink-3)") + '"></span>' + esc((SVC[k] || [k, k])[1]) + "<b>" + Math.round(100 * cur.usd[k] / tot) + "%</b></div>"; }).join("") : '<div class="empty">Nothing spent this month</div>';
+    // unit costs
+    var monthPhones = ((scans.months || []).filter(function (x) { return x.month === pMonth; })[0] || {}).phones || 0;
+    ranked("pUnits", [
+      { name: "Bottle scan", v: bottleScans ? cur.b / bottleScans : 0, label: bottleScans ? cost(cur.b / bottleScans) : "–" },
+      { name: "Wine list", v: listN ? cur.l / listN : 0, label: listN ? cost(cur.l / listN) : "–" },
+      { name: "Google search", v: per, label: cost(per) + (srch > free ? "" : " (free so far)") },
+      { name: "Scanning phone this month", v: monthPhones ? real / monthPhones : 0, label: monthPhones ? usd(real / monthPhones) : "–" },
+      { name: "Wine list phone, 8 lists", v: listN ? 8 * cur.l / listN : 0, label: listN ? usd(8 * cur.l / listN) + " a month" : "–" }]);
+    // searches by month (last 6)
+    var six = []; for (var i = 5; i >= 0; i--) { var x = new Date(pMonth + "-15T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() - i); six.push(x.toISOString().slice(0, 7)); }
+    var sm = six.map(function (m) { var o = svcSum(rows, function (r) { return monthOf(r.day) === m; }); return { m: m, b: o.calls.search || 0, l: o.calls.search_list || 0 }; });
+    var smx = Math.max.apply(null, sm.map(function (x) { return x.b + x.l; }).concat([free * 1.1]));
+    $("pSearchMonths").innerHTML = '<div style="position:relative"><div class="mini" style="height:150px">' + sm.map(function (x) {
+      return '<div><b>' + (x.b + x.l ? n(x.b + x.l) : "") + '</b><span style="width:100%;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="height:' + (100 * x.l / smx).toFixed(1) + '%;background:var(--ok);border-radius:4px 4px 0 0"></i><i style="height:' + (100 * x.b / smx).toFixed(1) + '%;border-radius:0 0 1px 1px"></i></span>' + esc(monthShort(x.m)) + "</div>"; }).join("") +
+      '</div><div style="position:absolute;left:0;right:0;bottom:calc(' + (100 * free / smx * 0.78).toFixed(1) + '% + 22px);border-top:1.5px dashed var(--ink-3)"><span class="faint" style="font-size:10.5px;position:absolute;right:0;top:-16px">5,000 free</span></div></div>';
+    // income vs costs
+    if (metricsAll && (metricsAll.days || []).length) {
+      var mm = six.map(function (m) { var o = svcSum(rows, function (r) { return monthOf(r.day) === m; }), b = Math.max(0, (o.calls.search || 0) + (o.calls.search_list || 0) - free) * per;
+        var c = o.all - (o.usd.search || 0) - (o.usd.search_list || 0) + b, inc = sum(metricsAll.days.filter(function (d) { return monthOf(d.date) === m; }), function (d) { return d.proceeds_usd; });
+        return { m: m, c: c, i: inc }; });
+      var mmx = Math.max.apply(null, mm.map(function (x) { return Math.max(x.c, x.i); }).concat([0.01]));
+      $("pMargin").innerHTML = '<div class="mini" style="height:150px">' + mm.map(function (x) {
+        return '<div><b style="color:' + (x.i >= x.c ? "var(--ok)" : "var(--bad)") + '">' + (x.i || x.c ? (x.i - x.c >= 0 ? "+" : "−") + usd(Math.abs(x.i - x.c)) : "") + '</b><span style="width:100%;display:flex;gap:3px;align-items:flex-end;height:100%"><i style="height:' + (100 * x.i / mmx).toFixed(1) + '%;background:var(--ok)"></i><i style="height:' + (100 * x.c / mmx).toFixed(1) + '%"></i></span>' + esc(monthShort(x.m)) + "</div>"; }).join("") +
+        '</div><div class="legend" style="margin-top:10px"><span><i style="background:var(--ok)"></i>Proceeds</span><span><i style="background:var(--wine-2)"></i>Costs</span></div>';
+    } else $("pMargin").innerHTML = '<div class="empty">No App Store numbers yet.</div>';
+    // month by month
+    var allM = ms.slice(0, 12);
+    $("pMonths").innerHTML = '<thead><tr><th>Month</th><th class="num">Bottle scans</th><th class="num">Bottles $</th><th class="num">Lists</th><th class="num">Lists $</th><th class="num">Searches</th><th class="num">Billed searches</th><th class="num">At list price</th><th class="num">Real cost</th></tr></thead><tbody>' +
+      allM.map(function (m) { var o = svcSum(rows, function (r) { return monthOf(r.day) === m; }), sc = sum((scans.days || []).filter(function (d) { return monthOf(d.day) === m; }), function (d) { return d.scans; });
+        var ln = sum((scans.lists || []).filter(function (d) { return monthOf(d.day) === m; }), function (d) { return d.lists; }), se = (o.calls.search || 0) + (o.calls.search_list || 0), bs = Math.max(0, se - free);
+        return "<tr" + (m === pMonth ? ' style="font-weight:650"' : "") + "><td>" + esc(new Date(m + "-15T12:00:00Z").toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })) + "</td><td class='num'>" + n(sc) + "</td><td class='num'>" + usd(o.b) +
+          "</td><td class='num'>" + n(ln) + "</td><td class='num'>" + usd(o.l) + "</td><td class='num'>" + n(se) + "</td><td class='num'>" + n(bs) + "</td><td class='num'>" + usd(o.all) + "</td><td class='num'><b>" + usd(o.all - (o.usd.search || 0) - (o.usd.search_list || 0) + bs * per) + "</b></td></tr>"; }).join("") + "</tbody>";
+    // every service: today / chosen month / all time
+    var tot2 = {}; (scans.serviceTotals || []).forEach(function (x) { tot2[x.service] = x; });
     function pick(f, k) { var a = rows.filter(function (r) { return r.service === k && f(r); }); return { calls: sum(a, function (r) { return r.calls; }), cached: sum(a, function (r) { return r.cached; }), usd: sum(a, function (r) { return r.usd; }) }; }
     function c(x, k) { return '<td class="num">' + n(x.calls) + (k === "brave" && x.cached ? ' <span class="faint">(' + n(x.cached) + " free)</span>" : "") + '<div class="faint" style="font-size:11.5px">' + cost(x.usd) + "</div></td>"; }
     var sums = [0, 0, 0];
-    var body = SERVICES.map(function (s) {
-      var k = s[0], d = pick(function (r) { return r.day === t; }, k), m = pick(function (r) { return r.day.slice(0, 7) === mon; }, k), a = tot[k] || pick(function () { return true; }, k);
-      if (!d.calls && !m.calls && !a.calls && k !== "gemini" && k !== "lens") return "";
+    var body = SERVICES.map(function (sv) {
+      var k = sv[0], d = pick(function (r) { return r.day === t; }, k), m = pick(function (r) { return monthOf(r.day) === pMonth; }, k), a = tot2[k] || pick(function () { return true; }, k);
+      if (!d.calls && !m.calls && !a.calls && ["gemini", "gemini_list", "search", "search_list"].indexOf(k) < 0) return "";
       sums[0] += d.usd; sums[1] += m.usd; sums[2] += a.usd || 0;
-      return '<tr><td><div class="svc"><i>' + s[3] + "</i><div>" + s[1] + "<small>" + s[2] + "</small></div></div></td>" + c(d, k) + c(m, k) + c(a, k) + "</tr>";
+      return '<tr><td><div class="svc"><i style="background:' + (SVC_COL[k] || "var(--wine-soft)") + ';color:#fff">' + sv[3] + "</i><div>" + sv[1] + " " + (sv[4] === "l" ? '<span class="pill ok">lists</span>' : '<span class="pill wine">bottles</span>') + "<small>" + sv[2] + "</small></div></div></td>" + c(d, k) + c(m, k) + c(a, k) + "</tr>";
     }).join("");
-    $("wServices").innerHTML = '<thead><tr><th>Service</th><th class="num">Today</th><th class="num">This month</th><th class="num">All time</th></tr></thead><tbody>' + (body || '<tr><td colspan="4" class="empty">Nothing counted yet.</td></tr>') +
-      '<tr class="total"><td>Total spent</td><td class="num">' + cost(sums[0]) + '</td><td class="num">' + cost(sums[1]) + '</td><td class="num">' + cost(sums[2]) + "</td></tr></tbody>";
+    $("pServices").innerHTML = '<thead><tr><th>Service</th><th class="num">Today</th><th class="num">' + esc(mName) + '</th><th class="num">All time</th></tr></thead><tbody>' + body +
+      '<tr class="total"><td>Total</td><td class="num">' + cost(sums[0]) + '</td><td class="num">' + cost(sums[1]) + '</td><td class="num">' + cost(sums[2]) + "</td></tr></tbody>";
+    // caps
+    var cp = scans.caps;
+    $("pCaps").innerHTML = cp ? '<ul class="rank plain">' + [
+      ["Bottles, per phone a day", usd(cp.bottleDay) + " (TestFlight " + usd(cp.bottleDayTF) + ")", "DEVICE_DAILY_USD"],
+      ["Bottles, all phones a day", usd(cp.allDay), "GLOBAL_DAILY_USD"],
+      ["Wine lists, per phone a month", usd(cp.listMonth) + " · 8 lists in the app", "MENU_DEVICE_MONTHLY_USD"],
+      ["Wine lists, all phones a day", usd(cp.listAllDay), "MENU_GLOBAL_DAILY_USD"],
+      ["Gemini calls a day", n(cp.geminiCalls), "GEMINI_DAILY_CALLS"], ["Google Lens a day", n(cp.lensDay), "LENS_DAILY_CALLS"]].map(function (r) {
+        return '<li><span class="name">' + esc(r[0]) + "<small>" + r[2] + '</small></span><span class="n" style="color:var(--ink);font-weight:600">' + esc(r[1]) + "</span></li>"; }).join("") + "</ul>"
+      : '<div class="empty">Paste the latest worker.js into Cloudflare and Deploy to see the limits.</div>';
+    // reuse savings
+    var spx = menusAll && menusAll.shopPrices;
+    $("pSaved").innerHTML = spx ? '<div class="stat-row"><div><div class="big">' + n(spx.n) + '</div><div class="lbl">Shop prices kept</div></div><div><div class="big">' + n(spx.reused) + '</div><div class="lbl">Times reused</div></div><div><div class="big">≈ ' + usd(spx.reused * per) +
+      '</div><div class="lbl">Searches saved</div></div></div><p class="sub" style="margin:0">Each reuse is roughly one Google search not run.</p>' : '<div class="empty">Needs the latest worker.</div>';
   }
 
   // ---- photos (label photos are matched to wines by key)
@@ -1169,7 +1316,7 @@
     $("sNote").textContent = "Apple's daily reports, about a day late, updated once a day by GitHub." + (sm.updated ? " Last update " + new Date(sm.updated * 1000).toLocaleString() + "." : "");
   }
 
-  var LOAD = { wines: function () { if (scans) renderWines(); }, lists: loadLists, usage: loadUsage, store: loadStore };
+  var LOAD = { pricing: loadPricing, wines: function () { if (scans) renderWines(); }, lists: loadLists, usage: loadUsage, store: loadStore };
   start();
 })();
 </script>
