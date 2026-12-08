@@ -939,7 +939,7 @@
     var smx = Math.max.apply(null, sm.map(function (x) { return x.b + x.l; }).concat([free * 1.1]));
     $("pSearchMonths").innerHTML = '<div style="position:relative"><div class="mini" style="height:150px">' + sm.map(function (x) {
       return '<div><b>' + (x.b + x.l ? n(x.b + x.l) : "") + '</b><span style="width:100%;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="height:' + (100 * x.l / smx).toFixed(1) + '%;background:var(--ok);border-radius:4px 4px 0 0"></i><i style="height:' + (100 * x.b / smx).toFixed(1) + '%;border-radius:0 0 1px 1px"></i></span>' + esc(monthShort(x.m)) + "</div>"; }).join("") +
-      '</div><div style="position:absolute;left:0;right:0;bottom:calc(' + (100 * free / smx * 0.78).toFixed(1) + '% + 22px);border-top:1.5px dashed var(--ink-3)"><span class="faint" style="font-size:10.5px;position:absolute;right:0;top:-16px">5,000 free</span></div></div>';
+      '</div><div style="position:absolute;left:0;right:0;bottom:calc(' + (100 * free / smx * 0.78).toFixed(1) + '% + 22px);border-top:1.5px dashed var(--ink-3)"><span class="faint" style="font-size:10.5px;position:absolute;left:0;top:-16px">free limit 5,000</span></div></div>';
     // income vs costs
     if (metricsAll && (metricsAll.days || []).length) {
       var mm = six.map(function (m) { var o = svcSum(rows, function (r) { return monthOf(r.day) === m; }), b = Math.max(0, (o.calls.search || 0) + (o.calls.search_list || 0) - free) * per;
