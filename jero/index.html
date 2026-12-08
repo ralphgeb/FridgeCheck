@@ -122,6 +122,8 @@
   .rank .track { grid-column: 2 / -1; height: 5px; background: var(--track); border-radius: 3px; overflow: hidden; }
   .rank .fill { display: block; height: 100%; background: var(--wine-2); border-radius: 3px; }
   .rank.plain li { grid-template-columns: 1fr auto; }
+  .costs .name { white-space: normal; overflow: visible; text-overflow: clip; }
+  .costs .name small { display: block; white-space: normal; overflow-wrap: anywhere; margin: 2px 0 0; }
   .rank.plain .track { grid-column: 1 / -1; }
   .empty { color: var(--ink-3); font-size: 13px; padding: 10px 0; }
 
@@ -805,8 +807,52 @@
       '<div class="muted" style="font-size:13.5px">' + flag(w.country) + " " + esc([w.region, w.country].filter(Boolean).join(", ")) + (w.price_url ? ' · <a href="' + esc(w.price_url) + '" target="_blank" rel="noopener">' + esc(host(w.price_url)) + "</a>" : "") + "</div></div></div>" +
       (ph.length ? '<h3>Label photos</h3><div class="strip" style="margin-bottom:16px">' + ph.map(function (p) { return '<img alt="" data-zoom="' + esc(p.day + (p.phone ? " · phone " + p.phone : "")) + '" data-src="/admin/photo?id=' + encodeURIComponent(p.id) + '">'; }).join("") + "</div>" : "") +
       '<div class="facts">' + F.filter(function (f) { return f[1]; }).map(function (f) { return '<div class="fact"><div class="k">' + f[0] + '</div><div class="v">' + esc(f[1]) + "</div></div>"; }).join("") + "</div>";
+    html += '<h3 style="margin-top:20px">What this scan cost</h3><div id="dCost"><div class="empty">Loading…</div></div>';
     openDrawer([w.producer, w.name].filter(Boolean).join(" · ") || "Wine", html, '<button class="btn small" id="dFix">Fix this wine</button>');
     $("dFix").onclick = function () { openFix(w); };
+    loadCost("key=" + encodeURIComponent(w.key), false);
+  }
+
+  // ---- what one scan / wine list cost: the worker's call log (from the deploy of 8 Dec on), matched by phone and time
+  async function loadCost(q, isList) {
+    var box = $("dCost"); if (!box) return;
+    try {
+      var r = await call("/admin/scancost?" + q);
+      if ($("dCost") !== box) return;
+      box.innerHTML = costHTML(r, isList);
+    } catch (e) { if ($("dCost") === box) box.innerHTML = '<div class="empty">Needs the latest worker.js deployed (' + esc(e.message) + ").</div>"; }
+  }
+  function stepName(c, isList) {
+    var q = c.queries || [];
+    if (c.service === "gemini") {
+      if (isList) return c.search ? "Gemini searched shop prices on Google" : "Gemini read the list / guessed shop prices";
+      if (c.image) return q.length ? "Gemini read the label photo and searched Google" : "Gemini read the label photo";
+      return c.search ? (q.length ? "Gemini checked the wine online" : "Gemini online check (no search needed)") : "Gemini wrote facts, food or price estimate";
+    }
+    return { claude: c.searches ? "Claude with web search" : "Claude (fallback)", lens: "Google Lens picture search", vision: "Google Vision picture search",
+             brave: c.cached ? "Brave web search (saved answer, free)" : "Brave web search" }[c.service] || c.service;
+  }
+  function costHTML(r, isList) {
+    var list = r.scans || [], since = r.loggingSince;
+    if (!list.length) return '<div class="empty">' + (isList ? "No record for this list." : "No scan of this wine has been logged since the worker update.") + "</div>";
+    return list.map(function (sc) {
+      var when = new Date(sc.ts * 1000), head = when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) + (sc.phone ? " · phone " + esc(sc.phone) : "");
+      var body;
+      if (!sc.calls.length) body = !since || sc.ts < since ? '<div class="faint" style="font-size:13px">Not recorded: this was before cost logging started.</div>'
+        : '<div style="font-size:13.5px"><span class="pill ok">Free</span> ' + (isList ? "No paid calls found for this list." : "Found in our wine list or the shared wine table: no paid call.") + "</div>";
+      else body = '<ul class="rank plain costs" style="margin:0">' + sc.calls.map(function (c) {
+        var q = c.queries || [], bits = [];
+        if (c.tin || c.tout) bits.push(n(c.tin) + " in / " + n(c.tout) + " out tokens");
+        if (c.model) bits.push(c.model);
+        if (c.q) bits.push("“" + c.q + "”");
+        if (c.ok === false) bits.push("failed");
+        return '<li style="align-items:start"><span class="name">' + esc(stepName(c, isList)) + ' <span class="faint" style="font-size:11.5px">' + (c.t >= 0 ? "+" : "") + c.t + "s</span><small>" + esc(bits.join(" · ")) + "</small>" +
+          (q.length ? '<small>Google: ' + q.map(function (x) { return "“" + esc(x) + "”"; }).join(", ") + " · " + q.length + " × 1.4c</small>" : "") +
+          '</span><span class="n" style="color:var(--ink);font-weight:600">' + cost(c.usd) + "</span></li>";
+      }).join("") + '<li><span class="name" style="font-weight:700">Total' + (sc.calls.some(function (c) { return (c.queries || []).length; }) ? '<small>Google searches are free for the first 5,000 a month; this is the list price.</small>' : "") +
+        '</span><span class="n" style="color:var(--ink);font-weight:750">' + cost(sc.usd) + "</span></li></ul>";
+      return '<div class="card" style="padding:12px 14px;margin-bottom:10px;box-shadow:none;border:1px solid var(--line)"><div class="faint" style="font-size:12px;font-weight:650;margin-bottom:6px">' + head + "</div>" + body + "</div>";
+    }).join("") + (list.length > 1 ? '<p class="faint" style="font-size:12px">Each card is one scan of this wine (newest first). Calls are matched by phone and time, so two scans seconds apart can mix.</p>' : "");
   }
 
   // ---- insights
@@ -1074,6 +1120,7 @@
         '<div class="kpis" style="margin-bottom:14px">' + kpi("wine", "In our wine table", n(known), "of " + w.length + " wines") + kpi("tag", "With a shop price", n(shop), "of " + w.length + " wines") +
           kpi("money", "Average markup", (function () { var a = w.map(mk).filter(function (x) { return x > 0; }); return a.length ? (sum(a, function (x) { return x; }) / a.length).toFixed(1) + "×" : "–"; })(), "list price over shop price") + "</div>" +
         (pages ? '<h3>Pages</h3><div class="strip" style="margin-bottom:16px">' + pages + "</div>" : '<p class="faint" style="font-size:13px">No page photos (the phone may still be sending them, or photo storage is not set up).</p>') +
+        '<h3>What this list cost</h3><div id="dCost" style="margin-bottom:14px"><div class="empty">Loading…</div></div>' +
         (m.fetch_state ? '<p class="sub">Lookup: ' + esc(m.fetch_state) + (m.fetch_note ? " (" + esc(m.fetch_note) + ")" : "") + "</p>" : "") +
         '<p class="sub" id="lMsg"></p><div class="table-wrap" style="max-height:60vh"><table><thead><tr><th>#</th><th>Wine</th><th>Style</th><th>Region</th><th>Grapes</th><th class="num">Bottle</th><th class="num">Glass</th><th class="num">Shop</th><th class="num">×</th><th>Known</th><th>Fun fact</th></tr></thead><tbody>' +
         w.map(function (x, i) {
@@ -1084,6 +1131,7 @@
             "</td><td><span class='long'>" + esc(d.funFact || "") + "</span></td></tr>";
         }).join("") + "</tbody></table></div>";
       openDrawer(m.restaurant || "Wine list", html, '<button class="btn small" id="lFetch">Look up every wine</button><button class="btn small quiet" id="lCsv">Excel</button>');
+      loadCost("menu=" + encodeURIComponent(id), true);
       $("lCsv").onclick = function () { var c = ["producer", "name", "vintage", "colour", "region", "country", "grapes", "bottle", "glass", "shop", "section", "known"];
         download((m.restaurant || "wine-list") + "-" + m.day + ".csv", c, w.map(function (x) { return c.map(function (k) { return x[k]; }); })); };
       $("lFetch").onclick = async function () {
