@@ -346,8 +346,18 @@
       <div class="more"><button class="btn quiet hidden" id="dbMore">Show more</button></div>
     </section>
 
+    <section class="card">
+      <div class="card-head"><div><h2>Where scans come from</h2><p class="sub">From each phone's internet connection: city at best, and on mobile data often the carrier's nearest big city. Since 8 Dec.</p></div>
+        <div class="seg" id="plSeg"><button data-k="scans" class="on">Label scans</button><button data-k="lists">Wine lists</button></div></div>
+      <div class="grid g3" style="margin:0">
+        <div><h3>Countries</h3><ul class="rank" id="plCountries"></ul></div>
+        <div><h3>Cities</h3><ul class="rank" id="plCities"></ul></div>
+        <div><h3>Latest scans</h3><ul class="rank plain costs" id="plRecent"></ul></div>
+      </div>
+    </section>
+
     <section class="grid g3">
-      <div class="card"><h2>Countries</h2><p class="sub">Scans of each country's wines.</p><ul class="rank" id="wCountries"></ul></div>
+      <div class="card"><h2>Wine countries</h2><p class="sub">Where the scanned wines are made.</p><ul class="rank" id="wCountries"></ul></div>
       <div class="card"><h2>Grapes</h2><p class="sub">Scans of wines made with each grape.</p><ul class="rank" id="wGrapes"></ul></div>
       <div class="card"><h2>Styles</h2><p class="sub">Share of all scans.</p><div class="donut-row"><svg class="donut" id="wDonut" viewBox="0 0 42 42"></svg><div class="donut-legend" id="wStyleLegend"></div></div></div>
     </section>
@@ -707,7 +717,7 @@
     var end = addDays(today(), -(shift || 0) * p), from = addDays(end, -(p - 1));
     return day >= from && day <= end;
   }
-  function renderWines() { renderWinesTop(); insights(); db(); loadPhotos(); }
+  function renderWines() { renderWinesTop(); insights(); places(); db(); loadPhotos(); }
   function renderWinesTop() {
     var days = scans.days || [], w = scans.wines || [], svc = scans.services || [];
     var label = period === 1 ? "today" : period ? "last " + period + " days" : "since the start";
@@ -845,7 +855,7 @@
     var list = r.scans || [], since = r.loggingSince;
     if (!list.length) return '<div class="empty">' + (isList ? "No record for this list." : "No scan of this wine has been logged since the worker update.") + "</div>";
     return list.map(function (sc) {
-      var when = new Date(sc.ts * 1000), head = when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) + (sc.phone ? " · phone " + esc(sc.phone) : "");
+      var when = new Date(sc.ts * 1000), head = when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) + (sc.phone ? " · phone " + esc(sc.phone) : "") + (sc.place ? " · " + esc(sc.place) : "");
       var body;
       if (!sc.calls.length) body = !since || sc.ts < since ? '<div class="faint" style="font-size:13px">Not recorded: this was before cost logging started.</div>'
         : '<div style="font-size:13.5px"><span class="pill ok">Free</span> ' + (isList ? "No paid calls found for this list." : "Found in our wine list or the shared wine table: no paid call.") + "</div>";
@@ -862,6 +872,26 @@
         '</span><span class="n" style="color:var(--ink);font-weight:750">' + cost(sc.usd) + "</span></li></ul>";
       return '<div class="card" style="padding:12px 14px;margin-bottom:10px;box-shadow:none;border:1px solid var(--line)"><div class="faint" style="font-size:12px;font-weight:650;margin-bottom:6px">' + head + "</div>" + body + "</div>";
     }).join("") + (list.length > 1 ? '<p class="faint" style="font-size:12px">Each card is one scan of this wine (newest first). Calls are matched by phone and time, so two scans seconds apart can mix.</p>' : "");
+  }
+
+  // ---- where scans come from (worker places: city/country from the internet connection)
+  var plKind = "scans";
+  qa("#plSeg button").forEach(function (b) { b.onclick = function () { qa("#plSeg button").forEach(function (x) { x.classList.toggle("on", x === b); }); plKind = b.dataset.k; places(); }; });
+  function places() {
+    var P = scans.places;
+    if (!P) { ["plCountries", "plCities", "plRecent"].forEach(function (id) { $(id).innerHTML = '<li class="empty">Needs the latest worker.js deployed.</li>'; }); return; }
+    var rows = P[plKind] || [], byC = {};
+    rows.forEach(function (r) { var o = byC[r.country] || (byC[r.country] = { n: 0, phones: 0 }); o.n += r.n; o.phones += r.phones; });
+    ranked("plCountries", Object.keys(byC).sort(function (a, b) { return byC[b].n - byC[a].n; }).slice(0, 10).map(function (c) {
+      return { ic: flag(c), name: countryName(c), small: byC[c].phones + (byC[c].phones === 1 ? " phone" : " phones"), v: byC[c].n }; }), { empty: "No " + (plKind === "lists" ? "wine lists" : "scans") + " with a place yet" });
+    ranked("plCities", rows.slice(0, 10).map(function (r) {
+      return { ic: flag(r.country), name: r.city || r.region || countryName(r.country), small: [r.city ? r.region : "", r.phones + (r.phones === 1 ? " phone" : " phones")].filter(Boolean).join(" · "), v: r.n }; }), { empty: "Nothing yet" });
+    var rec = plKind === "scans" ? (P.recent || []) : [];
+    $("plRecent").innerHTML = plKind === "lists" ? '<li class="empty">Open a list in the Wine lists tab to see where it was scanned.</li>' : rec.length ? rec.slice(0, 8).map(function (r) {
+      var d = new Date(r.ts * 1000);
+      return '<li style="cursor:pointer" data-key="' + esc(r.key) + '"><span class="name">' + flag(r.country) + " " + esc([r.city, countryName(r.country)].filter(Boolean).join(", ")) + "<small>" + esc([r.producer, r.name, r.vintage].filter(Boolean).join(" ")) + '</small></span><span class="n faint" style="font-size:12px">' +
+        esc(d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })) + "</span></li>"; }).join("") : '<li class="empty">Nothing yet</li>';
+    qa("#plRecent li[data-key]").forEach(function (li) { li.onclick = function () { var w = (scans.wines || []).filter(function (x) { return x.key === li.dataset.key; })[0]; if (w) wineDetail(w); }; });
   }
 
   // ---- insights
@@ -948,7 +978,7 @@
         var w = x.what, d = new Date(x.ts * 1000);
         var forCell = w ? (w.menu ? '<a href="#" data-menu="' + esc(w.menu) + '">' + esc(w.name) + "</a>" : w.key ? '<a href="#" data-key="' + esc(w.key) + '">' + esc(w.name || "Wine") + "</a>" : esc(w.name || "")) : '<span class="faint">–</span>';
         return '<tr><td class="num faint">' + n(x.no) + "</td><td style='white-space:normal;min-width:130px'>“" + esc(x.q) + "”<div class='faint' style='font-size:11.5px'>" + esc(d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })) +
-          "</div></td><td style='white-space:normal'>" + (x.list ? '<span class="pill ok">list</span> ' : '<span class="pill wine">bottle</span> ') + forCell + '<div class="faint" style="font-size:11.5px">phone ' + esc(x.phone || "") + "</div></td><td class='num'>" +
+          "</div></td><td style='white-space:normal'>" + (x.list ? '<span class="pill ok">list</span> ' : '<span class="pill wine">bottle</span> ') + forCell + '<div class="faint" style="font-size:11.5px">phone ' + esc(x.phone || "") + (w && w.place ? " · " + esc(w.place) : "") + "</div></td><td class='num'>" +
           (x.no <= free ? '<span class="pill ok">free</span>' : cost(per)) + "</td></tr>";
       }).join("") : '<tr><td colspan="4" class="empty">No Google searches logged this month yet.</td></tr>') + "</tbody>";
     $("gsMore").classList.toggle("hidden", rows.length <= gsShow);
@@ -1333,7 +1363,7 @@
     var pr = p.progress, sd = p.scanDays || {};
     var ranks = function (obj, fmt, f) { var ks = Object.keys(obj || {}).filter(f || function () { return true; }).sort(function (a, b) { return obj[b] - obj[a]; }), mx = Math.max.apply(null, ks.map(function (k) { return obj[k]; }).concat([1]));
       return ks.length ? '<ul class="rank plain">' + ks.slice(0, 10).map(function (k) { return '<li><span class="name">' + esc(fmt(k)) + '</span><span class="n">' + (f ? obj[k] : mins(obj[k])) + '</span><span class="track"><span class="fill" style="width:' + (100 * obj[k] / mx).toFixed(1) + '%"></span></span></li>'; }).join("") + "</ul>" : '<div class="empty">Nothing yet</div>'; };
-    var html = '<p class="sub">' + (p.noUsage ? "Older app version: only label scans are known. " : "") + "First seen " + esc(nice(p.first, true)) + " · last seen " + esc(nice(p.last, true)) + " · version " + esc(p.version || "?") + (p.plus ? " · Jero Plus" : "") + (p.tf ? " · TestFlight" : "") + "</p>" +
+    var html = '<p class="sub">' + (p.noUsage ? "Older app version: only label scans are known. " : "") + "First seen " + esc(nice(p.first, true)) + " · last seen " + esc(nice(p.last, true)) + " · version " + esc(p.version || "?") + (p.place ? " · scans from " + esc(p.place) : "") + (p.plus ? " · Jero Plus" : "") + (p.tf ? " · TestFlight" : "") + "</p>" +
       '<div class="kpis" style="margin-bottom:14px">' + kpi("time", "Time in the app", mins(p.seconds), p.days + " days · " + p.sessions + " opens") + kpi("scan", "Label scans", n(p.scans || 0), p.photos ? p.photos + " photos kept" : "no photos shared") +
         (pr ? kpi("star", "XP", n(pr.xp), "Level " + (levelOf(p) || 1) + " · " + n(pr.lessons) + " lessons") + kpi("back", "Streak", pr.streak + " days", "best " + pr.bestStreak + " · " + (pr.answered ? Math.round(100 * pr.correct / pr.answered) + "% right" : "no answers")) : "") + "</div>" +
       '<div class="grid g2"><div class="card"><h3>Time on each tab</h3>' + ranks(p.tabs, function (k) { return TABS[k] || cap(k); }) + '</div><div class="card"><h3>What they did</h3>' +
@@ -1365,7 +1395,7 @@
   function history() {
     var p = histPhone, items = [];
     (p.history || []).forEach(function (h) { var d = new Date(h.ts * 1000);
-      items.push({ day: iso(d), time: d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), sort: h.ts, kind: h.kind, text: h.name, id: h.id }); });
+      items.push({ day: iso(d), time: d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), sort: h.ts, kind: h.kind, text: h.name + (h.place ? " · " + h.place : ""), id: h.id }); });
     (p.daily || []).forEach(function (d) { (d.visits || []).forEach(function (v) { var hm = String(v[0] || "00:00").split(":");
       items.push({ day: d.day, time: v[0], sort: Date.parse(d.day + "T00:00:00Z") / 1000 + (+hm[0]) * 3600 + (+hm[1]) * 60, kind: "visit", text: v[1] ? "Used the app for " + mins(v[1]) : "Opened the app" }); }); });
     items = items.filter(function (x) { return histKind === "all" || x.kind === histKind; }).sort(function (a, b) { return b.sort - a.sort; });
