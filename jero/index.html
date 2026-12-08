@@ -295,6 +295,15 @@
     </section>
 
     <section class="card">
+      <div class="card-head"><div><h2>Every Google search</h2><p class="sub" id="gsNote">Each search Gemini ran this month, numbered against Google's 5,000 free. Tap the wine or list to open it.</p></div>
+        <div class="seg" id="gsSeg"><button data-g="all" class="on">All</button><button data-g="b">Bottles</button><button data-g="l">Lists</button></div></div>
+      <label class="search" style="display:block;margin-bottom:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsQ" placeholder="Search the words, wine or list…"></label>
+      <div id="gsBar" style="margin-bottom:12px"></div>
+      <div class="table-wrap"><table id="gsTable"></table></div>
+      <div style="text-align:center;margin-top:12px"><button class="btn small quiet hidden" id="gsMore">Show more</button></div>
+    </section>
+
+    <section class="card">
       <div class="card-head"><div><h2>Every service</h2><p class="sub">Calls and dollars: today, in the chosen month and since the start. Dollars are our estimates at list price.</p></div></div>
       <div class="table-wrap"><table id="pServices"></table></div>
     </section>
@@ -912,11 +921,44 @@
   var SVC = {}; SERVICES.forEach(function (x) { SVC[x[0]] = x; });
   var SVC_COL = { gemini: "#8B1538", search: "#C4566F", lens: "#D8285A", vision: "#E88FA6", claude: "#6B3A1E", claude_web: "#B8701E", brave: "#9C8B4A", gemini_list: "#1F8A70", search_list: "#6CC3A8" };
   var pMonth = "", menusAll = null, metricsAll = null;
-  $("pMonth").onchange = function () { pMonth = $("pMonth").value; renderPricing(); };
+  $("pMonth").onchange = function () { pMonth = $("pMonth").value; renderPricing(); loadSearches(); };
+  // ---- every Google search of the month (worker /admin/searches, from the call log)
+  var gs = null, gsShow = 30, gsKind = "all";
+  async function loadSearches() {
+    var m = pMonth || today().slice(0, 7);
+    $("gsTable").innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    try { gs = await call("/admin/searches?month=" + m); } catch (e) { gs = { error: e.message }; }
+    gsShow = 30; renderSearches();
+  }
+  qa("#gsSeg button").forEach(function (b) { b.onclick = function () { qa("#gsSeg button").forEach(function (x) { x.classList.toggle("on", x === b); }); gsKind = b.dataset.g; gsShow = 30; renderSearches(); }; });
+  $("gsQ").oninput = function () { gsShow = 30; renderSearches(); };
+  $("gsMore").onclick = function () { gsShow += 100; renderSearches(); };
+  function renderSearches() {
+    if (!gs) return;
+    if (gs.error) { $("gsTable").innerHTML = '<tbody><tr><td class="empty">Needs the latest worker.js deployed in Cloudflare.</td></tr></tbody>'; $("gsBar").innerHTML = ""; $("gsMore").classList.add("hidden"); return; }
+    var all = (gs.searches || []).map(function (x, i) { x.no = i + 1; return x; }), free = gs.free || 5000, per = gs.usd || 0.014;
+    var used = all.length, billed = Math.max(0, used - free), pc = Math.min(100, 100 * used / free);
+    $("gsBar").innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span><b>' + n(used) + "</b> of " + free.toLocaleString() + " free used" + (billed ? ' · <b style="color:var(--bad)">' + n(billed) + " billed (" + usd(billed * per) + ")</b>" : "") +
+      '</span><span class="faint">' + n(all.filter(function (x) { return !x.list; }).length) + " bottles · " + n(all.filter(function (x) { return x.list; }).length) + ' lists</span></div><div style="height:8px;background:var(--track);border-radius:5px;overflow:hidden"><div style="height:100%;width:' + pc.toFixed(1) + "%;background:" + (pc >= 90 ? "var(--bad)" : pc >= 70 ? "var(--warn)" : "var(--wine)") + '"></div></div>' +
+      (gs.loggingSince ? '<div class="faint" style="font-size:11.5px;margin-top:6px">Counted from ' + esc(new Date(gs.loggingSince * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" })) + " (the worker update); earlier searches this month are only in the totals above.</div>" : "");
+    var q = ($("gsQ").value || "").toLowerCase().trim();
+    var rows = all.filter(function (x) { return (gsKind === "all" || (gsKind === "l") === !!x.list) && (!q || (x.q + " " + ((x.what || {}).name || "")).toLowerCase().indexOf(q) >= 0); }).reverse();
+    $("gsTable").innerHTML = '<thead><tr><th class="num">#</th><th>Searched for</th><th>For</th><th class="num">Cost</th></tr></thead><tbody>' +
+      (rows.length ? rows.slice(0, gsShow).map(function (x) {
+        var w = x.what, d = new Date(x.ts * 1000);
+        var forCell = w ? (w.menu ? '<a href="#" data-menu="' + esc(w.menu) + '">' + esc(w.name) + "</a>" : w.key ? '<a href="#" data-key="' + esc(w.key) + '">' + esc(w.name || "Wine") + "</a>" : esc(w.name || "")) : '<span class="faint">–</span>';
+        return '<tr><td class="num faint">' + n(x.no) + "</td><td style='white-space:normal;min-width:130px'>“" + esc(x.q) + "”<div class='faint' style='font-size:11.5px'>" + esc(d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })) +
+          "</div></td><td style='white-space:normal'>" + (x.list ? '<span class="pill ok">list</span> ' : '<span class="pill wine">bottle</span> ') + forCell + '<div class="faint" style="font-size:11.5px">phone ' + esc(x.phone || "") + "</div></td><td class='num'>" +
+          (x.no <= free ? '<span class="pill ok">free</span>' : cost(per)) + "</td></tr>";
+      }).join("") : '<tr><td colspan="4" class="empty">No Google searches logged this month yet.</td></tr>') + "</tbody>";
+    $("gsMore").classList.toggle("hidden", rows.length <= gsShow);
+    qa("#gsTable a[data-key]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var w = (scans.wines || []).filter(function (x) { return x.key === a.dataset.key; })[0]; if (w) wineDetail(w); }; });
+    qa("#gsTable a[data-menu]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); openList(a.dataset.menu); }; });
+  }
   async function loadPricing() {
     renderPricing();
     var got = await Promise.all([call("/admin/menus").catch(function () { return null; }), call("/admin/metrics").catch(function () { return null; })]);
-    menusAll = got[0]; metricsAll = got[1]; renderPricing();
+    menusAll = got[0]; metricsAll = got[1]; renderPricing(); loadSearches();
   }
   function monthOf(d) { return String(d || "").slice(0, 7); }
   function svcSum(rows, f) { var o = { b: 0, l: 0, all: 0, calls: {} , usd: {} };
