@@ -175,6 +175,22 @@
   .wcard .ph svg.glass { width: 46%; height: 70%; }
   .wcard .tag { position: absolute; left: 8px; top: 8px; background: rgba(20,8,14,.62); color: #fff; font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 20px; backdrop-filter: blur(6px); }
   .wcard .scans { position: absolute; right: 8px; top: 8px; background: rgba(20,8,14,.62); color: #fff; font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 20px; }
+  .live { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); padding: 5px 11px; border-radius: 20px; align-self: flex-start; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .lk-form { display: grid; grid-template-columns: 1fr 2fr 1.4fr auto; gap: 10px; align-items: end; margin-top: 12px; }
+  .lk-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  @media (max-width: 760px) { .lk-form { grid-template-columns: 1fr; } }
+  .lk { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .lk:first-child { border-top: 0; }
+  .lk.on { background: var(--wine-soft); margin: 0 -14px; padding: 14px; border-radius: 12px; }
+  .lk .nm { font-weight: 680; font-size: 15.5px; }
+  .lk .u { font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lk .nums { display: flex; gap: 16px; text-align: right; }
+  .lk .nums b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .lk .nums span { font-size: 11px; color: var(--ink-3); }
+  .lk .act { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .lk .short { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg-2); padding: 4px 9px; border-radius: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .sect-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
   .sect-head h2 { font-size: 19px; margin: 0; } .sect-head:first-of-type { margin-top: 4px; }
   .wcard .where { position: absolute; left: 8px; right: 8px; bottom: 8px; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; background: rgba(20,8,14,.62); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; backdrop-filter: blur(6px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -269,6 +285,7 @@
       <button data-t="lists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Wine lists</button>
       <button data-t="usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Usage</button>
       <button data-t="store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 12.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>App Store</button>
+      <button data-t="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Links</button>
     </nav>
     <div class="side hidden" id="side">
       <button class="icon-btn" id="reload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
@@ -504,6 +521,30 @@
     <section class="card"><h2>Subscriptions by country</h2><p class="sub" id="sSubNote">Paying subscribers on Apple's latest day, with new subscriptions and proceeds in the period.</p><ul class="rank" id="sSubCountries"></ul></section>
   </div>
 
+  <!-- ============ LINKS ============ -->
+  <div id="p-links" class="page hidden">
+    <div class="page-head">
+      <div><h1>Links</h1><p id="lkNote">Short links to post on Reddit and elsewhere. Every click is counted live, then the person goes on to the App Store (or any page you choose).</p></div>
+      <span class="live"><i></i>Live</span>
+    </div>
+    <div class="kpis" id="lkKpis"></div>
+    <section class="card">
+      <h2>New link</h2><p class="sub">Use a different name for each post so you can compare them (reddit-wine, reddit-iphone…).</p>
+      <div class="lk-form">
+        <label>Name<input id="lkSlug" placeholder="reddit-wine" autocomplete="off"></label>
+        <label class="wide">Goes to<input id="lkUrl" placeholder="https://apps.apple.com/app/id…" autocomplete="off"></label>
+        <label class="wide">Note (only for you)<input id="lkNoteIn" placeholder="r/wine post, 9 Dec" autocomplete="off"></label>
+        <button class="btn" id="lkMake">Make link</button>
+      </div>
+      <p class="sub" id="lkMsg" style="margin:8px 0 0"></p>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Your links</h2><p class="sub">People = different phones or computers (one a day each). Robots are Reddit's and other sites' link previews, not counted.</p></div></div>
+      <div id="lkList"></div>
+    </section>
+    <div id="lkDetail"></div>
+  </div>
+
   <div class="foot hidden" id="foot"><span id="stamp"></span><span>Private page · not indexed</span></div>
 </main>
 
@@ -638,6 +679,7 @@
     var raw = m / 3.2, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
     var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
     if (m >= 3 && step < 1) step = 1;
+    if (step > 1 && step % 1) step = Math.ceil(step);
     return { top: Math.ceil(m / step) * step, step: step };
   }
   function barChart(id, axisId, list, barKey, dotKey, tipFn, opt) {
@@ -659,7 +701,7 @@
       var v = x[barKey] || 0, dv = dotKey ? x[dotKey] : null, h = 100 * v / top, d = "";
       if (opt.line && dotKey && dv != null && dv > 0) { var dy = 100 * dv / maxD; pts.push([(i + 0.5) / N * 100, 100 - dy]); d = '<span class="pt" style="bottom:' + dy.toFixed(2) + '%"></span>'; }
       var segs = opt.stack && v ? opt.stack.map(function (st, j) { var q = 100 * (x[st.k] || 0) / v; return q ? '<i style="height:' + q.toFixed(2) + '%;background:' + st.color + '"></i>' : ""; }).reverse().join("") : "";
-      return '<div class="col' + (x.day === t ? " today" : "") + '" data-i="' + i + '">' + d + '<div class="b' + (v ? "" : " zero") + (segs ? " st" : "") + '" style="height:' + h.toFixed(2) + '%">' + segs +
+      return '<div class="col' + (!opt.noToday && x.day === t ? " today" : "") + '" data-i="' + i + '">' + d + '<div class="b' + (v ? "" : " zero") + (segs ? " st" : "") + '" style="height:' + h.toFixed(2) + '%">' + segs +
         (labels && v ? '<span class="v">' + fmt(v) + "</span>" : "") + "</div></div>";
     }).join("");
     var line = pts.length > 1 ? '<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ink)" stroke-opacity=".45" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="' +
@@ -679,7 +721,7 @@
     for (var i = 0; i < N; i += k) ticks.push(i);
     if (ticks[ticks.length - 1] !== N - 1) { if (N - 1 - ticks[ticks.length - 1] < k / 2) ticks.pop(); ticks.push(N - 1); }
     $(axisId).innerHTML = ticks.map(function (i, j) {
-      return '<span class="' + (j === 0 ? "first" : j === ticks.length - 1 ? "last" : "") + '" style="left:' + (j === 0 ? 0 : j === ticks.length - 1 ? 100 : (i + 0.5) / N * 100).toFixed(2) + '%">' + esc(nice(list[i].day)) + "</span>";
+      return '<span class="' + (j === 0 ? "first" : j === ticks.length - 1 ? "last" : "") + '" style="left:' + (j === 0 ? 0 : j === ticks.length - 1 ? 100 : (i + 0.5) / N * 100).toFixed(2) + '%">' + esc(opt.tick ? opt.tick(list[i]) : nice(list[i].day)) + "</span>";
     }).join("");
     var tip = null, bars = el.querySelector(".bars");
     function show(c) {
@@ -1546,7 +1588,80 @@
     $("sNote").textContent = "Apple's daily reports, about a day late, updated once a day by GitHub." + (sm.updated ? " Last update " + new Date(sm.updated * 1000).toLocaleString() + "." : "");
   }
 
-  var LOAD = { pricing: loadPricing, wines: function () { if (scans) renderWines(); }, lists: loadLists, usage: loadUsage, store: loadStore };
+  // ================= LINKS =================
+  var lk = null, lkSel = store.get("jero.lkSel") || "", lkTimer = null;
+  async function loadLinks() {
+    try { lk = await call("/admin/links"); }
+    catch (e) { $("lkKpis").innerHTML = '<div class="card err">Could not load the links (' + esc(e && e.message) + ")." + DEPLOY + "</div>"; return; }
+    if (!$("lkUrl").value) {
+      var m = sm || await call("/admin/metrics").catch(function () { return null; });
+      if (m && m.app && m.app.id) $("lkUrl").value = "https://apps.apple.com/app/id" + m.app.id;
+    }
+    renderLinks();
+    clearInterval(lkTimer);
+    lkTimer = setInterval(function () { if (tab === "links" && !document.hidden) call("/admin/links").then(function (j) { lk = j; renderLinks(); }).catch(function () {}); }, 20000);
+  }
+  function shortUrl(slug) { return base() + "/go/" + slug; }
+  function ago(ts) { var s = Math.floor(Date.now() / 1000) - ts; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : nice(iso(new Date(ts * 1000)), true); }
+  function renderLinks() {
+    if (!lk) return;
+    var people = (lk.clicks || []).filter(function (c) { return !c.bot; }), t = today();
+    var todayC = people.filter(function (c) { return iso(new Date(c.ts * 1000)) === t; });
+    var hourC = people.filter(function (c) { return c.ts > Date.now() / 1000 - 3600; });
+    var uniq = function (a) { var o = {}; a.forEach(function (c) { o[c.visitor] = 1; }); return Object.keys(o).length; };
+    $("lkKpis").innerHTML = kpi("back", "Clicks today", n(todayC.length), n(uniq(todayC)) + " people") + kpi("time", "Last hour", n(hourC.length), hourC.length ? "last " + ago(hourC[0].ts) : "no clicks") +
+      kpi("phone", "On iPhone", n(people.filter(function (c) { return c.os === "iOS"; }).length), "of " + n(people.length) + " clicks (the ones who can download)") +
+      kpi("list", "Links", n((lk.links || []).length), "made so far");
+    var L = lk.links || [];
+    if (!lkSel && L.length) lkSel = L[0].slug;
+    $("lkList").innerHTML = L.length ? L.map(function (l) {
+      return '<div class="lk' + (l.slug === lkSel ? " on" : "") + '" data-s="' + esc(l.slug) + '"><div style="min-width:0"><div class="nm">' + esc(l.slug) + (l.note ? ' <span class="faint" style="font-weight:500;font-size:13px">· ' + esc(l.note) + "</span>" : "") + '</div><div class="u">→ ' + esc(l.url) + "</div></div>" +
+        '<div class="nums"><div><b>' + n(l.people) + '</b><span>people</span></div><div><b>' + n(l.clicks) + '</b><span>clicks</span></div></div>' +
+        '<div class="act"><span class="short">' + esc(shortUrl(l.slug)) + '</span><button class="btn small" data-copy="' + esc(l.slug) + '">Copy link</button>' +
+        '<span class="faint" style="font-size:12px">' + (l.last ? "last click " + ago(l.last) : "no clicks yet") + (l.bots ? " · " + n(l.bots) + " robot previews" : "") + '</span>' +
+        '<button class="btn small quiet" data-del="' + esc(l.slug) + '" style="margin-left:auto">Delete</button></div></div>';
+    }).join("") : '<div class="empty">No links yet. Make one above, copy it, and post it.</div>';
+    qa(".lk", $("lkList")).forEach(function (r) { r.onclick = function (e) {
+      var b = e.target.closest("button");
+      if (b && b.dataset.copy) { navigator.clipboard.writeText(shortUrl(b.dataset.copy)).then(function () { b.textContent = "Copied ✓"; setTimeout(function () { b.textContent = "Copy link"; }, 1500); }); return; }
+      if (b && b.dataset.del) { if (confirm("Delete the link \"" + b.dataset.del + "\" and all its clicks? Anyone who clicks it after this gets an error page.")) call("/admin/links", { method: "POST", headers: { "x-jero-admin": store.get("jero.admin"), "content-type": "application/json" }, body: JSON.stringify({ slug: b.dataset.del, remove: true }) }).then(loadLinks); return; }
+      lkSel = r.dataset.s; store.set("jero.lkSel", lkSel); renderLinks(); }; });
+    linkDetail(L.filter(function (l) { return l.slug === lkSel; })[0]);
+  }
+  function linkDetail(l) {
+    if (!l) { $("lkDetail").innerHTML = ""; return; }
+    var cs = (lk.clicks || []).filter(function (c) { return c.slug === l.slug && !c.bot; });
+    $("lkDetail").innerHTML = '<section class="card"><div class="card-head"><div><h2>' + esc(l.slug) + ': clicks</h2><p class="sub">Last 48 hours, by hour. Tap a bar for its numbers.</p></div></div><div class="chart" id="lkChart"></div><div class="axis" id="lkAxis"></div></section>' +
+      '<section class="grid g3"><div class="card"><h2>Where</h2><p class="sub">From the internet connection.</p><ul class="rank" id="lkWhere"></ul></div>' +
+      '<div class="card"><h2>Device</h2><p class="sub">Only iPhone clicks can download.</p><ul class="rank" id="lkDev"></ul></div>' +
+      '<div class="card"><h2>Came from</h2><p class="sub">The site or app the click came from, when it says.</p><ul class="rank" id="lkRef"></ul></div></section>' +
+      '<section class="card"><h2>Latest clicks</h2><ul class="rank plain" id="lkRecent"></ul></section>';
+    var now = Math.floor(Date.now() / 1000), H = 48, hrs = [];
+    for (var i = H - 1; i >= 0; i--) { var a = now - (i + 1) * 3600, b = now - i * 3600; var d = new Date(b * 1000);
+      hrs.push({ day: iso(d), hr: (d.getHours() === 0 ? nice(iso(d)) + " " : "") + String(d.getHours()).padStart(2, "0") + ":00", h: d.getHours(), clicks: cs.filter(function (c) { return c.ts > a && c.ts <= b; }).length }); }
+    barChart("lkChart", "lkAxis", hrs, "clicks", null, function (x) { return nice(x.day) + " " + String(x.h).padStart(2, "0") + ":00 · " + x.clicks + " clicks"; }, { noToday: true, tick: function (x) { return x.hr; } });
+    var cnt = function (f) { var o = {}; cs.forEach(function (c) { var k = f(c); if (k) o[k] = (o[k] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (k) { return [k, o[k]]; }); };
+    ranked("lkWhere", cnt(function (c) { return (c.country || "?") + "|" + (c.city || ""); }).slice(0, 10).map(function (r) { var p = r[0].split("|");
+      return { ic: flag(p[0]), name: p[1] || countryName(p[0]), small: p[1] ? countryName(p[0]) : "", v: r[1] }; }), { empty: "No clicks yet" });
+    ranked("lkDev", cnt(function (c) { return c.os; }).map(function (r) { return { ic: r[0] === "iOS" ? "📱" : r[0] === "Android" ? "🤖" : "💻", name: r[0] === "iOS" ? "iPhone / iPad" : r[0], v: r[1] }; }), { empty: "No clicks yet" });
+    ranked("lkRef", cnt(function (c) { return c.ref || "unknown (app or copied link)"; }).slice(0, 8).map(function (r) { return { name: r[0], v: r[1] }; }), { empty: "No clicks yet" });
+    $("lkRecent").innerHTML = cs.length ? cs.slice(0, 25).map(function (c) {
+      return "<li><span class=\"name\">" + flag(c.country) + " " + esc([c.city, countryName(c.country)].filter(Boolean).join(", ")) + "<small>" + esc([c.os === "iOS" ? "iPhone" : c.os, c.kind, c.ref].filter(Boolean).join(" · ")) + '</small></span><span class="n faint" style="font-size:12px">' + esc(ago(c.ts)) + "</span></li>"; }).join("") : '<li class="empty">No clicks yet</li>';
+  }
+  $("lkMake").onclick = async function () {
+    var slug = $("lkSlug").value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""), url = $("lkUrl").value.trim();
+    if (!slug) { $("lkMsg").textContent = "Give the link a short name."; return; }
+    $("lkMake").disabled = true; $("lkMsg").textContent = "";
+    try {
+      await call("/admin/links", { method: "POST", headers: { "x-jero-admin": store.get("jero.admin"), "content-type": "application/json" }, body: JSON.stringify({ slug: slug, url: url, note: $("lkNoteIn").value.trim() }) });
+      lkSel = slug; store.set("jero.lkSel", slug); $("lkSlug").value = ""; $("lkNoteIn").value = "";
+      $("lkMsg").textContent = "Made: " + shortUrl(slug) + " (copy it from the list below).";
+      await loadLinks();
+    } catch (e) { $("lkMsg").textContent = (e && e.message) || "Could not make the link."; }
+    $("lkMake").disabled = false;
+  };
+
+  var LOAD = { links: loadLinks, pricing: loadPricing, wines: function () { if (scans) renderWines(); }, lists: loadLists, usage: loadUsage, store: loadStore };
   start();
 })();
 </script>
