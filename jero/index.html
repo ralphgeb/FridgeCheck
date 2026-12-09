@@ -99,13 +99,32 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 
   /* ---- charts */
-  .chart { position: relative; height: 180px; display: flex; align-items: flex-end; gap: 3px; padding-top: 6px; }
-  .chart .col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; cursor: default; }
-  .chart .b { background: var(--wine-2); border-radius: 4px 4px 1px 1px; min-height: 2px; opacity: .55; transition: opacity .15s; }
-  .chart .col:hover .b { opacity: 1; }
-  .chart .col.today .b { background: var(--wine); opacity: 1; }
-  .chart .pt { position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); border: 1.5px solid var(--card); box-sizing: content-box; }
-  .axis { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .chart { position: relative; height: 210px; margin-top: 8px; }
+  .chart .grid { position: absolute; inset: 14px 0 0 0; }
+  .chart .gl { position: absolute; left: 30px; right: 0; border-top: 1px dashed var(--line); }
+  .chart .gl.z { border-top-style: solid; }
+  .chart .gl span { position: absolute; right: calc(100% + 6px); top: -7px; font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .chart .bars { position: absolute; inset: 14px 0 0 30px; display: flex; align-items: stretch; }
+  .chart .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; cursor: pointer; border-radius: 6px; }
+  .chart .col:hover, .chart .col.on { background: var(--wine-soft); }
+  .chart .b { width: 64%; max-width: 44px; margin: 0 auto; background: linear-gradient(180deg, var(--wine-2), color-mix(in srgb, var(--wine-2) 55%, transparent)); border-radius: 5px 5px 1px 1px; min-height: 0; opacity: .75; transition: opacity .15s; position: relative; }
+  .chart .b.zero { height: 2px !important; background: var(--line); opacity: 1; }
+  .chart .col:hover .b, .chart .col.on .b { opacity: 1; }
+  .chart .b.st { background: none; display: flex; flex-direction: column; overflow: visible; opacity: .85; }
+  .chart .b.st i { display: block; width: 100%; } .chart .b.st i:first-child { border-radius: 5px 5px 0 0; } .chart .b.st i:last-child { border-radius: 0 0 1px 1px; }
+  .chart .col.today .b:not(.zero):not(.st) { background: var(--wine); opacity: 1; }
+  .chart .v { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); font-size: 10.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chart.strip .grid, .chart.strip .bars { bottom: 24px; }
+  .chart .ds { position: absolute; left: 30px; right: 0; bottom: 0; height: 20px; display: flex; border-top: 1px solid var(--line); padding-top: 3px; }
+  .chart .ds span { flex: 1; min-width: 0; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .chart .ds span.o { color: var(--ink-3); opacity: .5; font-weight: 400; }
+  .chart .ds i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); margin-top: 5px; }
+  .chart .ds-l { position: absolute; left: 0; bottom: 3px; font-size: 10px; color: var(--ink-3); }
+  .chart svg.ln { position: absolute; inset: 14px 0 0 30px; width: calc(100% - 30px); height: calc(100% - 14px); overflow: visible; pointer-events: none; }
+  .chart .pt { position: absolute; left: 50%; width: 6px; height: 6px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--ink); border: 1.5px solid var(--card); box-sizing: content-box; z-index: 2; pointer-events: none; }
+  .axis { position: relative; height: 16px; margin: 6px 0 0 30px; color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .axis span.first { transform: none; } .axis span.last { transform: translateX(-100%); }
   .legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12px; flex-wrap: wrap; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .tip { position: absolute; transform: translate(-50%, calc(-100% - 6px)); background: var(--ink); color: var(--bg); font-size: 12px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 5; }
@@ -156,6 +175,10 @@
   .wcard .ph svg.glass { width: 46%; height: 70%; }
   .wcard .tag { position: absolute; left: 8px; top: 8px; background: rgba(20,8,14,.62); color: #fff; font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 20px; backdrop-filter: blur(6px); }
   .wcard .scans { position: absolute; right: 8px; top: 8px; background: rgba(20,8,14,.62); color: #fff; font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 20px; }
+  .sect-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
+  .sect-head h2 { font-size: 19px; margin: 0; } .sect-head:first-of-type { margin-top: 4px; }
+  .wcard .where { position: absolute; left: 8px; right: 8px; bottom: 8px; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; background: rgba(20,8,14,.62); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; backdrop-filter: blur(6px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wcard .where i { font-style: normal; opacity: .7; font-weight: 500; }
   .wcard .tx { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-height: 92px; }
   .wcard .pr { font-size: 11.5px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wcard .nm { font-size: 14px; font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -269,8 +292,10 @@
   <div id="p-pricing" class="page hidden">
     <div class="page-head">
       <div><h1>Pricing</h1><p>What the app spends on outside services: bottles scanned one by one, wine lists, and Google searches.</p></div>
-      <select id="pMonth" aria-label="Month"></select>
     </div>
+    <div class="sect-head"><h2>Today</h2><span class="faint" id="pTodayNote"></span></div>
+    <div class="kpis" id="pToday"></div>
+    <div class="sect-head"><h2>Month</h2><select id="pMonth" aria-label="Month"></select></div>
     <div class="kpis" id="pKpis"></div>
 
     <section class="card">
@@ -324,7 +349,7 @@
     <div class="kpis" id="wKpis"></div>
 
     <section class="card">
-      <div class="card-head"><div><h2>Scans per day</h2><p class="sub">Bars: scans. Dots: phones that scanned.</p></div>
+      <div class="card-head"><div><h2>Scans per day</h2><p class="sub">Bars: scans. Row underneath: phones that scanned. Tap a day for its numbers.</p></div>
         <div class="legend"><span><i style="background:var(--wine-2)"></i>Scans</span><span><i style="background:var(--ink);border-radius:50%"></i>Phones</span></div></div>
       <div class="chart" id="wChart"></div><div class="axis" id="wAxis"></div>
     </section>
@@ -408,7 +433,7 @@
 
     <div data-sub="overview">
       <section class="card">
-        <div class="card-head"><div><h2>Phones and time per day</h2><p class="sub">Bars: phones that opened the app. Dots: average minutes per phone.</p></div>
+        <div class="card-head"><div><h2>Phones and time per day</h2><p class="sub">Bars: phones that opened the app. Row underneath: average minutes per phone.</p></div>
           <div class="legend"><span><i style="background:var(--wine-2)"></i>Phones</span><span><i style="background:var(--ink);border-radius:50%"></i>Minutes each</span></div></div>
         <div class="chart" id="uChart"></div><div class="axis" id="uAxis"></div>
       </section>
@@ -468,7 +493,7 @@
     </div>
     <div class="kpis" id="sKpis"></div>
     <section class="card">
-      <div class="card-head"><div><h2>Downloads and subscribers</h2><p class="sub">Bars: first-time downloads. Dots: paying subscribers.</p></div>
+      <div class="card-head"><div><h2>Downloads and subscribers</h2><p class="sub">Bars: first-time downloads. Row underneath: paying subscribers.</p></div>
         <div class="legend"><span><i style="background:var(--wine-2)"></i>Downloads</span><span><i style="background:var(--ink);border-radius:50%"></i>Subscribers</span></div></div>
       <div class="chart" id="sChart"></div><div class="axis" id="sAxis"></div>
     </section>
@@ -608,21 +633,66 @@
   };
 
   // bars + dots chart with a hover tip
-  function barChart(id, axisId, list, barKey, dotKey, tipFn) {
-    var el = $(id), max = Math.max.apply(null, list.map(function (x) { return x[barKey] || 0; }).concat([1]));
-    var maxD = dotKey ? Math.max.apply(null, list.map(function (x) { return x[dotKey] || 0; }).concat([1])) : 1;
-    el.style.gap = list.length > 120 ? "1px" : list.length > 40 ? "2px" : "4px";
-    var t = today();
-    el.innerHTML = list.map(function (x, i) {
-      var d = dotKey && x[dotKey] != null && x[dotKey] > 0 ? '<span class="pt" style="bottom:calc(' + (100 * x[dotKey] / maxD).toFixed(1) + '% - 4px)"></span>' : "";
-      return '<div class="col' + (x.day === t ? " today" : "") + '" data-i="' + i + '">' + d + '<div class="b" style="height:' + (100 * (x[barKey] || 0) / max).toFixed(1) + '%"></div></div>';
+  function niceTop(m) {   // a round top for the scale, split in 3 or 4 steps
+    if (m <= 0) return { top: 1, step: 1 };
+    var raw = m / 3.2, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+    if (m >= 3 && step < 1) step = 1;
+    return { top: Math.ceil(m / step) * step, step: step };
+  }
+  function barChart(id, axisId, list, barKey, dotKey, tipFn, opt) {
+    var el = $(id); opt = opt || {}; var list0 = list, opt0 = opt;
+    var fmt = opt.fmt || n;
+    if (opt.stack) list = list.map(function (x) { var o = Object.assign({}, x); o[barKey] = opt.stack.reduce(function (a, st) { return a + (x[st.k] || 0); }, 0); return o; });
+    // leave out the empty days before the first one with data (keep two weeks at least)
+    var first = list.findIndex(function (x) { return (x[barKey] || 0) > 0 || (dotKey && (x[dotKey] || 0) > 0); });
+    if (first > 0) list = list.slice(Math.max(0, Math.min(first - 1, list.length - 14)));
+    var N = list.length;
+    var max = Math.max.apply(null, list.map(function (x) { return x[barKey] || 0; }).concat([0]));
+    var sc = opt.money ? (function () { var c = niceTop(max * 100); return { top: c.top / 100, step: c.step / 100 }; })() : niceTop(max), top = sc.top;
+    var maxD = dotKey ? Math.max.apply(null, list.map(function (x) { return x[dotKey] || 0; }).concat([1])) * 1.12 : 1;
+    var t = today(), labels = N <= 31 && (el.clientWidth - 30) / Math.max(1, N) >= 21;
+    var grid = "";
+    for (var g = 0; g <= top + 1e-9; g += sc.step) grid += '<div class="gl' + (g === 0 ? " z" : "") + '" style="bottom:' + (100 * g / top).toFixed(2) + '%"><span>' + fmt(g) + "</span></div>";
+    var pts = [];
+    var cols = list.map(function (x, i) {
+      var v = x[barKey] || 0, dv = dotKey ? x[dotKey] : null, h = 100 * v / top, d = "";
+      if (opt.line && dotKey && dv != null && dv > 0) { var dy = 100 * dv / maxD; pts.push([(i + 0.5) / N * 100, 100 - dy]); d = '<span class="pt" style="bottom:' + dy.toFixed(2) + '%"></span>'; }
+      var segs = opt.stack && v ? opt.stack.map(function (st, j) { var q = 100 * (x[st.k] || 0) / v; return q ? '<i style="height:' + q.toFixed(2) + '%;background:' + st.color + '"></i>' : ""; }).reverse().join("") : "";
+      return '<div class="col' + (x.day === t ? " today" : "") + '" data-i="' + i + '">' + d + '<div class="b' + (v ? "" : " zero") + (segs ? " st" : "") + '" style="height:' + h.toFixed(2) + '%">' + segs +
+        (labels && v ? '<span class="v">' + fmt(v) + "</span>" : "") + "</div></div>";
     }).join("");
-    $(axisId).innerHTML = list.length ? "<span>" + esc(nice(list[0].day)) + "</span><span>" + n(max) + " max</span><span>" + esc(nice(list[list.length - 1].day)) + "</span>" : "";
-    var tip = null;
-    qa(".col", el).forEach(function (c) {
-      c.onmouseenter = function () { tip = document.createElement("div"); tip.className = "tip"; tip.textContent = tipFn(list[+c.dataset.i]);
-        tip.style.left = (c.offsetLeft + c.offsetWidth / 2) + "px"; tip.style.top = "0px"; el.appendChild(tip); };
-      c.onmouseleave = function () { if (tip) tip.remove(); tip = null; };
+    var line = pts.length > 1 ? '<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ink)" stroke-opacity=".45" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="' +
+      pts.map(function (p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }).join(" ") + '"/></svg>' : "";
+    // the second number (phones, minutes, subscribers) sits in a row under the bars: no second scale to read
+    var strip = dotKey && !opt.line ? (labels ? '<span class="ds-l">' + esc(opt.dotLabel || "") + "</span>" : "") + '<div class="ds">'  + list.map(function (x) {
+      var dv = x[dotKey];
+      if (dv == null) return "<span></span>";
+      if (!labels) return dv > 0 ? '<span><i style="opacity:' + Math.min(1, 0.25 + 0.85 * dv / maxD).toFixed(2) + '"></i></span>' : "<span></span>";
+      return '<span class="' + (dv > 0 ? "" : "o") + '">' + (opt.dotFmt ? opt.dotFmt(dv) : n(dv)) + "</span>"; }).join("") + "</div>" : "";
+    el.classList.toggle("strip", !!strip);
+    if (!el.dataset.rs) { el.dataset.rs = 1; var w0 = el.clientWidth; window.addEventListener("resize", function () { if (Math.abs(el.clientWidth - w0) > 40 && el._redraw) { w0 = el.clientWidth; el._redraw(); } }); }
+    el._redraw = function () { barChart(id, axisId, arguments.length ? arguments[0] : list0, barKey, dotKey, tipFn, opt0); };
+    el.innerHTML = '<div class="grid">' + grid + '</div><div class="bars">' + cols + "</div>" + line + strip;
+    // date ticks: about five, evenly spread
+    var ticks = [], k = Math.max(1, Math.round((N - 1) / 4));
+    for (var i = 0; i < N; i += k) ticks.push(i);
+    if (ticks[ticks.length - 1] !== N - 1) { if (N - 1 - ticks[ticks.length - 1] < k / 2) ticks.pop(); ticks.push(N - 1); }
+    $(axisId).innerHTML = ticks.map(function (i, j) {
+      return '<span class="' + (j === 0 ? "first" : j === ticks.length - 1 ? "last" : "") + '" style="left:' + (j === 0 ? 0 : j === ticks.length - 1 ? 100 : (i + 0.5) / N * 100).toFixed(2) + '%">' + esc(nice(list[i].day)) + "</span>";
+    }).join("");
+    var tip = null, bars = el.querySelector(".bars");
+    function show(c) {
+      hide(); c.classList.add("on");
+      tip = document.createElement("div"); tip.className = "tip"; tip.textContent = tipFn(list[+c.dataset.i]);
+      var x = 30 + c.offsetLeft + c.offsetWidth / 2, w = el.clientWidth;
+      tip.style.left = Math.min(Math.max(x, 90), w - 90) + "px"; tip.style.top = "8px"; el.appendChild(tip);
+    }
+    function hide() { if (tip) tip.remove(); tip = null; qa(".col.on", el).forEach(function (c) { c.classList.remove("on"); }); }
+    qa(".col", bars).forEach(function (c) {
+      c.onmouseenter = function () { show(c); };
+      c.onmouseleave = hide;
+      c.onclick = function () { if (c.classList.contains("on") && tip) hide(); else show(c); };
     });
   }
 
@@ -745,7 +815,7 @@
     var by = {}; days.forEach(function (x) { by[x.day] = x; });
     var span = period === 0 ? 120 : Math.max(period, 30), list = [];
     for (var i = span - 1; i >= 0; i--) { var k = addDays(today(), -i); list.push({ day: k, scans: (by[k] || {}).scans || 0, phones: (by[k] || {}).phones || 0 }); }
-    barChart("wChart", "wAxis", list, "scans", "phones", function (x) { return nice(x.day, true) + " · " + x.scans + " scans · " + x.phones + " phones"; });
+    barChart("wChart", "wAxis", list, "scans", "phones", function (x) { return nice(x.day, true) + " · " + x.scans + " scans · " + x.phones + " phones"; }, { dotLabel: "phones" });
     function maxPhones(ds) { return Math.max.apply(null, ds.filter(function (d) { return inPeriod(d.day, period); }).map(function (d) { return d.phones || 0; }).concat([0])); }
   }
 
@@ -792,7 +862,7 @@
         return '<button class="wcard" data-k="' + esc(w.key) + '"><div class="ph">' +
           glass(s) + (ph ? '<img alt="" class="ld" data-src="/admin/photo?id=' + encodeURIComponent(ph[0].id) + '">' : "") +
           '<span class="tag"><span class="dot" style="background:' + styleColor(s) + ';margin-right:5px;vertical-align:0"></span>' + esc(STYLE[s] || s) + "</span>" +
-          (w.scans > 1 ? '<span class="scans">' + n(w.scans) + "×</span>" : "") + "</div>" +
+          (w.scans > 1 ? '<span class="scans">' + n(w.scans) + "×</span>" : "") + scanPlace(w.key) + "</div>" +
           '<div class="tx"><div class="pr">' + esc(w.producer || "—") + '</div><div class="nm">' + esc([w.name, w.vintage].filter(Boolean).join(" ")) + "</div>" +
           '<div class="pl"><span>' + flag(w.country) + " " + esc(w.region || w.country || "") + "</span><span>" + (w.price_usd ? usd(w.price_usd) : "") + "</span></div></div></button>";
       }).join("") : '<div class="empty">No wines match.</div>';
@@ -879,6 +949,16 @@
         '</span><span class="n" style="color:var(--ink);font-weight:750">' + cost(sc.usd) + "</span></li></ul>";
       return '<div class="card" style="padding:12px 14px;margin-bottom:10px;box-shadow:none;border:1px solid var(--line)"><div class="faint" style="font-size:12px;font-weight:650;margin-bottom:6px">' + head + "</div>" + body + "</div>";
     }).join("") + (list.length > 1 ? '<p class="faint" style="font-size:12px">Each card is one scan of this wine (newest first). Calls are matched by phone and time, so two scans seconds apart can mix.</p>' : "");
+  }
+
+  // where a wine was last scanned: the city from the internet connection (since 8 Dec), else the phone's best guess
+  function scanPlace(key) {
+    var P = scans.places || {}, p = (P.byWine || {})[key];
+    if (!p) { var r = (P.recent || []).filter(function (x) { return x.key === key; })[0]; if (r) p = r.country ? { country: r.country, city: r.city } : r.guess ? { guess: r.guess, source: r.source } : null; }
+    if (!p) return "";
+    if (p.country) return '<span class="where" title="Where it was scanned">' + flag(p.country) + " " + esc([p.city, countryName(p.country)].filter(Boolean).join(", ")) + "</span>";
+    var cc = /^[A-Z]{2}$/.test(p.guess);
+    return '<span class="where" title="Estimated: ' + esc(p.source) + '">' + (cc ? flag(p.guess) + " " + esc(countryName(p.guess)) : "🕒 " + esc(p.guess)) + " <i>est.</i></span>";
   }
 
   // ---- where scans come from (worker places: city/country from the internet connection)
@@ -1031,19 +1111,22 @@
       kpi("wine", "Bottles scanned", usd(cur.b), n(bottleScans) + " scans" + (bottleScans ? " · " + cost(cur.b / bottleScans) + " each" : "")) +
       kpi("list", "Wine lists", usd(cur.l), n(listN) + " lists" + (listN ? " · " + cost(cur.l / listN) + " each" : "")) +
       kpi("globe", "Google searches", n(srch), Math.max(0, free - srch).toLocaleString() + " of " + free.toLocaleString() + " free left" + (billed ? " · " + usd(billed) + " billed" : ""));
+    // today: phones (bottle scans) and wine lists
+    var td = svcSum(rows, function (r) { return r.day === t; });
+    var tScans = ((scans.days || []).filter(function (d) { return d.day === t; })[0] || {}), tLists = ((scans.lists || []).filter(function (d) { return d.day === t; })[0] || {});
+    var tSearch = (td.calls.search || 0) + (td.calls.search_list || 0);
+    $("pToday").innerHTML =
+      kpi("money", "Spent today", usd(td.all), "bottles and wine lists, at list price") +
+      kpi("phone", "Phone scans", usd(td.b), n(tScans.scans || 0) + " scans · " + n(tScans.phones || 0) + " phones" + (tScans.scans ? " · " + cost(td.b / tScans.scans) + " each" : "")) +
+      kpi("list", "Wine lists", usd(td.l), n(tLists.lists || 0) + " lists" + (tLists.lists ? " · " + cost(td.l / tLists.lists) + " each" : "")) +
+      kpi("globe", "Google searches", n(tSearch), n(td.calls.search || 0) + " for bottles · " + n(td.calls.search_list || 0) + " for lists");
+    $("pTodayNote").textContent = nice(t, true);
     // spend per day in the month, stacked
     var by = {}; rows.forEach(function (r) { if (monthOf(r.day) !== pMonth) return; var o = by[r.day] || (by[r.day] = { b: 0, l: 0 }); o[(SVC[r.service] || [0, 0, 0, 0, "b"])[4]] += r.usd || 0; });
     var first = pMonth + "-01", list = [], d0 = new Date(first + "T00:00:00Z");
     for (var dd = new Date(d0); dd.getUTCMonth() === d0.getUTCMonth(); dd.setUTCDate(dd.getUTCDate() + 1)) { var k = iso(dd); if (k > t) break; list.push({ day: k, b: (by[k] || {}).b || 0, l: (by[k] || {}).l || 0 }); }
-    var mx = Math.max.apply(null, list.map(function (x) { return x.b + x.l; }).concat([0.001]));
-    $("pChart").style.gap = "4px";
-    $("pChart").innerHTML = list.map(function (x, i) { return '<div class="col' + (x.day === t ? " today" : "") + '" data-i="' + i + '"><div class="b" style="height:' + (100 * x.l / mx).toFixed(1) + '%;background:var(--ok);opacity:.75;border-radius:4px 4px 0 0' + (x.l ? "" : ";min-height:0") + '"></div><div class="b" style="height:' + (100 * x.b / mx).toFixed(1) + '%;border-radius:' + (x.l ? "0" : "4px 4px") + ' 1px 1px"></div></div>'; }).join("");
-    $("pAxis").innerHTML = list.length ? "<span>" + esc(nice(list[0].day)) + "</span><span>" + usd(mx) + " max</span><span>" + esc(nice(list[list.length - 1].day)) + "</span>" : "";
-    var tip = null;
-    qa(".col", $("pChart")).forEach(function (c) { var x = list[+c.dataset.i];
-      c.onmouseenter = function () { tip = document.createElement("div"); tip.className = "tip"; tip.textContent = nice(x.day, true) + " · bottles " + cost(x.b) + " · lists " + cost(x.l);
-        tip.style.left = (c.offsetLeft + c.offsetWidth / 2) + "px"; tip.style.top = "0px"; $("pChart").appendChild(tip); };
-      c.onmouseleave = function () { if (tip) tip.remove(); tip = null; }; });
+    barChart("pChart", "pAxis", list, "tot", null, function (x) { return nice(x.day, true) + " · bottles " + cost(x.b) + " · lists " + cost(x.l); },
+      { stack: [{ k: "b", color: "var(--wine-2)" }, { k: "l", color: "var(--ok)" }], money: true, fmt: function (v) { return v >= 1 ? "$" + (+v.toFixed(2)) : Math.round(v * 100) + "c"; } });
     // google searches gauge
     var pc = Math.min(100, 100 * srch / free);
     $("pSearch").innerHTML = '<div class="donut-row"><svg class="donut" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--track)" stroke-width="5"/>' +
@@ -1248,7 +1331,7 @@
       kpi("time", "Time per phone", pd ? mins(secs / pd) : "–", "a day, on days the app was opened") +
       kpi("back", "Opens per phone", pd ? (sess / pd).toFixed(1) : "–", "a day");
     barChart("uChart", "uAxis", days.map(function (d) { return { day: d.day, phones: d.phones, avg: d.phones ? d.seconds / d.phones / 60 : 0 }; }), "phones", "avg",
-      function (x) { return nice(x.day, true) + " · " + x.phones + " phones · " + Math.round(x.avg) + " min each"; });
+      function (x) { return nice(x.day, true) + " · " + x.phones + " phones · " + Math.round(x.avg) + " min each"; }, { dotLabel: "min", dotFmt: function (v) { return Math.round(v); } });
     ranked("uTabs", Object.keys(u.tabs || {}).map(function (k) { return { name: TABS[k] || cap(k), v: u.tabs[k], label: mins(u.tabs[k]) }; }).sort(function (a, b) { return b.v - a.v; }));
     ranked("uEvents", Object.keys(u.events || {}).filter(function (k) { return k.indexOf(":") < 0; }).map(function (k) { return { name: cap(k), v: u.events[k] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 12));
     ranked("uVersions", Object.keys(u.versions || {}).map(function (k) { return { name: k, v: u.versions[k] }; }).sort(function (a, b) { return b.v - a.v; }));
@@ -1442,7 +1525,7 @@
       kpi("tag", "New subscriptions", n(buys), (dl ? (100 * buys / dl).toFixed(1) + "% of downloads" : "–") + " · " + n(cancels) + " cancelled or refunded") +
       kpi("money", "Your proceeds", "$" + proceeds.toFixed(2), "after Apple's share, approx. US dollars", prev.length ? deltaTag(proceeds, p0) : "");
     barChart("sChart", "sAxis", days.map(function (d) { return { day: d.date, downloads: d.downloads, paid: d.active_paid }; }), "downloads", "paid",
-      function (x) { return nice(x.day, true) + " · " + n(x.downloads) + " downloads · " + (x.paid == null ? "–" : n(x.paid)) + " paying"; });
+      function (x) { return nice(x.day, true) + " · " + n(x.downloads) + " downloads · " + (x.paid == null ? "–" : n(x.paid)) + " paying"; }, { dotLabel: "subs" });
     var c = {}; days.forEach(function (d) { Object.keys(d.countries || {}).forEach(function (k) { c[k] = (c[k] || 0) + d.countries[k]; }); });
     ranked("sCountries", Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 12).map(function (k) {
       return { ic: /^[A-Z]{2}$/.test(k) ? String.fromCodePoint(127397 + k.charCodeAt(0), 127397 + k.charCodeAt(1)) : "🌍", name: countryName(k), v: c[k] }; }), { empty: "None yet" });
