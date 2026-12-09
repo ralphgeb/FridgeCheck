@@ -224,6 +224,7 @@
   #lbCap { color: #eee; font-size: 13px; margin-top: 10px; text-align: center; }
   .foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 26px; color: var(--ink-3); font-size: 12px; }
   @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kpi { padding: 13px 14px; } .kpi .s { font-size: 11.5px; } .delta { display: inline-block; vertical-align: 2px; margin-left: 2px; } .card { padding: 15px; } .kpi .v { font-size: 26px; } .page-head h1 { font-size: 24px; } th, td { padding: 8px 8px; } .svc i, .svc small { display: none; } }
+  #sSubCountries .name { white-space: normal; } #sSubCountries .name small { display: block; margin: 2px 0 0; }
 </style>
 </head>
 <body>
@@ -475,6 +476,7 @@
       <div class="card"><h2>Downloads by country</h2><p class="sub">First-time downloads in the period.</p><ul class="rank" id="sCountries"></ul></div>
       <div class="card"><h2>Subscription events</h2><p class="sub">In the period, as Apple names them.</p><ul class="rank plain" id="sEvents"></ul></div>
     </section>
+    <section class="card"><h2>Subscriptions by country</h2><p class="sub" id="sSubNote">Paying subscribers on Apple's latest day, with new subscriptions and proceeds in the period.</p><ul class="rank" id="sSubCountries"></ul></section>
   </div>
 
   <div class="foot hidden" id="foot"><span id="stamp"></span><span>Private page · not indexed</span></div>
@@ -1444,6 +1446,19 @@
     var c = {}; days.forEach(function (d) { Object.keys(d.countries || {}).forEach(function (k) { c[k] = (c[k] || 0) + d.countries[k]; }); });
     ranked("sCountries", Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 12).map(function (k) {
       return { ic: /^[A-Z]{2}$/.test(k) ? String.fromCodePoint(127397 + k.charCodeAt(0), 127397 + k.charCodeAt(1)) : "🌍", name: countryName(k), v: c[k] }; }), { empty: "None yet" });
+    var flag = function (k) { return /^[A-Z]{2}$/.test(k) ? String.fromCodePoint(127397 + k.charCodeAt(0), 127397 + k.charCodeAt(1)) : "🌍"; };
+    var subDay = all.filter(function (d) { return d.sub_countries && Object.keys(d.sub_countries).length; }).slice(-1)[0];
+    var paidC = (subDay && subDay.sub_countries) || {}, trialC = (subDay && subDay.trial_countries) || {}, newC = {}, moneyC = {};
+    days.forEach(function (d) {
+      Object.keys(d.buy_countries || {}).forEach(function (k) { newC[k] = (newC[k] || 0) + d.buy_countries[k]; });
+      Object.keys(d.proceeds_countries || {}).forEach(function (k) { moneyC[k] = (moneyC[k] || 0) + d.proceeds_countries[k]; });
+    });
+    var keys = {}; [paidC, trialC, newC, moneyC].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
+    ranked("sSubCountries", Object.keys(keys).sort(function (a, b) { return (paidC[b] || 0) - (paidC[a] || 0) || (newC[b] || 0) - (newC[a] || 0) || (moneyC[b] || 0) - (moneyC[a] || 0); }).map(function (k) {
+      var bits = [n(newC[k] || 0) + " new"]; if (trialC[k]) bits.push(n(trialC[k]) + " on trial"); bits.push("$" + (moneyC[k] || 0).toFixed(2));
+      return { ic: flag(k), name: countryName(k), small: bits.join(" · "), v: paidC[k] || 0, label: n(paidC[k] || 0) + " paying" }; }),
+      { empty: all.some(function (d) { return "sub_countries" in d; }) ? "No subscribers yet" : "Shows after the next daily update of the App Store numbers" });
+    $("sSubNote").textContent = "Paying subscribers" + (subDay ? " on " + nice(subDay.date) : " on Apple's latest day") + ", with new subscriptions and proceeds in the last " + sSpan + " days.";
     ranked("sEvents", Object.keys(ev).sort(function (a, b) { return ev[b] - ev[a]; }).map(function (k) { return { name: k, v: ev[k] }; }), { empty: "None yet" });
     $("sNote").textContent = "Apple's daily reports, about a day late, updated once a day by GitHub." + (sm.updated ? " Last update " + new Date(sm.updated * 1000).toLocaleString() + "." : "");
   }
