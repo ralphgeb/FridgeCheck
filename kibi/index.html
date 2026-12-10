@@ -120,6 +120,7 @@
       <button data-p="overview" class="on">Overview</button>
       <button data-p="phones">Phones</button>
       <button data-p="game">Game</button>
+      <button data-p="taps">Taps</button>
     </nav>
     <div class="side">
       <button class="icon-btn hidden" id="reload" title="Reload">↻</button>
@@ -206,6 +207,29 @@
       <div class="card"><h2>Hats worn</h2><div class="list" id="byHat"></div></div>
       <div class="card"><h2>Coins in pockets</h2><div class="list" id="byCoins"></div></div>
       <div class="card"><h2>Care mistakes (current pet)</h2><div class="list" id="byMistakes"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ TAPS ============ -->
+  <section id="p-taps" class="page hidden">
+    <h1>What people tap</h1>
+    <p class="sub" id="tapsSub">Every button press in the game, counted per day. Tap a phone on the Phones page to see its last visit, tap by tap.</p>
+    <div class="tools"><div class="seg" id="rangeT"><button data-r="1">Today</button><button data-r="7" class="on">7 days</button><button data-r="30">30 days</button><button data-r="120">All</button></div></div>
+    <div class="grid kpis" id="tapKpis"></div>
+    <div class="card">
+      <h2>Taps each day</h2>
+      <div class="chart" id="chartTaps" style="height:120px"></div><div class="axis" id="axisTaps"></div>
+    </div>
+    <div class="grid three">
+      <div class="card"><h2>Looking after the pet</h2><div class="list" id="tCare"></div></div>
+      <div class="card"><h2>Games started</h2><div class="list" id="tGames"></div></div>
+      <div class="card"><h2>Games won</h2><div class="list" id="tWins"></div></div>
+      <div class="card"><h2>Food given</h2><div class="list" id="tFood"></div></div>
+      <div class="card"><h2>Shop</h2><div class="list" id="tShop"></div></div>
+      <div class="card"><h2>Screens opened</h2><div class="list" id="tScreens"></div></div>
+      <div class="card"><h2>Widget buttons</h2><div class="list" id="tWidget"></div></div>
+      <div class="card"><h2>Purchases (real money)</h2><div class="list" id="tPaid"></div></div>
+      <div class="card"><h2>Everything else</h2><div class="list" id="tOther"></div></div>
     </div>
   </section>
 </main>
@@ -352,6 +376,7 @@
     if (page === "overview") overview();
     if (page === "phones") phones();
     if (page === "game") game();
+    if (page === "taps") taps();
   }
 
   function overview() {
@@ -449,6 +474,7 @@
     ["Wins", function (d) { return st(d).games_won; }, "n"],
     ["Hats", function (d) { return st(d).hats; }, "n"],
     ["Powers", function (d) { return (st(d).powers || []).length; }, "n"],
+    ["Taps", function (d) { return tapTotal(d.device); }, "n"],
     ["Packs", function (d) { return st(d).packs_bought; }, "n"],
     ["Plus", function (d) { return st(d).plus_paid ? 2 : st(d).plus ? 1 : 0; }, "plus"],
     ["Version", function (d) { return d.version ? d.version + " (" + d.build + ")" : ""; }, "s"],
@@ -525,7 +551,9 @@
       ["Widgets · notifications", (s.widgets || 0) + " · " + (s.notifications ? "on" : "off")],
     ];
     $("dlgTitle").textContent = "Install " + d.device.slice(0, 8);
-    $("dlgBody").innerHTML = '<div class="kv">' + kv.map(function (r) { return "<b>" + esc(r[0]) + "</b><span>" + esc(r[1] == null ? "–" : r[1]) + "</span>"; }).join("") + "</div>" +
+    var td = tapDetails(d);
+    $("dlgBody").innerHTML = (td ? td.replace('style="margin-top:16px"', 'style="margin-top:0"') + '<h2 style="margin-top:16px">Phone and game</h2>' : "") +
+      '<div class="kv">' + kv.map(function (r) { return "<b>" + esc(r[0]) + "</b><span>" + esc(r[1] == null ? "–" : r[1]) + "</span>"; }).join("") + "</div>" +
       (days.length ? '<h2 style="margin-top:16px">Last days</h2><div class="kv">' + days.map(function (u) { return "<b>" + esc(nice(u.day)) + "</b><span>" + esc(mins(u.seconds) + ", " + u.sessions + " opens") + "</span>"; }).join("") + "</div>" : "") +
       '<details style="margin-top:14px"><summary class="muted">Everything it sent</summary><pre>' + esc(JSON.stringify(d, null, 2)) + "</pre></details>";
     $("dlg").showModal();
@@ -572,6 +600,97 @@
   }
   function gameName(g) { return { guess: "Left or Right", catcher: "Catch", maze: "Maze", bounce: "Bounce", match: "Snack Match", stack: "Tower", memory: "Memory", hop: "Hop" }[g] || g; }
   function powerName(p) { return { clover: "Lucky clover", p_shield: "Health charm", p_belly: "Full tummy", p_soap: "Tidy charm", p_sun: "Sunny charm", p_youth: "Fountain of youth" }[p] || p; }
+
+  // ---------- taps
+  var rangeT = 7;
+  seg("rangeT", "r", function (v) { rangeT = +v; taps(); });
+  var CARE = { meal: "Meal", snack: "Snack", clean: "Clean", medicine: "Medicine", light_off: "Lights off", light_on: "Lights on", scold: "Scold", pat: "Pat" };
+  var SCREENS = { feed: "Feed", play: "Play (arcade)", walk: "Walk", shop: "Shop", album: "Album", friends: "Friends", settings: "Settings" };
+  function itemName(id) { return powerName(id) !== id ? powerName(id) : cap(String(id).replace(/^(hat|toy)_/, "").replace(/_/g, " ")); }
+  function tapName(k) {
+    var i = k.indexOf(":"), kind = i < 0 ? k : k.slice(0, i), rest = i < 0 ? "" : k.slice(i + 1);
+    switch (kind) {
+      case "food": return "Fed " + itemName(rest);
+      case "toy": return "Played with " + itemName(rest);
+      case "game": return "Started " + gameName(rest);
+      case "won": return "Won " + gameName(rest);
+      case "lost": return "Lost " + gameName(rest);
+      case "buy": return "Bought " + itemName(rest);
+      case "buy_use": return "Bought and used " + itemName(rest);
+      case "wear": return rest === "none" ? "Took the hat off" : "Wore " + itemName(rest);
+      case "open": return "Opened " + (SCREENS[rest] || cap(rest));
+      case "widget": return "Widget: " + (CARE[rest] || (rest === "light" ? "Light" : cap(rest)));
+      case "paid": return rest === "plus" ? "Subscribed to Kibi Plus" : "Bought " + rest.replace("coins_", "") + " coins";
+    }
+    return CARE[k] || { youth: "Drank the fountain of youth", play_date: "Opened a friend's play date", together_start: "Started sharing a pet",
+      new_egg: "New egg", tutorial_done: "Finished the tutorial" }[k] || k;
+  }
+  function tapTotal(dev) {
+    var t = 0; (D.eventsByDevice || []).forEach(function (e) { if (e.device === dev) t += e.n; }); return t || null;
+  }
+  function list(id, rows, label, color) {
+    var total = sum(rows, function (r) { return r[1]; });
+    bars(id, rows.sort(function (a, b) { return b[1] - a[1]; }), total, label, color);
+  }
+  function taps() {
+    var rows = D.eventsByDay || [];
+    if (!D.eventsByDay) {
+      $("tapKpis").innerHTML = ""; $("tapsSub").innerHTML = "The worker on Cloudflare needs the latest <b>worker.js</b> (backend/tama-stats) before taps show up here.";
+      return;
+    }
+    var from = rangeT >= 120 ? "0000" : addDays(today(), -(rangeT - 1));
+    var inRange = rows.filter(function (r) { return r.day >= from; });
+    var by = {}; inRange.forEach(function (r) { by[r.name] = (by[r.name] || 0) + r.n; });
+    var names = Object.keys(by);
+    var pick = function (f) { return names.filter(f).map(function (k) { return [k, by[k]]; }); };
+    var total = sum(names, function (k) { return by[k]; });
+    var dayTot = {}; rows.forEach(function (r) { dayTot[r.day] = (dayTot[r.day] || 0) + r.n; });
+    var tot = dailyTotals(), days = lastDays(Math.min(rangeT >= 120 ? 90 : Math.max(rangeT, 14), 90));
+    var phoneDays = sum(lastDays(rangeT >= 120 ? 120 : rangeT), function (d) { return (tot[d] || {}).phones; });
+    var top = names.slice().sort(function (a, b) { return by[b] - by[a]; })[0];
+    var feeds = sum(names.filter(function (k) { return k === "meal" || k === "snack" || /^food:/.test(k); }), function (k) { return by[k]; });
+    var games = sum(names.filter(function (k) { return /^game:/.test(k); }), function (k) { return by[k]; });
+    var k = [["y", "Taps", n(total), rangeT === 1 ? "today" : rangeT >= 120 ? "all time" : "last " + rangeT + " days"],
+             ["m", "Per phone per day", phoneDays ? (total / phoneDays).toFixed(1) : "–", "on days they played"],
+             ["p", "Feeds", n(feeds), "meals, snacks and food"], ["l2", "Games started", n(games), "in the arcade"],
+             ["", "Most tapped", top ? tapName(top) : "–", top ? n(by[top]) + " times" : ""]];
+    $("tapKpis").innerHTML = k.map(function (x) { return '<div class="card kpi ' + x[0] + '"><div class="l">' + x[1] + '</div><div class="v" style="' + (x[1] === "Most tapped" ? "font-size:18px" : "") + '">' + esc(x[2]) + '</div><div class="d">' + esc(x[3]) + "</div></div>"; }).join("");
+    chart("chartTaps", "axisTaps", days, days.map(function (d) { return dayTot[d] || 0; }), false, function (v) { return n(v) + " taps"; });
+    list("tCare", pick(function (k) { return CARE[k]; }), tapName, "var(--mint)");
+    list("tGames", pick(function (k) { return /^game:/.test(k); }), tapName, "var(--lilac)");
+    var wins = pick(function (k) { return /^won:/.test(k); }).map(function (r) {
+      var g = r[0].slice(4), lost = by["lost:" + g] || 0; return [r[0], r[1], Math.round(r[1] / (r[1] + lost) * 100)];
+    });
+    bars("tWins", wins.sort(function (a, b) { return b[1] - a[1]; }), 0, function (k2) {
+      var w = wins.find(function (x) { return x[0] === k2; }); return tapName(k2) + (w ? " · " + w[2] + "% of games" : "");
+    }, "var(--yellow)");
+    list("tFood", pick(function (k) { return k === "meal" || k === "snack" || /^food:/.test(k); }), tapName, "var(--peach)");
+    list("tShop", pick(function (k) { return /^(buy|buy_use|wear):/.test(k) || k === "youth"; }), tapName, "var(--pink)");
+    list("tScreens", pick(function (k) { return /^open:/.test(k); }), tapName, "var(--sky)");
+    list("tWidget", pick(function (k) { return /^widget:/.test(k); }), tapName, "var(--mint)");
+    list("tPaid", pick(function (k) { return /^paid:/.test(k); }), tapName, "var(--yellow)");
+    list("tOther", pick(function (k) { return !CARE[k] && !/^(game|won|lost|food|buy|buy_use|wear|open|widget|paid|toy):/.test(k) && k !== "youth"; })
+      .concat(pick(function (k) { return /^toy:/.test(k); })), tapName);
+  }
+  function clock(t) { return new Date(t * 1000).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function tapDetails(d) {
+    var mine = (D.eventsByDevice || []).filter(function (e) { return e.device === d.device; }).sort(function (a, b) { return b.n - a.n; });
+    var out = "";
+    var lt = d.last_taps;
+    if (lt && lt.taps && lt.taps.length) {
+      out += '<h2 style="margin-top:16px">Last visit · ' + esc(clock(lt.start)) + " · " + lt.taps.length + " taps</h2>" +
+        '<div class="kv">' + lt.taps.map(function (t) {
+          var i = String(t).indexOf("|"), sec = +String(t).slice(0, i), name = String(t).slice(i + 1);
+          var m = Math.floor(sec / 60), ss = ("0" + (sec % 60)).slice(-2);
+          return "<b>+" + m + ":" + ss + "</b><span>" + esc(tapName(name)) + "</span>";
+        }).join("") + "</div>";
+    }
+    if (mine.length) {
+      out += '<h2 style="margin-top:16px">All taps · ' + n(sum(mine, function (e) { return e.n; })) + "</h2>" +
+        '<div class="kv">' + mine.map(function (e) { return "<b>" + n(e.n) + "</b><span>" + esc(tapName(e.name)) + "</span>"; }).join("") + "</div>";
+    }
+    return out;
+  }
 
   // start
   if (store.get("tama.url") && store.get("tama.admin")) load(); else showLogin("");
