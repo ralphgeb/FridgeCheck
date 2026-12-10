@@ -443,7 +443,7 @@
       <div><h1>Usage</h1><p>Anonymous: each phone is a random install number. Progress and tests come from builds after 7 Dec.</p></div>
       <div class="toolbar">
         <div class="seg" id="uSub"><button data-s="overview" class="on">Overview</button><button data-s="phones">Phones</button><button data-s="learning">Learning</button><button data-s="growth">Plus &amp; retention</button></div>
-        <div class="seg" id="uRange"><button data-n="7">7 days</button><button data-n="30" class="on">30 days</button><button data-n="90">90 days</button></div>
+        <div class="seg" id="uRange"><button data-n="1">Today</button><button data-n="7">7 days</button><button data-n="30" class="on">30 days</button><button data-n="90">90 days</button></div>
       </div>
     </div>
     <div class="kpis" id="uKpis"></div>
@@ -1361,7 +1361,7 @@
   seg("uRange", "n", function (v) { uSpan = +v; loadUsage(); });
   seg("uSub", "s", function (s) { uSubNow = s; qa("#p-usage [data-sub]").forEach(function (d) { d.classList.toggle("hidden", d.dataset.sub !== s); }); });
   async function loadUsage() {
-    try { u = await call("/admin/usage?days=" + uSpan); renderUsage(); }
+    try { u = await call("/admin/usage?days=" + uSpan + (uSpan === 1 ? "&today=1" : "")); if (uSpan === 1) u.days = (u.days || []).filter(function (d) { return d.day === today(); }); renderUsage(); }
     catch (e) { fail("uKpis", "usage", e); }
   }
   var TABS = { learn: "Learn", practice: "Practice", atlas: "Atlas", cellar: "Cellar", journal: "Journal" };
@@ -1369,12 +1369,28 @@
     var days = (u.days || []).slice().reverse();
     var secs = sum(days, function (d) { return d.seconds; }), pd = sum(days, function (d) { return d.phones; }), sess = sum(days, function (d) { return d.sessions; });
     var last = days[days.length - 1];
-    $("uKpis").innerHTML = kpi("phone", "Phones", n(u.phones), n(u.plusPhones) + " with Jero Plus · last " + uSpan + " days") +
+    $("uKpis").innerHTML = kpi("phone", "Phones", n(u.phones), n(u.plusPhones) + " with Jero Plus · " + (uSpan === 1 ? "today" : "last " + uSpan + " days")) +
       kpi("star", "Phones today", last && last.day === today() ? n(last.phones) : "0", last ? "last data " + nice(last.day) : "no data yet") +
       kpi("time", "Time per phone", pd ? mins(secs / pd) : "–", "a day, on days the app was opened") +
       kpi("back", "Opens per phone", pd ? (sess / pd).toFixed(1) : "–", "a day");
-    barChart("uChart", "uAxis", days.map(function (d) { return { day: d.day, phones: d.phones, avg: d.phones ? d.seconds / d.phones / 60 : 0 }; }), "phones", "avg",
-      function (x) { return nice(x.day, true) + " · " + x.phones + " phones · " + Math.round(x.avg) + " min each"; }, { dotLabel: "min", dotFmt: function (v) { return Math.round(v); } });
+    var uSec = $("uChart").closest("section");
+    if (uSpan === 1) {
+      // today by hour: phones that opened the app in each hour (each phone's own clock), and the minutes they spent
+      var hrs = []; for (var h = 0; h < 24; h++) hrs.push({ day: today(), hr: String(h).padStart(2, "0") + ":00", ph: {}, min: 0 });
+      (u.each || []).forEach(function (p) { (p.daily || []).forEach(function (d) { if (d.day !== today()) return;
+        (d.visits || []).forEach(function (v) { var h = +String(v[0] || "").split(":")[0]; if (!(h >= 0 && h < 24)) return; hrs[h].ph[p.phone] = 1; hrs[h].min += (+v[1] || 0) / 60; }); }); });
+      var nowH = new Date().getHours();
+      hrs = hrs.slice(0, nowH + 1).map(function (x) { var k = Object.keys(x.ph).length; return { day: x.day, hr: x.hr, phones: k, avg: k ? x.min / k : 0 }; });
+      uSec.querySelector("h2").textContent = "Phones and time by hour, today";
+      uSec.querySelector(".sub").textContent = "Bars: phones that opened the app in that hour (each phone's own clock). Row underneath: minutes per phone.";
+      barChart("uChart", "uAxis", hrs, "phones", "avg", function (x) { return x.hr + " · " + x.phones + " phones · " + Math.round(x.avg) + " min each"; },
+        { noToday: true, tick: function (x) { return x.hr; }, dotLabel: "min", dotFmt: function (v) { return Math.round(v); } });
+    } else {
+      uSec.querySelector("h2").textContent = "Phones and time per day";
+      uSec.querySelector(".sub").textContent = "Bars: phones that opened the app. Row underneath: average minutes per phone.";
+      barChart("uChart", "uAxis", days.map(function (d) { return { day: d.day, phones: d.phones, avg: d.phones ? d.seconds / d.phones / 60 : 0 }; }), "phones", "avg",
+        function (x) { return nice(x.day, true) + " · " + x.phones + " phones · " + Math.round(x.avg) + " min each"; }, { dotLabel: "min", dotFmt: function (v) { return Math.round(v); } });
+    }
     ranked("uTabs", Object.keys(u.tabs || {}).map(function (k) { return { name: TABS[k] || cap(k), v: u.tabs[k], label: mins(u.tabs[k]) }; }).sort(function (a, b) { return b.v - a.v; }));
     ranked("uEvents", Object.keys(u.events || {}).filter(function (k) { return k.indexOf(":") < 0; }).map(function (k) { return { name: cap(k), v: u.events[k] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 12));
     ranked("uVersions", Object.keys(u.versions || {}).map(function (k) { return { name: k, v: u.versions[k] }; }).sort(function (a, b) { return b.v - a.v; }));
