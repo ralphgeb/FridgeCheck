@@ -604,7 +604,7 @@
   // ---------- taps
   var rangeT = 7;
   seg("rangeT", "r", function (v) { rangeT = +v; taps(); });
-  var CARE = { meal: "Meal", snack: "Snack", clean: "Clean", medicine: "Medicine", light_off: "Lights off", light_on: "Lights on", scold: "Scold", pat: "Pat" };
+  var CARE = { meal: "Meal", snack: "Snack", clean: "Clean", medicine: "Medicine", light_off: "Lights off", light_on: "Lights on", scold: "Teach", teach: "Teach", pat: "Pat" };
   var SCREENS = { feed: "Feed", play: "Play (arcade)", walk: "Walk", shop: "Shop", album: "Album", friends: "Friends", settings: "Settings" };
   function itemName(id) { return powerName(id) !== id ? powerName(id) : cap(String(id).replace(/^(hat|toy)_/, "").replace(/_/g, " ")); }
   function tapName(k) {
@@ -622,7 +622,9 @@
       case "widget": return "Widget: " + (CARE[rest] || (rest === "light" ? "Light" : cap(rest)));
       case "paid": return rest === "plus" ? "Subscribed to Kibi Plus" : "Bought " + rest.replace("coins_", "") + " coins";
     }
-    return CARE[k] || { youth: "Drank the fountain of youth", play_date: "Opened a friend's play date", together_start: "Started sharing a pet",
+    return CARE[k] || { youth: "Drank the fountain of youth", play_date: "Scanned a friend's play date", play_date_came: "A friend came over (play date)",
+      together_start: "Started sharing a pet", together_join_tab: "Joined a shared pet (new tab)", together_join_replace: "Joined a shared pet (replaced theirs)",
+      together_remove: "Removed a friend from a shared pet", switch_pet: "Switched pet tab",
       new_egg: "New egg", tutorial_done: "Finished the tutorial" }[k] || k;
   }
   function tapTotal(dev) {
