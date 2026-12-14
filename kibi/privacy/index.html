@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kibi privacy policy</title>
+<meta name="description" content="Kibi, the little pixel pet: what the game keeps, what it sends, and how to delete it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F8F2E7; --bg-2: #EFE7D8; --card: #FFFFFF; --ink: #1E2A47; --ink-2: #4C5670; --ink-3: #8A93A8; --line: #E4DCCB;
+    --yellow: #FFBE45; --pink: #FF8C6E; --mint: #5CCAB6; --blue: #6E9BF5; --sky: #DDE7C7; --peach: #F7D3A6;
+    --link: #2F5FC8; --shadow: 0 4px 0 var(--ink);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141B2D; --bg-2: #1A2338; --card: #212B43; --ink: #EEF2F8; --ink-2: #B9C2D4; --ink-3: #7E89A2; --line: #323E5A;
+      --sky: #2A3A35; --link: #8FB2FF; --shadow: 0 4px 0 #05070D;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141B2D; --bg-2: #1A2338; --card: #212B43; --ink: #EEF2F8; --ink-2: #B9C2D4; --ink-3: #7E89A2; --line: #323E5A;
+    --sky: #2A3A35; --link: #8FB2FF; --shadow: 0 4px 0 #05070D;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 16px/1.6 "Nunito", -apple-system, "SF Pro Rounded", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(var(--line) 1.5px, transparent 1.6px);
+    background-size: 18px 18px;
+  }
+  a { color: var(--link); font-weight: 700; text-underline-offset: 3px; }
+  .px { font-family: "Silkscreen", ui-monospace, monospace; letter-spacing: .02em; }
+  svg.sprite { image-rendering: pixelated; shape-rendering: crispEdges; display: block; }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 16px 56px; }
+
+  .hero {
+    background: var(--sky); border: 3px solid var(--ink); border-radius: 22px; box-shadow: var(--shadow);
+    padding: 22px 20px 20px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .hero .pet { width: 92px; height: 92px; animation: hop 1.6s steps(2) infinite; }
+  @keyframes hop { 50% { transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .hero .pet { animation: none; } }
+  .hero h1 { margin: 0; font-size: clamp(26px, 6vw, 36px); line-height: 1.05; font-weight: 700; }
+  .hero p { margin: 8px 0 0; color: var(--ink-2); font-weight: 700; }
+  .pill {
+    display: inline-block; margin-top: 12px; padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px;
+    background: var(--yellow); color: #1E2A47; font-size: 12px; font-weight: 800;
+  }
+  .stars { position: absolute; right: 14px; top: 12px; opacity: .9; }
+
+  .promise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 8px; }
+  .promise div {
+    background: var(--card); border: 3px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 12px 10px; text-align: center; font-weight: 800; font-size: 14px; line-height: 1.3;
+  }
+  .promise svg { width: 32px; height: 32px; margin: 0 auto 6px; }
+
+  section.card {
+    background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow);
+    padding: 18px 18px 8px; margin-top: 18px;
+  }
+  section.card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+  section.card h2 svg { width: 28px; height: 28px; flex: none; }
+  section.card ul { margin: 6px 0 10px; padding-left: 0; list-style: none; }
+  section.card li { position: relative; padding-left: 20px; margin: 8px 0; color: var(--ink-2); }
+  section.card li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; background: var(--pink); }
+  section.card li b { color: var(--ink); }
+  .where { font-family: "Silkscreen", ui-monospace, monospace; font-size: 13px; background: var(--bg-2); border: 2px solid var(--line); border-radius: 6px; padding: 0 5px; white-space: nowrap; color: var(--ink); }
+
+  footer { margin-top: 28px; text-align: center; color: var(--ink-3); font-size: 14px; }
+  footer .px { color: var(--ink-2); }
+
+  @media (max-width: 520px) {
+    .hero { grid-template-columns: 1fr; text-align: center; }
+    .hero .pet { margin: 0 auto; width: 80px; height: 80px; }
+    .promise { grid-template-columns: 1fr; }
+    .promise div { display: flex; align-items: center; gap: 12px; text-align: left; }
+    .promise svg { margin: 0; }
+    .where { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <svg class="sprite pet" viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="#1E2A47" d="M4 2h2v1h1v1h2V3h1V2h2v6h1v6H3V8h1z"/>
+      <path fill="#FFFFFF" d="M5 5h6v3H5zM4 8h8v5H4z"/>
+      <path fill="#1E2A47" d="M6 8h1v2H6zM9 8h1v2H9zM7 11h2v1H7z"/>
+      <path fill="#FF8C6E" d="M4 10h1v1H4zM11 10h1v1h-1z"/>
+      <path fill="#FFBE45" d="M5 3h1v1H5zM10 3h1v1h-1z"/>
+    </svg>
+    <div>
+      <h1 class="px">Kibi privacy</h1>
+      <p>Kibi is a little pixel pet you raise on your iPhone and iPad. It doesn't collect personal data, show ads or track you.</p>
+      <span class="pill">Last updated 14 December 2026</span>
+    </div>
+    <svg class="sprite stars" width="44" height="22" viewBox="0 0 22 11" aria-hidden="true">
+      <path fill="#FFBE45" d="M3 0h1v2h2v1H4v2H3V3H1V2h2zM17 4h1v2h2v1h-2v2h-1V7h-2V6h2z"/>
+      <path fill="#FFFFFF" d="M10 1h1v1h-1zM12 8h1v1h-1z"/>
+    </svg>
+  </header>
+
+  <div class="promise">
+    <div>
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#5CCAB6" d="M1 2h6v5H1z"/><path fill="#1E2A47" d="M2 0h4v1h1v1H6V1H2v1H1V1h1zM1 2h6v1H1zM3 4h2v2H3z"/></svg>
+      No ads, no tracking
+    </div>
+    <div>
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#FF8C6E" d="M1 1h2v1h2V1h2v3H6v1H5v1H3V5H2V4H1z"/><path fill="#FFFFFF" d="M2 2h1v1H2z"/></svg>
+      Your pet lives on your device
+    </div>
+    <div>
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#6E9BF5" d="M2 1h4v1h1v4H6v1H2V6H1V2h1z"/><path fill="#FFFFFF" d="M3 3h2v2H3z"/></svg>
+      Delete it all with one button
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M2 0h4v1h1v6H6v1H2V7H1V1h1z"/><path fill="#FFFFFF" d="M2 1h4v6H2z"/><path fill="#5CCAB6" d="M3 6h2v1H3z"/></svg>
+      On your device
+    </h2>
+    <ul>
+      <li><b>Your game</b>: your pet, coins, items, album and settings are saved on your iPhone or iPad.</li>
+      <li><b>Your avatar and name</b>: the little face and name you pick in Settings stay on your device. They are only shown to friends you share a pet with (see below).</li>
+      <li><b>Steps</b>: with your permission, Kibi reads today's step count from Apple Health (which includes an Apple Watch) and from the phone's motion chip, to give coins and cheer up your pet. Nothing else is read from Health, nothing is written to it, and your steps never leave your device.</li>
+      <li><b>Charging</b>: whether the phone is charging is checked to give a daily energy bonus. Nothing is recorded or sent.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M2 2h1V1h3v1h1v1h1v3H7v1H1V6H0V4h1V3h1z"/><path fill="#FFFFFF" d="M3 2h3v1h1v3H1V4h1V3h1z"/></svg>
+      iCloud
+    </h2>
+    <ul>
+      <li><b>Same pet on all your devices</b>: your game is kept in your own iCloud (Apple's key-value storage, tied to your Apple Account) so your iPhone and iPad show the same pet. Only the game is stored. We can't see it.</li>
+      <li><b>Sharing a pet with friends</b>: a shared pet is kept in Apple's iCloud (CloudKit) so you and up to five friends can look after it together. Stored with it: the pet's game state (name, stats and items) and, for each person looking after it, the name and avatar they chose, what they did for the pet and when they last looked in. Apple handles this under its own privacy policy, and we can't see it.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M1 0h6v1h1v4H7v1H5v2H3V6H1V5H0V1h1z"/><path fill="#FFBE45" d="M1 1h6v4H1z"/><path fill="#1E2A47" d="M2 2h1v1H2zM5 2h1v1H5z"/></svg>
+      Game Center
+    </h2>
+    <ul>
+      <li>If you're signed in to Game Center, Kibi sends your scores to Apple's leaderboards: how long your oldest pet lived, how many Wise Elders you raised, and your best arcade scores. Other players see them with your Game Center name. Apple handles this under its own privacy policy; turn it off in the iPhone's Settings › Game Center.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M0 6h8v2H0zM1 3h2v3H1zM3 1h2v5H3zM5 4h2v2H5z"/><path fill="#6E9BF5" d="M4 2h0v0zM1 4h1v2H1zM3 2h1v4H3zM5 5h1v1H5z"/></svg>
+      Anonymous stats <span style="font-size:12px" class="px">(you can turn them off)</span>
+    </h2>
+    <ul>
+      <li>To see how the game is used, the app sends a few numbers to our server: a random install number (not linked to you, your Apple Account or your device's IDs), how long you play each day, which buttons you tap in the game and when (for example feed, clean, a game, the shop; never anything you type), your device model, iOS version, language and region, and a summary of your game (pets raised, coins, games played and won, items and powers owned, whether Kibi Plus is on).</li>
+      <li>Turn it off any time in <span class="where">Settings › Your data</span>.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M0 1h8v6H0z"/><path fill="#FFFFFF" d="M1 2h6v4H1z"/><path fill="#FF8C6E" d="M1 2h1v1h1v1h2V3h1V2h1v1H6v1H5v1H3V4H2V3H1z"/></svg>
+      Play dates
+    </h2>
+    <ul>
+      <li>Your pet's card (its QR code) holds your pet's name, animal, stage and hat, and a random mailbox code made by the app (not linked to you, your Apple Account or your device). When a friend scans it, their app leaves their pet's card in that mailbox on our server so your app can show the play date too. A card is deleted as soon as your app picks it up, or after two weeks.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M2 0h4v1h2v1H0V1h2zM1 2h6v6H1z"/><path fill="#FFFFFF" d="M2 3h4v4H2z"/><path fill="#1E2A47" d="M3 3h1v4H3zM5 3h0v4z"/></svg>
+      Deleting your data
+    </h2>
+    <ul>
+      <li><span class="where">Settings › Your data › Delete all my data</span> erases everything the app keeps on your device and in your iCloud, asks our server to delete the stats sent from it and any play-date cards waiting for you, and stops sharing the pets you look after with friends. Purchases stay with your Apple Account.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M3 0h2v1h1v2h1v4H1V3h1V1h1z"/><path fill="#FFBE45" d="M2 3h4v3H2z"/><path fill="#1E2A47" d="M3 4h2v1H3z"/></svg>
+      Purchases
+    </h2>
+    <ul>
+      <li>Coin packs and the Kibi Plus subscription are handled by Apple through the App Store. We never see your payment details.</li>
+      <li>Kibi Plus renews monthly until you cancel it in <span class="where">Settings › your name › Subscriptions</span>.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">
+      <svg class="sprite" viewBox="0 0 8 8" aria-hidden="true"><path fill="#1E2A47" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z"/><path fill="#FFFFFF" d="M2 1h4v1h1v4H6v1H2V6H1V2h1z"/><path fill="#1E2A47" d="M2 3h1v1H2zM5 3h1v1H5zM3 5h2v1H3z"/></svg>
+      Children &amp; contact
+    </h2>
+    <ul>
+      <li>The game collects no personal information from anyone, including children.</li>
+      <li>Questions? Open an issue at <a href="https://github.com/ralphgeb/Bounce/issues">github.com/ralphgeb/Bounce/issues</a>.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div class="px">Kibi · a little pixel pet</div>
+    <div>Made by Halo Pro · <a href="https://halopro.xyz">halopro.xyz</a></div>
+  </footer>
+</div>
+</body>
+</html>
