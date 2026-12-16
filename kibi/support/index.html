@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kibi support</title>
+<meta name="description" content="Kibi, the little pixel pet: help, common questions and how to get in touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F8F2E7; --bg-2: #EFE7D8; --card: #FFFFFF; --ink: #1E2A47; --ink-2: #4C5670; --ink-3: #8A93A8; --line: #E4DCCB;
+    --yellow: #FFBE45; --pink: #FF8C6E; --mint: #5CCAB6; --blue: #6E9BF5; --sky: #DDE7C7; --peach: #F7D3A6;
+    --link: #2F5FC8; --shadow: 0 4px 0 var(--ink);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141B2D; --bg-2: #1A2338; --card: #212B43; --ink: #EEF2F8; --ink-2: #B9C2D4; --ink-3: #7E89A2; --line: #323E5A;
+      --sky: #2A3A35; --link: #8FB2FF; --shadow: 0 4px 0 #05070D;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141B2D; --bg-2: #1A2338; --card: #212B43; --ink: #EEF2F8; --ink-2: #B9C2D4; --ink-3: #7E89A2; --line: #323E5A;
+    --sky: #2A3A35; --link: #8FB2FF; --shadow: 0 4px 0 #05070D;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 16px/1.6 "Nunito", -apple-system, "SF Pro Rounded", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(var(--line) 1.5px, transparent 1.6px);
+    background-size: 18px 18px;
+  }
+  a { color: var(--link); font-weight: 700; text-underline-offset: 3px; }
+  .px { font-family: "Silkscreen", ui-monospace, monospace; letter-spacing: .02em; }
+  svg.sprite { image-rendering: pixelated; shape-rendering: crispEdges; display: block; }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 16px 56px; }
+
+  .hero {
+    background: var(--sky); border: 3px solid var(--ink); border-radius: 22px; box-shadow: var(--shadow);
+    padding: 22px 20px 20px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .hero .pet { width: 92px; height: 92px; animation: hop 1.6s steps(2) infinite; }
+  @keyframes hop { 50% { transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .hero .pet { animation: none; } }
+  .hero h1 { margin: 0; font-size: clamp(26px, 6vw, 36px); line-height: 1.05; font-weight: 700; }
+  .hero p { margin: 8px 0 0; color: var(--ink-2); font-weight: 700; }
+  .pill {
+    display: inline-block; margin-top: 12px; padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px;
+    background: var(--yellow); color: #1E2A47; font-size: 12px; font-weight: 800;
+  }
+  .stars { position: absolute; right: 14px; top: 12px; opacity: .9; }
+
+  .promise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 8px; }
+  .promise div {
+    background: var(--card); border: 3px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 12px 10px; text-align: center; font-weight: 800; font-size: 14px; line-height: 1.3;
+  }
+  .promise svg { width: 32px; height: 32px; margin: 0 auto 6px; }
+
+  section.card {
+    background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow);
+    padding: 18px 18px 8px; margin-top: 18px;
+  }
+  section.card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+  section.card h2 svg { width: 28px; height: 28px; flex: none; }
+  section.card ul { margin: 6px 0 10px; padding-left: 0; list-style: none; }
+  section.card li { position: relative; padding-left: 20px; margin: 8px 0; color: var(--ink-2); }
+  section.card li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; background: var(--pink); }
+  section.card li b { color: var(--ink); }
+  .where { font-family: "Silkscreen", ui-monospace, monospace; font-size: 13px; background: var(--bg-2); border: 2px solid var(--line); border-radius: 6px; padding: 0 5px; white-space: nowrap; color: var(--ink); }
+
+  footer { margin-top: 28px; text-align: center; color: var(--ink-3); font-size: 14px; }
+  footer .px { color: var(--ink-2); }
+
+  @media (max-width: 520px) {
+    .hero { grid-template-columns: 1fr; text-align: center; }
+    .hero .pet { margin: 0 auto; width: 80px; height: 80px; }
+    .promise { grid-template-columns: 1fr; }
+    .promise div { display: flex; align-items: center; gap: 12px; text-align: left; }
+    .promise svg { margin: 0; }
+    .where { white-space: normal; }
+  }
+  .ask { display: block; margin: 10px 0 14px; padding: 12px 14px; border: 3px solid var(--ink); border-radius: 14px;
+    background: var(--yellow); color: #1E2A47; text-decoration: none; text-align: center; box-shadow: var(--shadow); font-size: 17px; }
+  .ask:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+  section.card p { color: var(--ink-2); margin: 6px 0 12px; }
+</style>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <svg class="sprite pet" viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="#1E2A47" d="M4 2h2v1h1v1h2V3h1V2h2v6h1v6H3V8h1z"/>
+      <path fill="#FFFFFF" d="M5 5h6v3H5zM4 8h8v5H4z"/>
+      <path fill="#1E2A47" d="M6 8h1v2H6zM9 8h1v2H9zM7 11h2v1H7z"/>
+      <path fill="#FF8C6E" d="M4 10h1v1H4zM11 10h1v1h-1z"/>
+      <path fill="#FFBE45" d="M5 3h1v1H5zM10 3h1v1h-1z"/>
+    </svg>
+    <div>
+      <h1 class="px">Kibi support</h1>
+      <p>Help with Kibi, the little pixel pet you raise on your iPhone and iPad.</p>
+      <span class="pill">We usually answer within two days</span>
+    </div>
+    <svg class="sprite stars" width="44" height="22" viewBox="0 0 22 11" aria-hidden="true">
+      <path fill="#FFBE45" d="M3 0h1v2h2v1H4v2H3V3H1V2h2zM17 4h1v2h2v1h-2v2h-1V7h-2V6h2z"/>
+      <path fill="#FFFFFF" d="M10 1h1v1h-1zM12 8h1v1h-1z"/>
+    </svg>
+  </header>
+
+  <section class="card">
+    <h2 class="px">Get in touch</h2>
+    <p>A question, a bug, or an idea for your pet? Send us an email. It helps to say which iPhone or iPad you have and what you were doing when it happened. A screenshot is even better.</p>
+    <a class="ask px" href="mailto:ralph.gebara@gmail.com?subject=Kibi%20support">Email Kibi support</a>
+    <p>ralph.gebara@gmail.com</p>
+  </section>
+
+  <section class="card">
+    <h2 class="px">Getting started</h2>
+    <ul>
+      <li><b>Hatching</b>: tap the egg to keep it warm. It hatches into a cat, rabbit, dog, bear, chick, fox or penguin (and, once in a thousand eggs, a secret unicorn).</li>
+      <li><b>Looking after it</b>: Feed, Play, Clean, Light, Medicine, Teach, Walk and Shop are the buttons under your pet. Hold a button to see what it does.</li>
+      <li><b>Care mistakes</b>: when your pet calls and nobody answers for a while, it counts as a mistake. Good care makes star adults, and a long life can make a Wise Elder.</li>
+      <li><b>The tour</b>: <span class="where">Settings › Show the tour</span> walks you through it again.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">Friends</h2>
+    <ul>
+      <li><b>Look after a pet together</b>: <span class="where">Friends › Together</span> shares your pet with up to five friends through iCloud. Everyone needs to be signed in to iCloud.</li>
+      <li><b>Who did what</b>: <span class="where">Album › Journal › Helpers</span> shows who fed, played and cleaned, and how many times.</li>
+      <li><b>Play dates</b>: show your pet's code and let a friend scan it with Kibi.</li>
+      <li><b>A shared pet doesn't update?</b> Check that iCloud is on for Kibi in the iPhone's <span class="where">Settings › your name › iCloud</span>, then open Kibi again.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">Steps and the widget</h2>
+    <ul>
+      <li><b>Steps</b>: Kibi asks once to read today's step count from Apple Health. If you said no, turn it on in the iPhone's <span class="where">Settings › Health › Data Access &amp; Devices › Kibi</span>. Your steps stay on your device.</li>
+      <li><b>Widget</b>: touch and hold the Home Screen, tap Edit › Add Widget and choose Kibi. You can feed, clean and pat your pet right from it.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">Your pet on a new phone</h2>
+    <ul>
+      <li>Your game is kept in your own iCloud. Sign in to the same Apple Account on the new iPhone or iPad, install Kibi, and your pet comes back.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">Purchases and Kibi Plus</h2>
+    <ul>
+      <li><b>Kibi Plus</b> is a monthly subscription: play every arcade game as often as you like and look after up to four pets. Without it, each game can be played once a day for free.</li>
+      <li><b>Restore</b>: on a new device, open the Kibi Plus page and tap Restore.</li>
+      <li><b>Cancel</b>: in the iPhone's <span class="where">Settings › your name › Subscriptions</span>, at least 24 hours before it renews.</li>
+      <li><b>Refunds</b> are handled by Apple at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</li>
+      <li><b>Coin packs</b> are one-off purchases. If coins didn't arrive, close Kibi fully and open it again; if they're still missing, email us.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="px">Your data</h2>
+    <ul>
+      <li>Kibi has no ads and no accounts. <span class="where">Settings › Your data</span> turns the anonymous stats off, and Delete all my data erases everything Kibi keeps, on your device and in your iCloud.</li>
+      <li>Read the full <a href="/kibi/privacy/">privacy policy</a>.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div class="px">Kibi · a little pixel pet</div>
+    <div>Made by Halo Pro · <a href="https://halopro.xyz">halopro.xyz</a> · <a href="/kibi/privacy/">Privacy</a></div>
+  </footer>
+</div>
+</body>
+</html>
