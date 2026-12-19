@@ -320,7 +320,6 @@ struct LessonFinish: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(c.opacity(0.4), lineWidth: 1.5))
+        .background(Theme.tint(c, 0.11), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

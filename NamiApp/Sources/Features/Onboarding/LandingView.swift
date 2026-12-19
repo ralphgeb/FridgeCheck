@@ -263,7 +263,7 @@ struct ArtMorning: View {
                 newsCard("gamecontroller.fill", Theme.violet, tr("Pixel Forge has a hit", "بيكسل فورج تحقق نجاحًا"), 0.064)
                     .rotationEffect(.degrees(-3))
                     .floating(4, duration: 2.8)
-                newsCard("cart.fill", Theme.mint, tr("15 new FreshBasket shops", "١٥ متجرًا لفريش باسكت"), 0.031)
+                newsCard("cart.fill", Theme.mint, tr("FreshBasket grows", "فريش باسكت تتوسع"), 0.031)
                     .rotationEffect(.degrees(2))
                     .offset(x: 18)
                     .floating(4, duration: 3.2, delay: 0.4)

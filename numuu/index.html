@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Numuu: Small investor</title>
+<meta name="description" content="Learn to invest with pretend money. Bite-size lessons, a market that moves every morning, streaks and badges. For ages 12 to 16, in English and Arabic.">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F5FA; --card: #FFFFFF; --card-2: #F2F1F7; --ink: #191A2C; --ink-2: #6B6B80; --ink-3: #A9A9BA; --line: #ECEBF2;
+    --violet: #7357FF; --violet-soft: #EEEAFF; --grape: #A65BFF; --coral: #FF6B81; --mint: #1FCB93; --mint-soft: #E2F8F0;
+    --sun: #FFB928; --sun-soft: #FFF4DC; --sky: #3DB5F5; --sky-soft: #E3F4FD; --tangerine: #FF8A3D; --peach-soft: #FFEDE2;
+    --shadow: 0 2px 6px rgba(42,31,102,.04), 0 14px 40px rgba(42,31,102,.08);
+    --radius: 28px;
+    --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16161D; --card: #202029; --card-2: #2A2A35; --ink: #F4F4F8; --ink-2: #A8A8B8; --ink-3: #6F6F80; --line: #33333F;
+      --violet-soft: #2A2547; --mint-soft: #16332A; --sun-soft: #3A3018; --sky-soft: #15303F; --peach-soft: #3A2620;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16161D; --card: #202029; --card-2: #2A2A35; --ink: #F4F4F8; --ink-2: #A8A8B8; --ink-3: #6F6F80; --line: #33333F;
+    --violet-soft: #2A2547; --mint-soft: #16332A; --sun-soft: #3A3018; --sky-soft: #15303F; --peach-soft: #3A2620;
+    --shadow: none;
+  }
+  html[lang="ar"] { --font: "Tajawal", "Nunito", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
+        background: color-mix(in srgb, var(--bg) 78%, transparent); }
+  nav .wrap { display: flex; align-items: center; gap: 12px; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 21px; }
+  .brand svg { width: 36px; height: 36px; }
+  .spacer { flex: 1; }
+  .links { display: flex; gap: 22px; font-weight: 700; color: var(--ink-2); font-size: 15px; }
+  .links a:hover { color: var(--ink); }
+  .lang { display: flex; background: var(--card); border-radius: 999px; padding: 3px; box-shadow: var(--shadow); direction: ltr; }
+  .lang button { border: 0; background: none; font: 800 13px var(--font); color: var(--ink-2); padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+  .lang button.on { background: var(--violet); color: #fff; }
+  @media (max-width: 760px) { .links { display: none; } }
+
+  /* hero */
+  .hero { position: relative; padding: 48px 0 40px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; background: var(--card); padding: 7px 14px; border-radius: 999px;
+             font-weight: 800; font-size: 14px; color: var(--violet); box-shadow: var(--shadow); }
+  h1 { font-size: clamp(40px, 6vw, 66px); line-height: 1.04; font-weight: 900; letter-spacing: -0.02em; margin: 18px 0 16px; }
+  h1 .grad { background: linear-gradient(100deg, var(--violet), var(--grape) 55%, var(--coral)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html[lang="ar"] h1 { letter-spacing: 0; line-height: 1.2; }
+  .lead { font-size: 19px; color: var(--ink-2); max-width: 30em; }
+  .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; font: 800 16px var(--font); padding: 15px 22px; border-radius: 18px; border: 0; cursor: pointer; }
+  .btn.primary { background: var(--violet); color: #fff; box-shadow: 0 10px 24px rgba(115,87,255,.3); }
+  .btn.soft { background: var(--violet-soft); color: var(--violet); }
+  .btn svg { width: 20px; height: 20px; }
+  .facts { display: flex; gap: 22px; margin-top: 30px; flex-wrap: wrap; color: var(--ink-2); font-weight: 700; font-size: 14px; }
+  .facts span { display: inline-flex; align-items: center; gap: 7px; }
+  .facts i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* phones */
+  .stage { position: relative; height: 600px; overflow: clip; overflow-clip-margin: 30px; }
+  .stage .blob:first-child { max-width: 100%; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(2px); }
+  .phone { position: absolute; width: 260px; border-radius: 44px; padding: 9px; background: #15151C; box-shadow: 0 30px 60px rgba(42,31,102,.22); }
+  .phone img { border-radius: 36px; width: 100%; }
+  .phone.a { left: 50%; top: 10px; transform: translateX(-30%) rotate(4deg); z-index: 2; }
+  .phone.b { left: 50%; top: 80px; transform: translateX(-112%) rotate(-6deg); z-index: 1; width: 236px; }
+  html[dir="rtl"] .phone.a { transform: translateX(-70%) rotate(-4deg); }
+  html[dir="rtl"] .phone.b { transform: translateX(12%) rotate(6deg); }
+  .float { position: absolute; z-index: 3; background: var(--card); border-radius: 18px; padding: 10px 14px; box-shadow: var(--shadow);
+           font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; animation: bob 3s ease-in-out infinite; }
+  .float.up { color: var(--mint); }
+  .float .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
+  .coin { position: absolute; z-index: 3; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg, #FFD966, #FFB928);
+          box-shadow: 0 5px 0 #E69A00, 0 14px 24px rgba(230,154,0,.25); display: grid; place-items: center; font: 900 17px var(--font); color: #B87400; direction: ltr;
+          animation: bob 2.6s ease-in-out infinite; }
+  .coin::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 3px solid rgba(255,241,191,.9); }
+  @keyframes bob { 0%,100% { translate: 0 -5px } 50% { translate: 0 5px } }
+  @media (prefers-reduced-motion: reduce) { .float, .coin { animation: none; } }
+  @media (max-width: 900px) {
+    .hero .wrap { grid-template-columns: 1fr; }
+    .stage { height: 540px; max-width: 480px; margin: 0 auto; width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .stage { height: 470px; }
+    .phone { width: 210px; border-radius: 36px; padding: 7px; }
+    .phone img { border-radius: 30px; }
+    .phone.b { width: 180px; }
+    .phone.a { transform: translateX(-22%) rotate(4deg); }
+    .phone.b { transform: translateX(-92%) rotate(-6deg); }
+    html[dir="rtl"] .phone.a { transform: translateX(-78%) rotate(-4deg); }
+    html[dir="rtl"] .phone.b { transform: translateX(-8%) rotate(6deg); }
+  }
+
+  /* sections */
+  section { padding: 70px 0; }
+  .kicker { font-weight: 900; color: var(--violet); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  html[lang="ar"] .kicker { letter-spacing: 0; }
+  h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 900; margin: 10px 0 14px; letter-spacing: -0.01em; }
+  html[lang="ar"] h2 { line-height: 1.3; letter-spacing: 0; }
+  .sub { color: var(--ink-2); font-size: 18px; max-width: 36em; }
+  .center { text-align: center; }
+  .center .sub { margin: 0 auto; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
+  .tile { border-radius: var(--radius); padding: 24px; }
+  .tile .emo { font-size: 30px; }
+  .tile h3 { font-size: 19px; font-weight: 900; margin: 12px 0 6px; }
+  .tile p { color: var(--ink-2); font-size: 15px; }
+  @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) {
+    .tiles { gap: 10px; }
+    .tile { padding: 18px 14px; border-radius: 22px; }
+    .tile h3 { font-size: 17px; }
+    .tile p { font-size: 13.5px; }
+  }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
+  .split.flip > :first-child { order: 2; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; gap: 30px; } .split.flip > :first-child { order: 0; } }
+  .shot { position: relative; display: flex; justify-content: center; padding: 30px 0; overflow: clip; }
+  .shot .halo { position: absolute; inset: 0; margin: auto; width: 420px; height: 420px; max-width: 100%; border-radius: 50%; }
+  .shot .phone { position: relative; transform: rotate(-3deg); left: auto; top: auto; }
+  .list { list-style: none; margin-top: 22px; display: grid; gap: 14px; }
+  .list li { display: flex; gap: 14px; align-items: flex-start; font-size: 16px; color: var(--ink-2); }
+  .list b { color: var(--ink); display: block; font-size: 17px; }
+  .list .dot { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 19px; }
+
+  /* chapters */
+  .chapters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+  .chap { background: var(--card); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .chap .n { font-weight: 900; font-size: 13px; }
+  .chap h4 { font-size: 17px; font-weight: 900; margin: 6px 0 4px; line-height: 1.25; }
+  .chap p { font-size: 14px; color: var(--ink-2); }
+  .chap .bar { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 5px; }
+  @media (max-width: 900px) { .chapters { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .chapters { grid-template-columns: 1fr; } }
+
+  /* morning */
+  .morning { background: linear-gradient(180deg, var(--sun-soft), var(--bg)); border-radius: 40px; padding: 50px 40px; }
+  .news { display: grid; gap: 12px; margin-top: 26px; max-width: 460px; }
+  .news .item { background: var(--card); border-radius: 20px; padding: 14px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
+  .news .ic { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .news .t { font-weight: 800; flex: 1; }
+  .news .t small { display: block; font-weight: 600; color: var(--ink-2); font-size: 13px; }
+  .pill { font-weight: 900; font-size: 13px; padding: 5px 10px; border-radius: 999px; direction: ltr; }
+  .pill.up { color: var(--mint); background: var(--mint-soft); }
+  .pill.down { color: var(--coral); background: #FFE7EB; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.down { background: #3A1E26; } }
+  @media (max-width: 600px) { .morning { padding: 36px 20px; border-radius: 30px; } }
+
+  /* audience cards */
+  .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+  .who .card { background: var(--card); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
+  .who h3 { font-size: 21px; font-weight: 900; margin: 14px 0 8px; }
+  .who p { color: var(--ink-2); }
+  .who .badge { display: inline-block; margin-top: 14px; font-weight: 800; font-size: 13px; padding: 5px 11px; border-radius: 999px; }
+  @media (max-width: 900px) { .who { grid-template-columns: 1fr; } }
+
+  /* final cta */
+  .final { background: linear-gradient(120deg, #6A4BFF, #A65BFF 60%, #FF7FA0); color: #fff; border-radius: 40px; padding: 60px 40px; text-align: center; position: relative; overflow: hidden; }
+  .final h2 { color: #fff; }
+  .final p { color: rgba(255,255,255,.86); font-size: 18px; max-width: 32em; margin: 0 auto; }
+  .final .btn { background: #fff; color: var(--violet); margin-top: 26px; }
+  .final .ring { position: absolute; border-radius: 50%; background: rgba(255,255,255,.1); }
+  footer { padding: 40px 0 60px; color: var(--ink-3); font-size: 14px; }
+  footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C3CFF"/><stop offset=".5" stop-color="#A65BFF"/><stop offset="1" stop-color="#FF6B81"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="28" fill="url(#lg)"/>
+      <path d="M24 36.5q0-4 4-4h16.5q4 0 4 4V56a12.25 12.25 0 0 1-24.5 0z" fill="#fff"/>
+      <path d="M51.5 36.5q0-4 4-4H72q4 0 4 4V56a12.25 12.25 0 0 1-24.5 0z" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><svg><use href="#logo"/></svg><span data-en="Numuu" data-ar="نُمُوّ">Numuu</span></a>
+    <div class="spacer"></div>
+    <div class="links">
+      <a href="#how" data-en="How it works" data-ar="كيف يعمل">How it works</a>
+      <a href="#chapters" data-en="Chapters" data-ar="الفصول">Chapters</a>
+      <a href="#parents" data-en="Parents & schools" data-ar="الأهل والمدارس">Parents &amp; schools</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en" class="on">EN</button>
+      <button data-lang="ar">عربي</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow"><span>🌱</span><span data-en="For ages 12 to 16" data-ar="للأعمار من ١٢ إلى ١٦">For ages 12 to 16</span></span>
+      <h1><span data-en="Learn to invest." data-ar="تعلّم الاستثمار.">Learn to invest.</span><br><span class="grad" data-en="With pretend money." data-ar="بمال افتراضي.">With pretend money.</span></h1>
+      <p class="lead" data-en="Numuu is a small investor's first app: 3-minute lessons, N$10,000 of practice money and a market that moves every morning. Real skills, zero risk."
+         data-ar="نُمُوّ هو أول تطبيق للمستثمر الصغير: دروس من ٣ دقائق، و١٠٬٠٠٠ من مال التدريب، وسوق يتحرك كل صباح. مهارات حقيقية بلا أي مخاطرة.">Numuu is a small investor's first app: 3-minute lessons, N$10,000 of practice money and a market that moves every morning. Real skills, zero risk.</p>
+      <div class="cta">
+        <a class="btn primary" href="#final"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2.1 1-3.3-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.2 1.2.1 2.4-.6 3.1-1.5z"/></svg><span data-en="Coming to iPhone & iPad" data-ar="قريبًا على آيفون وآيباد">Coming to iPhone &amp; iPad</span></a>
+        <a class="btn soft" href="#how" data-en="See how it works" data-ar="شاهد كيف يعمل">See how it works</a>
+      </div>
+      <div class="facts">
+        <span><i style="background:var(--mint)"></i><span data-en="No real money, ever" data-ar="لا مال حقيقي أبدًا">No real money, ever</span></span>
+        <span><i style="background:var(--violet)"></i><span data-en="English and Arabic" data-ar="بالعربية والإنجليزية">English and Arabic</span></span>
+        <span><i style="background:var(--sun)"></i><span data-en="No email, no ads" data-ar="بلا بريد ولا إعلانات">No email, no ads</span></span>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="blob" style="width:420px;height:420px;background:var(--violet-soft);left:50%;top:60px;transform:translateX(-50%)"></div>
+      <div class="blob" style="width:220px;height:220px;background:var(--sun-soft);left:62%;top:20px"></div>
+      <div class="phone b"><img src="img/learn.jpg" data-en-src="img/learn.jpg" data-ar-src="img/learn-ar.jpg" alt="Lessons path"></div>
+      <div class="phone a"><img src="img/today.jpg" data-en-src="img/today.jpg" data-ar-src="img/today-ar.jpg" alt="Numuu today screen"></div>
+      <div class="coin" style="left:6%;top:430px">N$</div>
+      <div class="coin" style="right:4%;top:110px;width:44px;height:44px;font-size:13px;animation-delay:.5s">N$</div>
+      <div class="float up" style="right:2%;top:330px;animation-delay:.3s"><span class="ico" style="background:var(--mint-soft)">📈</span><span>+3.2%</span></div>
+      <div class="float" style="left:2%;top:60px;color:var(--tangerine);animation-delay:.8s"><span class="ico" style="background:var(--peach-soft)">🔥</span><span data-en="12-day streak" data-ar="١٢ يومًا متتاليًا">12-day streak</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap center">
+    <div class="kicker" data-en="How it works" data-ar="كيف يعمل">How it works</div>
+    <h2 data-en="Like a bank app, made for learning" data-ar="مثل تطبيق بنك، لكنه مصمم للتعلّم">Like a bank app, made for learning</h2>
+    <p class="sub" data-en="Everything a real investor does, in small friendly steps. Every day takes about five minutes."
+       data-ar="كل ما يفعله المستثمر الحقيقي، بخطوات صغيرة وودودة. كل يوم يأخذ نحو خمس دقائق.">Everything a real investor does, in small friendly steps. Every day takes about five minutes.</p>
+    <div class="tiles">
+      <div class="tile" style="background:var(--violet-soft)"><div class="emo">🎓</div><h3 data-en="Learn" data-ar="تعلّم">Learn</h3><p data-en="A 3-minute lesson with quizzes. Wrong answers come back until they click." data-ar="درس من ٣ دقائق مع أسئلة. الإجابات الخاطئة تعود حتى تفهمها.">A 3-minute lesson with quizzes. Wrong answers come back until they click.</p></div>
+      <div class="tile" style="background:var(--sun-soft)"><div class="emo">☀️</div><h3 data-en="Read the morning" data-ar="اقرأ الصباح">Read the morning</h3><p data-en="At 6:00 the market moves. The brief tells you what happened and why." data-ar="في السادسة يتحرك السوق، ويخبرك الموجز بما حدث ولماذا.">At 6:00 the market moves. The brief tells you what happened and why.</p></div>
+      <div class="tile" style="background:var(--mint-soft)"><div class="emo">🛒</div><h3 data-en="Decide" data-ar="قرّر">Decide</h3><p data-en="Buy, sell or hold, and write down why. Your journal shows what you were thinking." data-ar="اشترِ أو بِع أو احتفظ، واكتب السبب. مذكراتك تُظهر ما كنت تفكر فيه.">Buy, sell or hold, and write down why. Your journal shows what you were thinking.</p></div>
+      <div class="tile" style="background:var(--peach-soft)"><div class="emo">🏆</div><h3 data-en="Level up" data-ar="ارتقِ">Level up</h3><p data-en="Streaks, badges, trophies and levels from Rookie to Mogul." data-ar="سلاسل وشارات وكؤوس ومستويات من مبتدئ إلى قطب المال.">Streaks, badges, trophies and levels from Rookie to Mogul.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="morning split">
+      <div>
+        <div class="kicker" style="color:var(--tangerine)" data-en="Every morning" data-ar="كل صباح">Every morning</div>
+        <h2 data-en="A market that's the same for everyone" data-ar="سوق واحد للجميع">A market that's the same for everyone</h2>
+        <p class="sub" data-en="Ten made-up companies, an index fund and a safe saver. Prices follow the news, results days and supply and demand, so the whole class sees the same morning."
+           data-ar="عشر شركات خيالية وصندوق مؤشر وحصّالة آمنة. تتبع الأسعار الأخبار وأيام النتائج والعرض والطلب، فيرى الصف كله الصباح نفسه.">Ten made-up companies, an index fund and a safe saver. Prices follow the news, results days and supply and demand, so the whole class sees the same morning.</p>
+        <div class="news">
+          <div class="item"><div class="ic" style="background:var(--violet-soft)">🎮</div><div class="t"><span data-en="Pixel Forge has a hit game" data-ar="بيكسل فورج تحقق نجاحًا">Pixel Forge has a hit game</span><small data-en="New launches can push a price up." data-ar="الإصدارات الجديدة قد ترفع السعر.">New launches can push a price up.</small></div><span class="pill up">↗ +6.4%</span></div>
+          <div class="item"><div class="ic" style="background:var(--mint-soft)">🧺</div><div class="t"><span data-en="FreshBasket opens 15 stores" data-ar="فريش باسكت تفتح ١٥ متجرًا">FreshBasket opens 15 stores</span><small data-en="More stores, more shoppers, more sales." data-ar="متاجر أكثر، متسوقون أكثر، مبيعات أكثر.">More stores, more shoppers, more sales.</small></div><span class="pill up">↗ +3.3%</span></div>
+          <div class="item"><div class="ic" style="background:var(--sky-soft)">🛴</div><div class="t"><span data-en="More sellers than buyers for VoltRide" data-ar="بائعون أكثر من المشترين لفولت رايد">More sellers than buyers for VoltRide</span><small data-en="No news, just supply and demand." data-ar="لا أخبار، فقط العرض والطلب.">No news, just supply and demand.</small></div><span class="pill down">↘ −4.3%</span></div>
+        </div>
+      </div>
+      <div class="shot">
+        <div class="halo" style="background:var(--sun-soft)"></div>
+        <div class="phone"><img src="img/market.jpg" data-en-src="img/market.jpg" data-ar-src="img/market-ar.jpg" alt="Market screen"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split flip">
+    <div>
+      <div class="kicker" data-en="Bite-size lessons" data-ar="دروس قصيرة">Bite-size lessons</div>
+      <h2 data-en="Hands-on, never a lecture" data-ar="تفاعلي، وليس محاضرة">Hands-on, never a lecture</h2>
+      <p class="sub" data-en="Tap slices of a pizza to understand shares. Drag a seesaw to feel supply and demand. Scrub a chart to read any day's price."
+         data-ar="اضغط شرائح البيتزا لتفهم الأسهم. حرّك الأرجوحة لتشعر بالعرض والطلب. اسحب على الرسم لتقرأ سعر أي يوم.">Tap slices of a pizza to understand shares. Drag a seesaw to feel supply and demand. Scrub a chart to read any day's price.</p>
+      <ul class="list">
+        <li><span class="dot" style="background:var(--mint-soft)">✅</span><span><b data-en="No hearts, no lockouts" data-ar="بلا قلوب ولا إغلاق">No hearts, no lockouts</b><span data-en="Mistakes are how you learn, so wrong answers simply come back later." data-ar="الأخطاء طريقة التعلّم، فالإجابات الخاطئة تعود لاحقًا ببساطة.">Mistakes are how you learn, so wrong answers simply come back later.</span></span></li>
+        <li><span class="dot" style="background:var(--violet-soft)">🎒</span><span><b data-en="Homework in the real market" data-ar="واجبات في السوق الحقيقي">Homework in the real market</b><span data-en="Each chapter ends with a mission, like owning three business areas. It checks itself." data-ar="ينتهي كل فصل بمهمة، مثل امتلاك ثلاثة مجالات عمل، ويُصحَّح وحده.">Each chapter ends with a mission, like owning three business areas. It checks itself.</span></span></li>
+        <li><span class="dot" style="background:var(--sun-soft)">💰</span><span><b data-en="Learning earns money" data-ar="التعلّم يربح المال">Learning earns money</b><span data-en="Finish a chapter and get N$1,000 more practice money to invest." data-ar="أنهِ فصلًا واحصل على ١٬٠٠٠ إضافية من مال التدريب لتستثمرها.">Finish a chapter and get N$1,000 more practice money to invest.</span></span></li>
+      </ul>
+    </div>
+    <div class="shot">
+      <div class="halo" style="background:var(--mint-soft)"></div>
+      <div class="phone"><img src="img/lesson.jpg" data-en-src="img/lesson.jpg" data-ar-src="img/lesson-ar.jpg" alt="A lesson question"></div>
+    </div>
+  </div>
+</section>
+
+<section id="chapters">
+  <div class="wrap center">
+    <div class="kicker" data-en="The path" data-ar="المسار">The path</div>
+    <h2 data-en="Eight chapters, each one builds on the last" data-ar="ثمانية فصول، كل فصل يبني على ما قبله">Eight chapters, each one builds on the last</h2>
+    <p class="sub" data-en="32 lessons, from your very first share to building your own plan." data-ar="٣٢ درسًا، من أول سهم تملكه إلى بناء خطتك الخاصة.">32 lessons, from your very first share to building your own plan.</p>
+  </div>
+  <div class="wrap">
+    <div class="chapters" id="chapterGrid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <div class="kicker" style="color:var(--mint)" data-en="Your portfolio" data-ar="محفظتك">Your portfolio</div>
+      <h2 data-en="Can you beat the market?" data-ar="هل تتفوّق على السوق؟">Can you beat the market?</h2>
+      <p class="sub" data-en="Your chart sits next to the Numuu 10 index, the score to beat. Rewards for learning are shown separately, so the growth you see is yours."
+         data-ar="رسمك بجانب مؤشر نُمُوّ ١٠، النتيجة التي يجب أن تتفوّق عليها. مكافآت التعلّم تظهر منفصلة، فالنمو الذي تراه هو نموّك أنت.">Your chart sits next to the Numuu 10 index, the score to beat. Rewards for learning are shown separately, so the growth you see is yours.</p>
+    </div>
+    <div class="shot">
+      <div class="halo" style="background:var(--violet-soft)"></div>
+      <div class="phone"><img src="img/portfolio.jpg" data-en-src="img/portfolio.jpg" data-ar-src="img/portfolio-ar.jpg" alt="Portfolio screen"></div>
+    </div>
+  </div>
+</section>
+
+<section id="parents">
+  <div class="wrap center">
+    <div class="kicker" data-en="Safe by design" data-ar="آمن بالتصميم">Safe by design</div>
+    <h2 data-en="For kids, parents and classrooms" data-ar="للأطفال والأهل والصفوف">For kids, parents and classrooms</h2>
+  </div>
+  <div class="wrap">
+    <div class="who">
+      <div class="card"><div style="font-size:34px">🧑‍🎓</div><h3 data-en="Kids" data-ar="الأطفال">Kids</h3><p data-en="A first name and an avatar is all it takes. No email, no card, nothing to buy." data-ar="الاسم الأول وصورة رمزية فقط. لا بريد ولا بطاقة ولا شيء لشرائه.">A first name and an avatar is all it takes. No email, no card, nothing to buy.</p><span class="badge" style="background:var(--mint-soft);color:var(--mint)" data-en="Stays on the device" data-ar="يبقى على الجهاز">Stays on the device</span></div>
+      <div class="card"><div style="font-size:34px">👨‍👩‍👧</div><h3 data-en="Parents" data-ar="الأهل">Parents</h3><p data-en="Pretend money can't be bought, spent or cashed out. One morning note a day, no ads, no tracking." data-ar="المال الافتراضي لا يُشترى ولا يُنفق ولا يُسحب. تنبيه صباحي واحد يوميًا، بلا إعلانات ولا تتبّع.">Pretend money can't be bought, spent or cashed out. One morning note a day, no ads, no tracking.</p><span class="badge" style="background:var(--violet-soft);color:var(--violet)" data-en="100% pretend money" data-ar="مال افتراضي ١٠٠٪">100% pretend money</span></div>
+      <div class="card"><div style="font-size:34px">🏫</div><h3 data-en="Schools" data-ar="المدارس">Schools</h3><p data-en="Everyone shares one market, so a class can compete in a league. Teacher tools on iPad are coming." data-ar="الجميع يتشارك سوقًا واحدًا، فيستطيع الصف التنافس في دوري. أدوات المعلم على الآيباد قادمة.">Everyone shares one market, so a class can compete in a league. Teacher tools on iPad are coming.</p><span class="badge" style="background:var(--sun-soft);color:#B77A00" data-en="Coming soon" data-ar="قريبًا">Coming soon</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="final">
+  <div class="wrap">
+    <div class="final">
+      <div class="ring" style="width:320px;height:320px;inset-inline-end:-80px;top:-120px"></div>
+      <div class="ring" style="width:200px;height:200px;inset-inline-start:-60px;bottom:-80px"></div>
+      <svg style="width:84px;height:84px;margin:0 auto 18px;display:block;filter:drop-shadow(0 12px 24px rgba(0,0,0,.18))"><use href="#logo"/></svg>
+      <h2 data-en="Start small. Grow big." data-ar="ابدأ صغيرًا. انمُ كبيرًا.">Start small. Grow big.</h2>
+      <p data-en="Numuu: Small investor is coming to the App Store for iPhone and iPad." data-ar="نُمُوّ: المستثمر الصغير قادم إلى متجر التطبيقات على آيفون وآيباد.">Numuu: Small investor is coming to the App Store for iPhone and iPad.</p>
+      <span class="btn" data-en="Coming soon" data-ar="قريبًا">Coming soon</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span data-en="© Numuu. All companies in the app are made up for learning." data-ar="© نُمُوّ. كل الشركات في التطبيق خيالية للتعلّم.">© Numuu. All companies in the app are made up for learning.</span>
+  </div>
+</footer>
+
+<script>
+  const chapters = [
+    ["#7357FF", "What's a stock?", "ما هو السهم؟", "Companies, shares and the market", "الشركات والأسهم والسوق"],
+    ["#3DB5F5", "Reading charts", "قراءة الرسوم البيانية", "Lines, trends, highs and candles", "الخطوط والاتجاهات والقمم والشموع"],
+    ["#FF6B81", "Risk and reward", "المخاطرة والعائد", "Calm, wild, and keeping your cool", "الهادئ والجامح والحفاظ على هدوئك"],
+    ["#1FCB93", "Eggs and baskets", "البيض والسلال", "Diversification and index funds", "التنويع وصناديق المؤشرات"],
+    ["#FFB928", "Time is your superpower", "الوقت قوتك الخارقة", "Compounding, starting early, little and often", "النمو المركّب والبدء مبكرًا والقليل الدائم"],
+    ["#F25CB8", "News, hype and feelings", "الأخبار والضجة والمشاعر", "Why prices jump, FOMO, panic and scams", "لماذا تقفز الأسعار، والخوف من الفوات، والذعر، والاحتيال"],
+    ["#14B8B0", "Company detective", "محقق الشركات", "Sales, profit, dividends and value", "المبيعات والأرباح والتوزيعات والقيمة"],
+    ["#5468FF", "Your money plan", "خطتك المالية", "Goals, saving first, balance, and the real world", "الأهداف والادخار أولًا والتوازن والعالم الحقيقي"]
+  ];
+  const grid = document.getElementById("chapterGrid");
+  chapters.forEach((c, i) => {
+    const d = document.createElement("div");
+    d.className = "chap";
+    d.innerHTML = `<span class="bar" style="background:${c[0]}"></span>
+      <div class="n" style="color:${c[0]}" data-en="Chapter ${i + 1}" data-ar="الفصل ${i + 1}">Chapter ${i + 1}</div>
+      <h4 data-en="${c[1]}" data-ar="${c[2]}">${c[1]}</h4>
+      <p data-en="${c[3]}" data-ar="${c[4]}">${c[3]}</p>`;
+    grid.appendChild(d);
+  });
+
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+    // Arabic text uses 0-9 digits, like the app
+    const latin = t => t.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٬/g, ",");
+    document.querySelectorAll("[data-en]").forEach(el => { el.textContent = latin(el.getAttribute("data-" + l)); });
+    document.querySelectorAll("[data-en-src]").forEach(el => { el.src = el.getAttribute("data-" + l + "-src"); });
+    document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
+    document.title = l === "ar" ? "نُمُوّ: المستثمر الصغير" : "Numuu: Small investor";
+    try { localStorage.setItem("numuu-lang", l); } catch (e) {}
+  }
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+  let start = "en";
+  try { start = localStorage.getItem("numuu-lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en"); } catch (e) {}
+  if (start !== "en") setLang(start);
+</script>
+</body>
+</html>
