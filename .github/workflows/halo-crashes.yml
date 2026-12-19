@@ -1,7 +1,7 @@
-name: Halo – fetch TestFlight crash reports
+name: "Halo (archived) – fetch TestFlight crash reports"
 
 # Run by hand: reads the crash reports testers shared from TestFlight and keeps the useful part
-# (device, iOS, build, exception, stacks; no tester details) in HaloApp/screens/crashes.txt.
+# (device, iOS, build, exception, stacks; no tester details) in .archive/halo/HaloApp/screens/crashes.txt.
 on:
   workflow_dispatch:
 
@@ -22,12 +22,12 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-        run: python3 HaloApp/tools/asc_crashes.py
+        run: python3 .archive/halo/HaloApp/tools/asc_crashes.py
       - name: Keep them in the repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add HaloApp/screens/crashes.txt
+          git add .archive/halo/HaloApp/screens/crashes.txt
           git diff --cached --quiet && exit 0
           git commit -m "Halo: TestFlight crash reports"
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}"

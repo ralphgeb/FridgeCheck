@@ -1,11 +1,11 @@
-name: Halo – build check
+name: "Halo (archived) – build check"
 
 # Compiles the app and widget for the iOS Simulator on every push that touches HaloApp.
 # No signing, no secrets: it only proves the code builds.
 on:
   push:
     paths:
-      - "HaloApp/**"
+      - ".archive/halo/HaloApp/**"
       - ".github/workflows/halo-build.yml"
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: HaloApp
+        working-directory: .archive/halo/HaloApp
     steps:
       - uses: actions/checkout@v4
 
@@ -55,4 +55,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: halo-build-log
-          path: HaloApp/build.log
+          path: .archive/halo/HaloApp/build.log

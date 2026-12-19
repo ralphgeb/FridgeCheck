@@ -1,8 +1,8 @@
-name: Halo – pull-down test in the simulator
+name: "Halo (archived) – pull-down test in the simulator"
 
 # Run by hand: opens Today on an iPhone 17 Pro simulator and pulls the page down for the
 # calendar (and back, and taps the date). If Halo crashes, the crash report is printed here and
-# saved, with the screenshots, in HaloApp/screens.
+# saved, with the screenshots, in .archive/halo/HaloApp/screens.
 on:
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: HaloApp
+        working-directory: .archive/halo/HaloApp
     steps:
       - uses: actions/checkout@v4
 
@@ -56,16 +56,16 @@ jobs:
           done
           ls -la "$GITHUB_WORKSPACE/screens"
 
-      - name: Keep the pictures and any crash report in the repository (HaloApp/screens)
+      - name: Keep the pictures and any crash report in the repository (.archive/halo/HaloApp/screens)
         if: always()
         working-directory: .
         run: |
-          mkdir -p HaloApp/screens
-          rm -f HaloApp/screens/iphone-pull-* HaloApp/screens/crash-*
-          cp screens/* HaloApp/screens/ 2>/dev/null || true
+          mkdir -p .archive/halo/HaloApp/screens
+          rm -f .archive/halo/HaloApp/screens/iphone-pull-* .archive/halo/HaloApp/screens/crash-*
+          cp screens/* .archive/halo/HaloApp/screens/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add HaloApp/screens
+          git add .archive/halo/HaloApp/screens
           git diff --cached --quiet && exit 0
           git commit -m "Halo: simulator pull-down test results"
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}"

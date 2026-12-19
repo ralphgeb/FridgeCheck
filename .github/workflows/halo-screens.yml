@@ -1,4 +1,4 @@
-name: Halo – screenshots in the simulators
+name: "Halo (archived) – screenshots in the simulators"
 
 # Run by hand: builds Halo for the simulator and photographs every tab on the iPhone Duo (and an
 # ordinary iPhone), with the sample data shown clearly. The pictures are in the run's artifacts.
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 60
     defaults:
       run:
-        working-directory: HaloApp
+        working-directory: .archive/halo/HaloApp
     steps:
       - uses: actions/checkout@v4
 
@@ -52,7 +52,7 @@ jobs:
         run: |
           set +e
           APP=$(ls -d build/Build/Products/Debug-iphonesimulator/Halo.app)
-          rm -rf ../screens; mkdir -p ../screens
+          rm -rf $GITHUB_WORKSPACE/screens; mkdir -p $GITHUB_WORKSPACE/screens
           xcrun simctl help io
           # iOS runtimes, newest first (the iPhone Duo has its own, e.g. iOS-27-2-iPhone19-4)
           xcrun simctl list runtimes -j | python3 -c "
@@ -111,23 +111,23 @@ jobs:
                 NAME=$(echo "today fitness health sleep" | cut -d' ' -f$((T+1)))
                 limited xcrun simctl launch --terminate-running-process "$UDID" com.ralphgeb.halo -onboarded YES -haloScreenshots -haloTab $T </dev/null
                 sleep 8
-                limited xcrun simctl io "$UDID" screenshot --display="$D" "../screens/$SLUG-$SCREEN-$T-$NAME.png"
+                limited xcrun simctl io "$UDID" screenshot --display="$D" "$GITHUB_WORKSPACE/screens/$SLUG-$SCREEN-$T-$NAME.png"
               done
             done < internal.sorted
             xcrun simctl shutdown "$UDID"
           done
-          ls -la ../screens
+          ls -la $GITHUB_WORKSPACE/screens
 
-      - name: Keep the pictures in the repository (HaloApp/screens)
+      - name: Keep the pictures in the repository (.archive/halo/HaloApp/screens)
         if: always()
         working-directory: .
         run: |
-          mkdir -p HaloApp/screens
-          rm -f HaloApp/screens/duo-* HaloApp/screens/iphone-screen-*
-          cp screens/* HaloApp/screens/ 2>/dev/null || true
+          mkdir -p .archive/halo/HaloApp/screens
+          rm -f .archive/halo/HaloApp/screens/duo-* .archive/halo/HaloApp/screens/iphone-screen-*
+          cp screens/* .archive/halo/HaloApp/screens/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add HaloApp/screens
+          git add .archive/halo/HaloApp/screens
           git diff --cached --quiet && exit 0
           git commit -m "Halo: simulator screenshots"
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}"

@@ -1,4 +1,4 @@
-name: Halo – which Xcodes the Mac runners have
+name: "Halo (archived) – which Xcodes the Mac runners have"
 
 # Run by hand: lists the Xcode versions (and their iOS SDKs) on the newer Mac runner images, to
 # see whether the iOS 27 SDK (needed for the iPhone Duo's full screen) is available yet.

@@ -1,4 +1,4 @@
-name: Halo – simulator build for Appetize
+name: "Halo (archived) – simulator build for Appetize"
 
 # Builds Halo for the iOS Simulator (Apple silicon and Intel), zips it as Appetize.io expects and
 # publishes it as the ios-simulator-latest release, a direct download:
@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 40
     defaults:
       run:
-        working-directory: HaloApp
+        working-directory: .archive/halo/HaloApp
     steps:
       - uses: actions/checkout@v4
 
