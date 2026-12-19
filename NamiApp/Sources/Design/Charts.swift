@@ -112,18 +112,26 @@ struct PriceChart: View {
 struct Sparkline: View {
     let values: [Double]
     var color: Color? = nil
+    /// A soft wash under the line.
+    var fill = false
     var body: some View {
         let c = color ?? ((values.last ?? 0) >= (values.first ?? 0) ? Theme.up : Theme.down)
         let lo = values.min() ?? 0, hi = values.max() ?? 1
+        let base = lo - (hi - lo) * 0.1 - 0.0001
         Chart {
             ForEach(Array(values.enumerated()), id: \.offset) { i, v in
+                if fill {
+                    AreaMark(x: .value("i", i), yStart: .value("lo", base), yEnd: .value("v", v))
+                        .foregroundStyle(LinearGradient(colors: [c.opacity(0.22), c.opacity(0.0)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.monotone)
+                }
                 LineMark(x: .value("i", i), y: .value("v", v))
                     .foregroundStyle(c)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                     .interpolationMethod(.monotone)
             }
         }
-        .chartYScale(domain: (lo - (hi - lo) * 0.1 - 0.0001)...(hi + (hi - lo) * 0.1 + 0.0001))
+        .chartYScale(domain: base...(hi + (hi - lo) * 0.1 + 0.0001))
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .environment(\.layoutDirection, .leftToRight)

@@ -93,7 +93,7 @@ jobs:
           }
 
           P=$(boot phone com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro | tail -1)
-          xcrun simctl ui "$P" appearance dark
+          xcrun simctl ui "$P" appearance light
           for L in en ar; do
             shot "$P" "phone-$L-1-today" 7 -namiDemo -namiLang $L -namiTab 0
             shot "$P" "phone-$L-2-learn" 6 -namiDemo -namiLang $L -namiTab 1
@@ -104,13 +104,16 @@ jobs:
             shot "$P" "phone-$L-7-lesson-info" 7 -namiDemo -namiLang $L -namiTab 1 -namiLesson 1.1 -namiCard 1
             shot "$P" "phone-$L-8-lesson-question" 7 -namiDemo -namiLang $L -namiTab 1 -namiLesson 1.2 -namiCard 3 -namiPick -namiChecked
           done
-          for S in 0 1 2 4 6; do
+          # landing pages, then the hands-on tour
+          for S in 0 1 2 3; do
+            shot "$P" "phone-en-landing-$S" 6 -namiOnboarding 0 -namiLanding $S -namiLang en
+          done
+          shot "$P" "phone-ar-landing-0" 6 -namiOnboarding 0 -namiLanding 0 -namiLang ar
+          for S in 1 3 5; do
             shot "$P" "phone-en-onboarding-$S" 6 -namiOnboarding $S -namiLang en
           done
-          shot "$P" "phone-ar-onboarding-2" 6 -namiOnboarding 2 -namiLang ar
-          xcrun simctl ui "$P" appearance light
-          shot "$P" "phone-en-light-1-today" 7 -namiDemo -namiLang en -namiTab 0
-          shot "$P" "phone-en-light-2-learn" 6 -namiDemo -namiLang en -namiTab 1
+          shot "$P" "phone-en-dark-1-today" 7 -namiDemo -namiLang en -namiTab 0 -namiTheme dark
+          shot "$P" "phone-en-dark-2-learn" 6 -namiDemo -namiLang en -namiTab 1 -namiTheme dark
           xcrun simctl shutdown "$P"
 
           # newest iPad types first (old ones like the 1st-gen iPad Pro don't run current iOS)
@@ -129,7 +132,7 @@ jobs:
           xcrun simctl boot "$I"; xcrun simctl bootstatus "$I" -b >/dev/null
           xcrun simctl status_bar "$I" override --time "9:41" --batteryLevel 100 --batteryState charged --cellularBars 4 --wifiBars 3
           xcrun simctl install "$I" "$APP"
-          xcrun simctl ui "$I" appearance dark
+          xcrun simctl ui "$I" appearance light
           shot "$I" "ipad-en-1-today" 8 -namiDemo -namiLang en -namiTab 0
           shot "$I" "ipad-en-2-learn" 6 -namiDemo -namiLang en -namiTab 1
           shot "$I" "ipad-ar-3-portfolio" 6 -namiDemo -namiLang ar -namiTab 3

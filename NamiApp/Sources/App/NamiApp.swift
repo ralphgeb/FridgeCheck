@@ -19,7 +19,10 @@ struct NamiApp: App {
     }
 
     private var scheme: ColorScheme? {
-        switch model.state.settings.appearance {
+        // screenshots: -namiTheme dark|light
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-namiTheme"), i + 1 < a.count { return a[i + 1] == "dark" ? .dark : .light }
+        return switch model.state.settings.appearance {
         case .system: nil
         case .light: .light
         case .dark: .dark

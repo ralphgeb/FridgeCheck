@@ -85,7 +85,7 @@ struct Profile: Codable, Hashable {
 
 struct AppSettings: Codable, Hashable {
     var lang: Lang = Lang.deviceDefault
-    var appearance: Appearance = .system
+    var appearance: Appearance = .light
     var dailyGoal = 20
     var notify = true
     var notifyHour = 7

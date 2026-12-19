@@ -8,19 +8,21 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
                     header
-                    PortfolioHero()
+                    BalanceCard()
                         .onTapGesture { model.selectedTab = 3 }
-                    MorningBrief(company: $company)
+                    QuickActions(lesson: $lesson)
+                    StatTilesRow()
                     ContinueLearning(lesson: $lesson)
+                    MorningBrief(company: $company)
+                    SectionTitle(text: tr("Today's challenges", "تحديات اليوم"))
                     PredictionCard()
                     if let q = model.dailyQuiz { DailyQuizCard(lesson: q.lesson, card: q.card) }
                     ForEach(model.activeHomework) { HomeworkCard(chapter: $0) }
-                    UpcomingCard(company: $company)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 30)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 40)
                 .readable()
             }
             .background(Theme.bg.ignoresSafeArea())
@@ -33,22 +35,21 @@ struct TodayView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Avatar(emoji: model.state.profile.emoji, color: ProfileColors.color(model.state.profile.color), size: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(greeting).font(.h2).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-                Text(Fmt.date(MarketEngine.shared.date(of: model.today))).font(.small).foregroundStyle(Theme.ink2)
+            Avatar(emoji: model.state.profile.emoji, color: ProfileColors.color(model.state.profile.color), size: 44)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(greeting).font(.rounded(14, .medium)).foregroundStyle(Theme.ink2)
+                Text(model.state.profile.name.isEmpty ? tr("Your money", "أموالك") : model.state.profile.name)
+                    .font(.rounded(22, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
             }
             Spacer()
             StreakChip()
         }
-        .padding(.top, 8)
+        .padding(.top, 10)
     }
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
-        let name = model.state.profile.name
-        let hi = h < 12 ? tr("Good morning", "صباح الخير") : (h < 18 ? tr("Good afternoon", "مساء الخير") : tr("Good evening", "مساء الخير"))
-        return name.isEmpty ? hi : (model.lang == .ar ? "\(hi) يا \(name)" : "\(hi), \(name)")
+        return h < 12 ? tr("Good morning 👋", "صباح الخير 👋") : (h < 18 ? tr("Good afternoon 👋", "مساء الخير 👋") : tr("Good evening 👋", "مساء الخير 👋"))
     }
 }
 
@@ -56,64 +57,109 @@ struct StreakChip: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         let s = model.currentStreak
+        let on = model.learnedToday
         HStack(spacing: 4) {
-            Image(systemName: "flame.fill").foregroundStyle(model.learnedToday ? Theme.tangerine : Theme.ink3)
-            Text("\(s)").font(.rounded(16, .heavy)).foregroundStyle(model.learnedToday ? Theme.tangerine : Theme.ink2)
+            Image(systemName: "flame.fill").foregroundStyle(on ? Theme.tangerine : Theme.ink3)
+            Text("\(s)").font(.rounded(16, .bold)).foregroundStyle(on ? Theme.tangerine : Theme.ink2)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(Theme.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 0.5))
+        .background(on ? Theme.tint(Theme.tangerine, 0.12) : Theme.card, in: Capsule())
+        .shadow(color: Theme.shadow.opacity(on ? 0 : 0.06), radius: 8, y: 3)
     }
 }
 
-/// The big glossy card: what your practice money is worth this morning.
-struct PortfolioHero: View {
+/// The balance, Revolut-style: one big number, today's move, and a soft line of the last month.
+struct BalanceCard: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         let l = model.ledger
         let dayAmt = l.dayChangeAmount()
+        let day = l.dayChange(model.today)
         let spark = l.values.suffix(30).map(\.value)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label(tr("Practice portfolio", "محفظة التدريب"), systemImage: "sparkles")
-                    .font(.rounded(13, .bold)).foregroundStyle(.white.opacity(0.85))
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "briefcase.fill").font(.system(size: 12, weight: .semibold))
+                Text(tr("Practice money", "مال التدريب"))
                 Spacer()
-                Text(model.isNewMorning ? tr("New morning", "صباح جديد") : tr("Market open", "السوق مفتوح"))
-                    .font(.tiny).foregroundStyle(.white)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(.white.opacity(0.2), in: Capsule())
+                Text(model.isNewMorning ? tr("New morning ☀️", "صباح جديد ☀️") : tr("Market open", "السوق مفتوح"))
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(Theme.tint(Theme.up, 0.12), in: Capsule())
+                    .foregroundStyle(Theme.up)
             }
-            Text(Fmt.money(l.value, decimals: 2)).font(.hero).foregroundStyle(.white)
+            .font(.rounded(13, .semibold)).foregroundStyle(Theme.ink2)
+            Text(Fmt.money(l.value, decimals: 2))
+                .font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
                 .minimumScaleFactor(0.6).lineLimit(1)
                 .contentTransition(.numericText())
-            HStack(spacing: 8) {
-                Label("\(Fmt.money(dayAmt, decimals: 2, sign: true))  \(Fmt.pct(l.dayChange(model.today)))",
-                      systemImage: dayAmt >= 0 ? "arrow.up.right" : "arrow.down.right")
-                    .font(.rounded(14, .bold)).foregroundStyle(.white)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(.white.opacity(0.2), in: Capsule())
-                Text(tr("today", "اليوم")).font(.small).foregroundStyle(.white.opacity(0.8))
-                Spacer()
+                .padding(.top, 6)
+            HStack(spacing: 6) {
+                Text(Fmt.money(dayAmt, decimals: 2, sign: true)).font(.rounded(14, .semibold)).foregroundStyle(Theme.change(day))
+                ChangePill(change: day)
+                Text(tr("today", "اليوم")).font(.rounded(13)).foregroundStyle(Theme.ink3)
             }
             if spark.count > 2 {
-                Sparkline(values: spark, color: .white).frame(height: 46).opacity(0.9)
+                Sparkline(values: spark, color: Theme.violet, fill: true).frame(height: 64).padding(.top, 8)
             }
             HStack {
-                Text(tr("Since you started", "منذ بدأت")).font(.small).foregroundStyle(.white.opacity(0.8))
+                Text(tr("Since you started", "منذ بدأت")).foregroundStyle(Theme.ink2)
                 Spacer()
-                Text("\(Fmt.money(l.gain, decimals: 0, sign: true)) · \(Fmt.pct(l.gainPct))").font(.rounded(14, .bold)).foregroundStyle(.white)
+                Text("\(Fmt.money(l.gain, decimals: 0, sign: true)) · \(Fmt.pct(l.gainPct))").foregroundStyle(Theme.change(l.gain)).bold()
             }
+            .font(.rounded(13, .medium))
+            .padding(.top, 4)
         }
-        .padding(18)
-        .background {
-            ZStack {
-                Theme.brandGradient
-                Circle().fill(.white.opacity(0.12)).frame(width: 220).offset(x: 140, y: -90)
-                Circle().fill(.white.opacity(0.08)).frame(width: 160).offset(x: -150, y: 90)
+        .card(padding: 18)
+    }
+}
+
+/// Round shortcuts under the balance, like a banking app's Add / Move / More.
+struct QuickActions: View {
+    @EnvironmentObject var model: AppModel
+    @Binding var lesson: Lesson?
+    var body: some View {
+        HStack(spacing: 0) {
+            action("arrow.left.arrow.right", tr("Trade", "تداول"), Theme.violet) { model.selectedTab = 2 }
+            action("play.fill", tr("Lesson", "درس"), Theme.mint) { lesson = model.nextLesson }
+            action("chart.pie.fill", tr("My mix", "توزيعي"), Theme.sky) { model.selectedTab = 3 }
+            action("trophy.fill", tr("Badges", "شارات"), Theme.sun) { model.selectedTab = 4 }
+        }
+    }
+
+    private func action(_ symbol: String, _ title: String, _ color: Color, _ run: @escaping () -> Void) -> some View {
+        Button { Haptics.tap(); run() } label: {
+            VStack(spacing: 7) {
+                Circle().fill(Theme.card)
+                    .frame(width: 54, height: 54)
+                    .overlay(Circle().fill(Theme.tint(color, 0.14)))
+                    .overlay(Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(color))
+                Text(title).font(.rounded(12, .semibold)).foregroundStyle(Theme.ink)
             }
+            .frame(maxWidth: .infinity)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .shadow(color: Theme.violet.opacity(0.35), radius: 16, y: 8)
+        .buttonStyle(.plain)
+    }
+}
+
+/// Three pastel tiles: streak, today's XP and badges.
+struct StatTilesRow: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        HStack(spacing: 10) {
+            tile("🔥", "\(model.currentStreak)", tr("day streak", "أيام متتالية"), Theme.tangerine)
+            tile("⭐️", "\(model.xpToday)/\(model.state.settings.dailyGoal)", tr("XP today", "نقاط اليوم"), Theme.violet)
+            tile("🏅", "\(model.state.badges.count)", tr("badges", "شارات"), Theme.mint)
+        }
+    }
+
+    private func tile(_ emoji: String, _ value: String, _ label: String, _ color: Color) -> some View {
+        VStack(spacing: 4) {
+            Text(emoji).font(.system(size: 22))
+            Text(value).font(.rounded(20, .bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.rounded(12, .medium)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .background(Theme.tint(color, 0.10), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 
@@ -121,49 +167,26 @@ struct MorningBrief: View {
     @EnvironmentObject var model: AppModel
     @Binding var company: Company?
     var body: some View {
-        let items = model.brief()
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "sunrise.fill").foregroundStyle(Theme.sun)
-                Text(tr("Morning brief", "موجز الصباح")).font(.h2).foregroundStyle(Theme.ink)
+        let items = Array(model.brief().prefix(3))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(tr("Morning brief", "موجز الصباح")).font(.rounded(19, .bold)).foregroundStyle(Theme.ink)
                 Spacer()
-                Text(tr("Why things moved", "لماذا تحرّكت الأسعار")).font(.small).foregroundStyle(Theme.ink2)
+                Text(tr("Why prices moved", "لماذا تحرّكت الأسعار")).font(.small).foregroundStyle(Theme.ink3)
             }
+            .padding(.top, 6)
             VStack(spacing: 14) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                     Button {
                         if let t = item.ticker { company = Market.company(t) }
                     } label: {
-                        NewsRow(item: item, expanded: i < 2)
+                        NewsRow(item: item, expanded: i == 0)
                     }
                     .buttonStyle(.plain)
                     if i < items.count - 1 { Divider().overlay(Theme.line) }
                 }
             }
             .card()
-            yourMovers
-        }
-    }
-
-    @ViewBuilder private var yourMovers: some View {
-        let hs = model.ledger.holdings.values.filter { $0.company?.kind == .stock }
-            .sorted { abs(model.change($0.ticker)) > abs(model.change($1.ticker)) }
-        if let top = hs.first, let c = top.company {
-            let ch = model.change(top.ticker)
-            Button { company = c } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "person.fill.viewfinder").foregroundStyle(Theme.violet)
-                    Text(ch >= 0
-                         ? tr("Your biggest mover: \(c.name.s)", "أكبر متحرك لديك: \(c.name.s)")
-                         : tr("Your biggest mover: \(c.name.s)", "أكبر متحرك لديك: \(c.name.s)"))
-                        .font(.rounded(14, .semibold)).foregroundStyle(Theme.ink)
-                    Spacer()
-                    ChangePill(change: ch)
-                    Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(Theme.ink3)
-                }
-                .card(padding: 14, color: Theme.violet.opacity(0.08))
-            }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -172,38 +195,30 @@ struct ContinueLearning: View {
     @EnvironmentObject var model: AppModel
     @Binding var lesson: Lesson?
     var body: some View {
-        let goal = model.state.settings.dailyGoal
-        HStack(spacing: 14) {
-            ZStack {
-                ProgressRing(progress: model.goalProgress, color: model.goalProgress >= 1 ? Theme.up : Theme.violet, width: 7)
-                    .frame(width: 58, height: 58)
-                VStack(spacing: 0) {
-                    Text("\(model.xpToday)").font(.rounded(16, .heavy)).foregroundStyle(Theme.ink)
-                    Text("/\(goal) XP").font(.system(size: 9, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink2)
+        if let next = model.nextLesson, let ch = Curriculum.chapter(of: next.id) {
+            let done = ch.lessons.filter { model.isDone($0.id) }.count
+            Button { Haptics.tap(); lesson = next } label: {
+                HStack(spacing: 14) {
+                    IconTile(symbol: next.symbol, color: ch.color, size: 52)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(tr("Up next · Chapter \(ch.id)", "التالي · الفصل \(ch.id)")).font(.rounded(12, .semibold)).foregroundStyle(ch.color)
+                        Text(next.title.s).font(.h3).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                        HStack(spacing: 8) {
+                            ProgressBar(progress: Double(done) / Double(max(1, ch.lessons.count)), color: ch.color, height: 6)
+                            Text(tr("3 min", "٣ د")).font(.rounded(12, .medium)).foregroundStyle(Theme.ink3)
+                        }
+                    }
+                    Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 42, height: 42)
+                        .background(ch.color, in: Circle())
                 }
+                .card()
             }
-            VStack(alignment: .leading, spacing: 4) {
-                if let next = model.nextLesson, let ch = Curriculum.chapter(of: next.id) {
-                    Text(tr("Chapter \(ch.id) · \(ch.title.s)", "الفصل \(ch.id) · \(ch.title.s)")).font(.tiny).foregroundStyle(ch.color)
-                    Text(next.title.s).font(.h3).foregroundStyle(Theme.ink)
-                    Text(model.goalProgress >= 1 ? tr("Daily goal done! 🎉", "أنجزت هدف اليوم! 🎉") : tr("About 3 minutes", "حوالي ٣ دقائق"))
-                        .font(.small).foregroundStyle(Theme.ink2)
-                } else {
-                    Text(tr("You finished every chapter! 🎓", "أنهيت كل الفصول! 🎓")).font(.h3).foregroundStyle(Theme.ink)
-                }
-            }
-            Spacer(minLength: 0)
-            if let next = model.nextLesson {
-                Button {
-                    lesson = next
-                } label: {
-                    Image(systemName: "play.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: 50, height: 50)
-                        .background(Curriculum.chapter(of: next.id)?.color ?? Theme.violet, in: Circle())
-                }
-            }
+            .buttonStyle(.plain)
+        } else {
+            Label(tr("You finished every chapter! 🎓", "أنهيت كل الفصول! 🎓"), systemImage: "graduationcap.fill")
+                .font(.h3).foregroundStyle(Theme.ink).card()
         }
-        .card()
     }
 }
 

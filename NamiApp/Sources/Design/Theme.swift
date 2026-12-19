@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-// Nami's look: deep, glossy backgrounds and electric colours, like a teen banking app, with big
-// rounded numbers. Every colour has a light and a dark value.
+// Numuu's look: a calm, airy "kid's Revolut". Soft off-white background, white cards with gentle
+// shadows, pastel tiles with coloured icons, one main accent (violet) and big rounded numbers.
+// Light is the default; dark uses soft charcoal greys rather than deep navy.
 
 extension Color {
     init(hex: UInt32, alpha: Double = 1) {
@@ -37,33 +38,39 @@ extension Color {
 
 enum Theme {
     // brand
-    static let violet = Color(hex: 0x7C5CFF)
-    static let grape = Color(hex: 0xB24CFF)
-    static let coral = Color(hex: 0xFF5C7A)
-    static let mint = Color(hex: 0x2EE6A6)
-    static let sky = Color(hex: 0x4CC9FF)
-    static let sun = Color(hex: 0xFFC83D)
+    static let violet = Color(hex: 0x7357FF)
+    static let grape = Color(hex: 0xA65BFF)
+    static let coral = Color(hex: 0xFF6B81)
+    static let mint = Color(hex: 0x1FCB93)
+    static let sky = Color(hex: 0x3DB5F5)
+    static let sun = Color(hex: 0xFFB928)
     static let tangerine = Color(hex: 0xFF8A3D)
-    static let teal = Color(hex: 0x1FC7C0)
-    static let pink = Color(hex: 0xFF5FC8)
+    static let teal = Color(hex: 0x14B8B0)
+    static let pink = Color(hex: 0xF25CB8)
     static let indigo = Color(hex: 0x5468FF)
-    static let lime = Color(hex: 0x9BE15D)
+    static let lime = Color(hex: 0x86CF4A)
 
     // surfaces
-    static let bg = Color.dynamic(light: 0xF4F3FC, dark: 0x0A0A17)
-    static let card = Color.dynamic(light: 0xFFFFFF, dark: 0x16162A)
-    static let card2 = Color.dynamic(light: 0xEFEDFB, dark: 0x1F1F38)
-    static let line = Color.dynamic(light: 0xE4E1F5, dark: 0x2A2A47)
-    static let ink = Color.dynamic(light: 0x14132B, dark: 0xF3F2FF)
-    static let ink2 = Color.dynamic(light: 0x5E5B7E, dark: 0xA3A1C7)
-    static let ink3 = Color.dynamic(light: 0x9A97B8, dark: 0x6C6A91)
+    static let bg = Color.dynamic(light: 0xF6F5FA, dark: 0x16161D)
+    static let card = Color.dynamic(light: 0xFFFFFF, dark: 0x202029)
+    static let card2 = Color.dynamic(light: 0xF2F1F7, dark: 0x2A2A35)
+    static let line = Color.dynamic(light: 0xECEBF2, dark: 0x33333F)
+    static let ink = Color.dynamic(light: 0x191A2C, dark: 0xF4F4F8)
+    static let ink2 = Color.dynamic(light: 0x6B6B80, dark: 0xA8A8B8)
+    static let ink3 = Color.dynamic(light: 0xA9A9BA, dark: 0x6F6F80)
+    static let shadow = Color.dynamic(light: 0x2A1F66, dark: 0x000000)
 
     // meaning
-    static let up = Color.dynamic(light: 0x10B981, dark: 0x2EE6A6)
-    static let down = Color.dynamic(light: 0xF0365A, dark: 0xFF5C7A)
+    static let up = Color.dynamic(light: 0x12B07A, dark: 0x35D39C)
+    static let down = Color.dynamic(light: 0xEE4462, dark: 0xFF6B81)
 
-    static let brandGradient = LinearGradient(colors: [violet, grape, coral],
+    static let brandGradient = LinearGradient(colors: [Color(hex: 0x5C3CFF), grape, coral],
                                               startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// The soft hero gradient behind balances and landing art: violet into lilac.
+    static let heroGradient = LinearGradient(colors: [Color(hex: 0x7357FF), Color(hex: 0x9B6BFF), Color(hex: 0xC77DFF)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// A pastel wash of any colour, for tiles and soft backgrounds (works in light and dark).
+    static func tint(_ c: Color, _ strength: Double = 0.13) -> Color { c.opacity(strength) }
     static let mintGradient = LinearGradient(colors: [Color(hex: 0x12C98E), mint],
                                              startPoint: .topLeading, endPoint: .bottomTrailing)
     static func gradient(_ c: Color) -> LinearGradient {
@@ -77,9 +84,9 @@ extension Font {
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .rounded)
     }
-    static let hero = Font.system(size: 44, weight: .bold, design: .rounded)
+    static let hero = Font.system(size: 42, weight: .bold, design: .rounded)
     static let big = Font.system(size: 30, weight: .bold, design: .rounded)
-    static let h2 = Font.system(size: 22, weight: .bold, design: .rounded)
+    static let h2 = Font.system(size: 20, weight: .bold, design: .rounded)
     static let h3 = Font.system(size: 17, weight: .semibold, design: .rounded)
     static let body2 = Font.system(size: 15, weight: .regular, design: .rounded)
     static let small = Font.system(size: 13, weight: .medium, design: .rounded)
@@ -95,8 +102,9 @@ struct CardStyle: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.line.opacity(0.6), lineWidth: 0.5))
+            .background(color, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.line.opacity(0.5), lineWidth: 0.5))
+            .shadow(color: Theme.shadow.opacity(0.05), radius: 14, y: 6)
     }
 }
 
@@ -122,18 +130,10 @@ struct BigButton: ButtonStyle {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background {
-                // a chunky, game-like bottom edge that presses down
-                ZStack {
-                    if filled && !disabled {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(color.mix(.black, 0.25))
-                            .offset(y: configuration.isPressed ? 1 : 4)
-                    }
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(filled ? (disabled ? Theme.ink3 : color) : color.opacity(0.12))
-                }
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(filled ? (disabled ? Theme.ink3.opacity(0.6) : color) : Theme.tint(color))
+                    .shadow(color: filled && !disabled ? color.opacity(configuration.isPressed ? 0.15 : 0.3) : .clear, radius: 10, y: 5)
             }
-            .offset(y: configuration.isPressed ? 3 : 0)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
@@ -151,7 +151,7 @@ struct Chip: View {
         }
         .foregroundStyle(filled ? .white : color)
         .padding(.horizontal, 9).padding(.vertical, 5)
-        .background(filled ? color : color.opacity(0.14), in: Capsule())
+        .background(filled ? color : Theme.tint(color, 0.12), in: Capsule())
     }
 }
 
@@ -166,21 +166,24 @@ struct ChangePill: View {
         }
         .foregroundStyle(Theme.change(change))
         .padding(.horizontal, big ? 10 : 7).padding(.vertical, big ? 6 : 4)
-        .background(Theme.change(change).opacity(0.13), in: Capsule())
+        .background(Theme.tint(Theme.change(change), 0.12), in: Capsule())
         .environment(\.layoutDirection, .leftToRight)
     }
 }
 
+/// A soft pastel square with a coloured symbol (the calm default). `solid` gives the bold version
+/// with a white symbol, for the few places that should pop.
 struct IconTile: View {
     let symbol: String
     let color: Color
     var size: CGFloat = 44
+    var solid = false
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-            .fill(Theme.gradient(color))
+        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+            .fill(solid ? AnyShapeStyle(Theme.gradient(color)) : AnyShapeStyle(Theme.tint(color, 0.14)))
             .frame(width: size, height: size)
-            .overlay(Image(systemName: symbol).font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(.white))
-            .shadow(color: color.opacity(0.35), radius: 6, y: 3)
+            .overlay(Image(systemName: symbol).font(.system(size: size * 0.42, weight: .semibold))
+                .foregroundStyle(solid ? .white : color))
     }
 }
 
@@ -189,7 +192,7 @@ struct SectionTitle: View {
     var action: (title: String, run: () -> Void)? = nil
     var body: some View {
         HStack {
-            Text(text).font(.h2).foregroundStyle(Theme.ink)
+            Text(text).font(.rounded(19, .bold)).foregroundStyle(Theme.ink)
             Spacer()
             if let action {
                 Button(action.title, action: action.run).font(.rounded(14, .semibold)).foregroundStyle(Theme.violet)
@@ -223,9 +226,6 @@ struct ProgressBar: View {
                 Capsule().fill(Theme.card2)
                 Capsule().fill(color)
                     .frame(width: max(height, g.size.width * min(1, max(0, progress))))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(.white.opacity(0.35)).frame(height: height * 0.28).padding(.horizontal, 6).padding(.top, 3)
-                    }
                     .opacity(progress <= 0 ? 0 : 1)
             }
         }
@@ -239,10 +239,10 @@ struct Avatar: View {
     let color: Color
     var size: CGFloat = 44
     var body: some View {
-        Circle().fill(Theme.gradient(color))
+        Circle().fill(Theme.tint(color, 0.2))
             .frame(width: size, height: size)
             .overlay(Text(emoji).font(.system(size: size * 0.55)))
-            .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: size > 60 ? 3 : 1.5))
+            .overlay(Circle().strokeBorder(color.opacity(0.35), lineWidth: size > 60 ? 3 : 1.5))
     }
 }
 

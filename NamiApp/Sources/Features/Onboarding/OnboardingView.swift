@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First run: language, then a hands-on tour of what trading is (slices of a company, why
+/// First run: illustrated landing pages (with the language switch), then a hands-on tour of what trading is (slices of a company, why
 /// prices move, how to read a chart), then practice money, profile, goal and notifications.
 struct OnboardingView: View {
     @EnvironmentObject var model: AppModel
@@ -12,17 +12,34 @@ struct OnboardingView: View {
     @State private var slicesOwned = 0
     @State private var demand = 0.5
     @State private var chartTouched = false
+    @State private var landingPage = 0
 
-    private let count = 9
+    private let count = 8
 
     var body: some View {
+        Group {
+            if step == 0 {
+                LandingView(page: $landingPage) { withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { step = 1 } }
+                    .transition(.opacity)
+            } else {
+                steps
+            }
+        }
+        .onAppear {
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-namiOnboarding"), i + 1 < a.count, let s = Int(a[i + 1]) { step = min(count - 1, s) }
+            if let i = a.firstIndex(of: "-namiLanding"), i + 1 < a.count, let p = Int(a[i + 1]) { landingPage = min(3, p) }
+        }
+    }
+
+    private var steps: some View {
         VStack(spacing: 0) {
             if step > 0 {
                 HStack(spacing: 14) {
                     Button { withAnimation(.spring) { step -= 1 } } label: {
                         Image(systemName: "chevron.backward").font(.system(size: 18, weight: .bold)).foregroundStyle(Theme.ink3)
                     }
-                    ProgressBar(progress: Double(step) / Double(count - 1), color: Theme.violet, height: 12)
+                    ProgressBar(progress: Double(step) / Double(count - 1), color: Theme.violet, height: 8)
                 }
                 .padding(.horizontal, 20).padding(.top, 10)
             }
@@ -38,7 +55,7 @@ struct OnboardingView: View {
                 Button(action: next) { Text(buttonTitle) }
                     .buttonStyle(BigButton(color: Theme.violet, disabled: !canContinue))
                     .disabled(!canContinue)
-                if step == 8 {
+                if step == 7 {
                     Button(tr("Not now", "ليس الآن")) { model.state.settings.notify = false; finish() }
                         .font(.rounded(15, .semibold)).foregroundStyle(Theme.ink2)
                 }
@@ -47,36 +64,30 @@ struct OnboardingView: View {
             .readable(560)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .onAppear {
-            if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-namiOnboarding"), i + 1 < ProcessInfo.processInfo.arguments.count,
-               let s = Int(ProcessInfo.processInfo.arguments[i + 1]) { step = min(count - 1, s) }
-        }
     }
 
     private var buttonTitle: String {
         switch step {
-        case 0: tr("Continue", "متابعة")
-        case 1: tr("Let's go", "هيا بنا")
-        case 8: tr("Turn on morning notes", "فعّل تنبيهات الصباح")
+        case 7: tr("Turn on morning notes", "فعّل تنبيهات الصباح")
         default: tr("Continue", "متابعة")
         }
     }
 
     private var canContinue: Bool {
         switch step {
-        case 2: slicesOwned > 0
-        case 6: !name.trimmingCharacters(in: .whitespaces).isEmpty
+        case 1: slicesOwned > 0
+        case 5: !name.trimmingCharacters(in: .whitespaces).isEmpty
         default: true
         }
     }
 
     private func next() {
         Haptics.tap()
-        if step == 6 {
+        if step == 5 {
             model.state.profile = Profile(name: name.trimmingCharacters(in: .whitespaces), emoji: emoji, color: color, age: 13)
         }
-        if step == 7 { model.state.settings.dailyGoal = goal }
-        if step == 8 { model.state.settings.notify = true; finish(); return }
+        if step == 6 { model.state.settings.dailyGoal = goal }
+        if step == 7 { model.state.settings.notify = true; finish(); return }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { step += 1 }
     }
 
@@ -86,75 +97,17 @@ struct OnboardingView: View {
 
     @ViewBuilder private var page: some View {
         switch step {
-        case 0: languagePage
-        case 1: welcomePage
-        case 2: slicesPage
-        case 3: demandPage
-        case 4: chartPage
-        case 5: moneyPage
-        case 6: profilePage
-        case 7: goalPage
+        case 1: slicesPage
+        case 2: demandPage
+        case 3: chartPage
+        case 4: moneyPage
+        case 5: profilePage
+        case 6: goalPage
         default: notifyPage
         }
     }
 
     // MARK: Pages
-
-    private var languagePage: some View {
-        VStack(spacing: 28) {
-            Spacer(minLength: 40)
-            Logo(size: 110)
-            VStack(spacing: 6) {
-                Text("Numuu · نُمُوّ").font(.hero).foregroundStyle(Theme.ink)
-                Text("Small investor · المستثمر الصغير").font(.rounded(15, .semibold)).foregroundStyle(Theme.ink2)
-                Text("Choose your language · اختر لغتك").font(.body2).foregroundStyle(Theme.ink2)
-            }
-            VStack(spacing: 12) {
-                ForEach(Lang.allCases) { l in
-                    Button {
-                        Haptics.tap()
-                        model.setLanguage(l)
-                    } label: {
-                        HStack {
-                            Text(l == .en ? "🇬🇧" : "🇸🇦").font(.title)
-                            Text(l.nativeName).font(.rounded(20, .bold)).foregroundStyle(Theme.ink)
-                            Spacer()
-                            Image(systemName: model.lang == l ? "checkmark.circle.fill" : "circle")
-                                .font(.title2).foregroundStyle(model.lang == l ? Theme.violet : Theme.ink3)
-                        }
-                        .padding(18)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(model.lang == l ? Theme.violet : Theme.line, lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private var welcomePage: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            Logo(size: 84).frame(maxWidth: .infinity)
-            Text(tr("Learn to invest.\nWith pretend money.", "تعلّم الاستثمار.\nبمال افتراضي."))
-                .font(.hero).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 16) {
-                bullet("graduationcap.fill", Theme.violet, tr("3-minute lessons", "دروس من ٣ دقائق"), tr("Chapters that build up, with quizzes and homework.", "فصول متدرّجة مع اختبارات وواجبات."))
-                bullet("sunrise.fill", Theme.sun, tr("A market that moves every morning", "سوق يتحرك كل صباح"), tr("Read the news, decide, and see what happens.", "اقرأ الأخبار، قرّر، وشاهد ما يحدث."))
-                bullet("medal.fill", Theme.coral, tr("Streaks, badges and trophies", "سلاسل وشارات وكؤوس"), tr("Level up from Rookie to Mogul.", "ارتقِ من مبتدئ إلى قطب المال."))
-                bullet("lock.shield.fill", Theme.mint, tr("100% safe", "آمن ١٠٠٪"), tr("No real money. Mistakes are free.", "لا مال حقيقي. الأخطاء مجانية."))
-            }
-        }
-    }
-
-    private func bullet(_ s: String, _ c: Color, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            IconTile(symbol: s, color: c, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.h3).foregroundStyle(Theme.ink)
-                Text(text).font(.body2).foregroundStyle(Theme.ink2)
-            }
-        }
-    }
 
     private var slicesPage: some View {
         VStack(alignment: .leading, spacing: 20) {

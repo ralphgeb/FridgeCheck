@@ -108,37 +108,31 @@ struct ChapterSection: View {
     }
 
     private func banner(open: Bool, done: Int) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        let c = open ? chapter.color : Theme.ink3
+        return HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(tr("CHAPTER \(chapter.id)", "الفصل \(chapter.id)")).font(.tiny).foregroundStyle(.white.opacity(0.85))
-                Text(chapter.title.s).font(.h2).foregroundStyle(.white)
-                Text(chapter.tagline.s).font(.small).foregroundStyle(.white.opacity(0.85))
+                Text(tr("CHAPTER \(chapter.id)", "الفصل \(chapter.id)")).font(.rounded(12, .bold)).foregroundStyle(c)
+                Text(chapter.title.s).font(.h2).foregroundStyle(Theme.ink)
+                Text(chapter.tagline.s).font(.small).foregroundStyle(Theme.ink2)
                 HStack(spacing: 8) {
-                    ProgressBar(progress: Double(done) / Double(chapter.lessons.count), color: .white, height: 8)
-                        .frame(maxWidth: 140)
-                    Text("\(done)/\(chapter.lessons.count)").font(.tiny).foregroundStyle(.white)
+                    ProgressBar(progress: Double(done) / Double(chapter.lessons.count), color: c, height: 7)
+                        .frame(maxWidth: 150)
+                    Text("\(done)/\(chapter.lessons.count)").font(.rounded(12, .semibold)).foregroundStyle(Theme.ink2)
                 }
                 .padding(.top, 2)
                 if let u = chapter.unlocks {
                     Label(u.s, systemImage: model.chapterLessonsDone(chapter.id) ? "lock.open.fill" : "lock.fill")
-                        .font(.tiny).foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(.white.opacity(0.2), in: Capsule())
+                        .font(.tiny).foregroundStyle(c)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Theme.card.opacity(0.8), in: Capsule())
                 }
             }
             Spacer()
-            Image(systemName: open ? chapter.symbol : "lock.fill")
-                .font(.system(size: 34, weight: .bold)).foregroundStyle(.white.opacity(0.9))
+            IconTile(symbol: open ? chapter.symbol : "lock.fill", color: c, size: 60, solid: open)
         }
         .padding(18)
-        .background {
-            ZStack(alignment: .topTrailing) {
-                Theme.gradient(open ? chapter.color : Theme.ink3)
-                Circle().fill(.white.opacity(0.12)).frame(width: 140).offset(x: 40, y: -50)
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: (open ? chapter.color : .clear).opacity(0.3), radius: 10, y: 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.tint(c, 0.11), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
 
@@ -159,14 +153,14 @@ struct LessonNode: View {
                     .offset(y: pulse ? -3 : 3)
             }
             ZStack {
-                Circle().fill(baseColor.mix(.black, 0.22)).offset(y: 5)
+                Circle().fill(baseColor.mix(.black, 0.12)).offset(y: 4)
                 Circle().fill(baseColor)
                 if case .current = state {
                     Circle().strokeBorder(color.opacity(0.35), lineWidth: 6).padding(-10).scaleEffect(pulse ? 1.08 : 0.96)
                 }
-                Image(systemName: icon).font(.system(size: 28, weight: .bold)).foregroundStyle(iconColor)
+                Image(systemName: icon).font(.system(size: 26, weight: .semibold)).foregroundStyle(iconColor)
             }
-            .frame(width: 74, height: 74)
+            .frame(width: 70, height: 70)
             Text(lesson.title.s).font(.rounded(12, .semibold)).foregroundStyle(Theme.ink2)
                 .multilineTextAlignment(.center).frame(width: 130)
         }
@@ -204,7 +198,7 @@ struct HomeworkNode: View {
         let status = model.homework(chapter)
         VStack(spacing: 6) {
             ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill(status).mix(.black, 0.2)).offset(y: 5)
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill(status).mix(.black, 0.12)).offset(y: 4)
                 RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill(status))
                 Image(systemName: symbol(status)).font(.system(size: 28, weight: .bold)).foregroundStyle(isLocked(status) ? Theme.ink3 : .white)
                 if case .active(let done) = status {
