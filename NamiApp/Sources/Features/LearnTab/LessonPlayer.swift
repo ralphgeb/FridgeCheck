@@ -54,6 +54,10 @@ struct LessonPlayer: View {
                 pos = min(n, lesson.cards.count - 1)
                 if a.contains("-namiPick") { picked = 0; checked = a.contains("-namiChecked") }
             }
+            // screenshots: -namiFinish shows the end-of-lesson celebration (with a chapter finished)
+            if a.contains("-namiFinish") {
+                outcome = LessonOutcome(xp: 20, correct: 5, total: 5, chapterDone: chapter, bonus: 1000, streak: 13, streakGrew: true)
+            }
         }
         .confirmationDialog(tr("Leave the lesson?", "مغادرة الدرس؟"), isPresented: $confirmQuit, titleVisibility: .visible) {
             Button(tr("Leave", "مغادرة"), role: .destructive) { dismiss() }

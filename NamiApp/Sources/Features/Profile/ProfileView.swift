@@ -29,6 +29,7 @@ struct ProfileView: View {
                 }
             }
             .sheet(isPresented: $settings) { SettingsView() }
+            .onAppear { if ProcessInfo.processInfo.arguments.contains("-namiSettings") { settings = true } }
             .sheet(item: $badge) { b in BadgeDetail(badge: b).presentationDetents([.height(380)]) }
         }
     }
