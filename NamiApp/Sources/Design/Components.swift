@@ -133,7 +133,9 @@ struct StatTile: View {
             Text(value).font(.rounded(22, .bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.small).foregroundStyle(Theme.ink2).lineLimit(2)
         }
-        .card(padding: 14)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.tint(color, 0.10), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 
