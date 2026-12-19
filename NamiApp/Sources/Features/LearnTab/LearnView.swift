@@ -276,7 +276,7 @@ struct ClassroomTeaser: View {
         HStack(spacing: 14) {
             IconTile(symbol: "person.3.fill", color: Theme.indigo, size: 50)
             VStack(alignment: .leading, spacing: 4) {
-                Text(tr("Nami for schools", "نامي للمدارس")).font(.h3).foregroundStyle(Theme.ink)
+                Text(tr("Numuu for schools", "نُمُوّ للمدارس")).font(.h3).foregroundStyle(Theme.ink)
                 Text(tr("Soon your teacher can set chapters as homework and see the class's progress from an iPad.",
                         "قريبًا يستطيع معلمك تحديد الفصول كواجبات ومتابعة تقدّم الصف من جهاز آيباد."))
                     .font(.small).foregroundStyle(Theme.ink2)

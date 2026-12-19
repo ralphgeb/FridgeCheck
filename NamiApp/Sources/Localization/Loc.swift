@@ -17,6 +17,22 @@ enum Lang: String, Codable, CaseIterable, Identifiable {
 /// The language in use right now. The root view rebuilds everything when it changes.
 enum Loc {
     static var lang: Lang = .en
+
+    /// Lessons are written with Arabic-Indic digits (٥٠٪); prices and charts use 0–9, as Gulf
+    /// finance apps do. Showing one kind everywhere keeps numbers easy to compare.
+    static func westernDigits(_ s: String) -> String {
+        guard s.unicodeScalars.contains(where: { (0x0660...0x0669).contains($0.value) || $0.value == 0x066B || $0.value == 0x066C }) else { return s }
+        var out = String.UnicodeScalarView()
+        for u in s.unicodeScalars {
+            switch u.value {
+            case 0x0660...0x0669: out.append(Unicode.Scalar(u.value - 0x0660 + 0x30)!)
+            case 0x066B: out.append(".")      // Arabic decimal separator
+            case 0x066C: out.append(",")      // Arabic thousands separator
+            default: out.append(u)
+            }
+        }
+        return String(out)
+    }
 }
 
 /// A piece of text in both languages. All lesson content and news is written as `T`.
@@ -24,7 +40,7 @@ struct T: Hashable, Codable {
     let en: String
     let ar: String
     init(_ en: String, _ ar: String) { self.en = en; self.ar = ar }
-    var s: String { Loc.lang == .ar ? ar : en }
+    var s: String { Loc.lang == .ar ? Loc.westernDigits(ar) : en }
     func callAsFunction() -> String { s }
     func with(_ pairs: [String: String]) -> String {
         var out = s
@@ -34,7 +50,7 @@ struct T: Hashable, Codable {
 }
 
 /// UI text: `tr("Today", "اليوم")`.
-func tr(_ en: String, _ ar: String) -> String { Loc.lang == .ar ? ar : en }
+func tr(_ en: String, _ ar: String) -> String { Loc.lang == .ar ? Loc.westernDigits(ar) : en }
 
 // MARK: - Numbers
 

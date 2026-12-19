@@ -78,7 +78,7 @@ struct CompanyView: View {
         case .m1: tr("past month", "الشهر الماضي")
         case .m3: tr("past 3 months", "آخر ٣ أشهر")
         case .y1: tr("past year", "السنة الماضية")
-        case .all: tr("since Nami began", "منذ بداية نامي")
+        case .all: tr("since Numuu began", "منذ بداية نُمُوّ")
         }
     }
 

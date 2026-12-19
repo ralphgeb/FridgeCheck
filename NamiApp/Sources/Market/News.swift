@@ -169,6 +169,10 @@ enum NewsBook {
                              T("No news about the company itself: most stocks went the same way today.", "لا أخبار عن الشركة نفسها: معظم الأسهم سارت في الاتجاه نفسه اليوم."))
     static let withSector = (T("{sector} companies moved together", "شركات {sector} تحرّكت معًا"),
                              T("Companies in the same business often rise and fall together.", "الشركات في المجال نفسه ترتفع وتنخفض معًا غالبًا."))
+    static let moreBuyers = (T("More buyers than sellers for {name}", "مشترون أكثر من البائعين لـ{name}"),
+                             T("No news today, but more people wanted to buy {name} than sell it, so the price went up. That's supply and demand.", "لا أخبار اليوم، لكن عدد من أرادوا شراء {name} فاق عدد البائعين، فارتفع السعر. هذا هو العرض والطلب."))
+    static let moreSellers = (T("More sellers than buyers for {name}", "بائعون أكثر من المشترين لـ{name}"),
+                              T("No news today, but more people wanted to sell {name} than buy it, so the price fell. Moves like this often fade.", "لا أخبار اليوم، لكن عدد من أرادوا بيع {name} فاق عدد المشترين، فانخفض السعر. تحركات كهذه تتلاشى غالبًا."))
     static let wiggle = (T("No big news for {name}", "لا أخبار كبيرة عن {name}"),
                          T("Prices wiggle a little every day as people buy and sell. Small moves are normal.", "الأسعار تتحرك قليلًا كل يوم مع البيع والشراء. التحركات الصغيرة طبيعية."))
 }

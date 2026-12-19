@@ -127,8 +127,8 @@ struct TradeSheet: View {
                        "سيصبح \(Int(weight * 100))٪ من مالك في شركة واحدة. هذا بيض كثير في سلة واحدة!"))
             }
             if side == .buy && company.riskLevel >= 5 {
-                tip("hare.fill", Theme.coral, tr("\(company.name.s) is one of the wildest shares in Nami. It can jump, or drop, 10% in a day.",
-                                                  "\(company.name.s) من أكثر الأسهم جموحًا في نامي. قد تقفز أو تهبط ١٠٪ في يوم."))
+                tip("hare.fill", Theme.coral, tr("\(company.name.s) is one of the wildest shares in Numuu. It can jump, or drop, 10% in a day.",
+                                                  "\(company.name.s) من أكثر الأسهم جموحًا في نُمُوّ. قد تقفز أو تهبط ١٠٪ في يوم."))
             }
             if MarketEngine.shared.isResultsDay(company, model.today + 1) {
                 tip("calendar.badge.exclamationmark", Theme.pink, tr("Results come out tomorrow: expect a bigger move than usual.", "النتائج تصدر غدًا: توقّع تحركًا أكبر من المعتاد."))

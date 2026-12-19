@@ -154,7 +154,7 @@ enum Market {
     ]
 
     static let index = Company(
-        ticker: "N10", name: T("Nami 10 Index", "مؤشر نامي ١٠"), sector: .fund, kind: .fund,
+        ticker: "N10", name: T("Numuu 10 Index", "مؤشر نُمُوّ ١٠"), sector: .fund, kind: .fund,
         about: T("One fund that owns a little of all 10 companies. When you buy it, you own the whole market at once.",
                  "صندوق واحد يملك جزءًا صغيرًا من الشركات العشر كلها. عندما تشتريه تملك السوق كله دفعة واحدة."),
         makes: T("Goes up and down with the whole market.", "يرتفع وينخفض مع السوق كله."),

@@ -26,6 +26,11 @@ struct Ledger {
     var realized: Double = 0
     var bonusTotal: Double = 0
     var values: [(day: Int, value: Double)] = []
+    /// Growth from investing only, starting at 1: bonuses (money added) are taken out, dividends
+    /// count as growth. Parallel to `values`. Used so a N$1,000 reward doesn't look like a +10% day.
+    var growth: [Double] = []
+    /// Bonuses received each day, for "money added" notes on charts.
+    var addedByDay: [Int: Double] = [:]
     var minValueBelowStart = false
     var cameBack = false
 
@@ -47,10 +52,13 @@ struct Ledger {
                     l.dividends.append(Dividend(day: d, ticker: t, amount: amount))
                 }
             }
+            var added = 0.0
             for b in bonusByDay[d] ?? [] {
                 l.cash += b.amount
                 l.bonusTotal += b.amount
+                added += b.amount
             }
+            if added != 0 { l.addedByDay[d] = added }
             for tr in (tradesByDay[d] ?? []).sorted(by: { $0.date < $1.date }) {
                 var h = l.holdings[tr.ticker] ?? Holding(ticker: tr.ticker, shares: 0, cost: 0, since: d)
                 if tr.side == .buy {
@@ -69,6 +77,11 @@ struct Ledger {
                 if h.shares <= 0.000001 { l.holdings[tr.ticker] = nil } else { l.holdings[tr.ticker] = h }
             }
             let v = l.cash + l.holdings.values.reduce(0) { $0 + $1.shares * m.price($1.ticker, d) }
+            if let prev = l.values.last?.value, prev > 0, let g = l.growth.last {
+                l.growth.append(g * max(0, (v - added) / prev))
+            } else {
+                l.growth.append(1)
+            }
             l.values.append((d, v))
             let base = Market.startingCash + l.bonusTotal
             if v < base * 0.98 { l.minValueBelowStart = true }

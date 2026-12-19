@@ -20,7 +20,7 @@ struct ClassCard: View {
                 Spacer()
             }
             if let c = model.state.classInfo {
-                if c.code.hasPrefix("NAMI") {
+                if (c.code.hasPrefix("NUMUU") || c.code.hasPrefix("NAMI")) {
                     DemoClass(info: c)
                 } else {
                     Label(tr("You're in! Your teacher's assignments will show up here.", "انضممت! ستظهر واجبات معلّمك هنا."), systemImage: "checkmark.circle.fill")
@@ -45,7 +45,7 @@ struct ClassCard: View {
                     .foregroundStyle(.white)
                 }
                 if wrong { Text(tr("Codes have at least 4 letters.", "الرمز ٤ أحرف على الأقل.")).font(.small).foregroundStyle(Theme.down) }
-                Text(tr("Try NAMI-DEMO to see a sample class.", "جرّب NAMI-DEMO لرؤية صف تجريبي.")).font(.small).foregroundStyle(Theme.ink3)
+                Text(tr("Try NUMUU-DEMO to see a sample class.", "جرّب NUMUU-DEMO لرؤية صف تجريبي.")).font(.small).foregroundStyle(Theme.ink3)
             }
         }
         .card()

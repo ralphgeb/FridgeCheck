@@ -76,20 +76,20 @@ struct SettingsView: View {
                 } header: {
                     Text(tr("Notifications", "الإشعارات"))
                 } footer: {
-                    Text(tr("Each morning Nami tells you the biggest move and why. Plus a nudge in the evening if your streak needs it.",
-                            "كل صباح تخبرك «نامي» بأكبر تحرك وسببه، مع تذكير مسائي إذا احتاجت سلسلتك ذلك."))
+                    Text(tr("Each morning Numuu tells you the biggest move and why. Plus a nudge in the evening if your streak needs it.",
+                            "كل صباح يخبرك «نُمُوّ» بأكبر تحرك وسببه، مع تذكير مسائي إذا احتاجت سلسلتك ذلك."))
                 }
 
                 Section(tr("Parents and teachers", "للأهل والمعلمين")) {
                     InfoRow(symbol: "dollarsign.circle", color: Theme.up,
-                            text: tr("No real money, ever. Nami money can't be bought, spent or cashed out.", "لا مال حقيقي أبدًا. مال «نامي» لا يُشترى ولا يُنفق ولا يُسحب."))
+                            text: tr("No real money, ever. Numuu money can't be bought, spent or cashed out.", "لا مال حقيقي أبدًا. مال «نُمُوّ» لا يُشترى ولا يُنفق ولا يُسحب."))
                     InfoRow(symbol: "hand.raised.fill", color: Theme.sky,
                             text: tr("No ads, no chat, no accounts. Progress stays on this device.", "لا إعلانات ولا دردشة ولا حسابات. التقدم يبقى على هذا الجهاز."))
                     InfoRow(symbol: "building.2", color: Theme.violet,
                             text: tr("All companies are made up. Lessons follow school money-skills topics: markets, risk, diversification, compounding.",
                                      "كل الشركات خيالية. الدروس تتبع مواضيع المهارات المالية المدرسية: الأسواق والمخاطرة والتنويع والنمو المركّب."))
                     InfoRow(symbol: "person.3.fill", color: Theme.indigo,
-                            text: tr("Nami for schools (classes, set homework, an iPad teacher view) is coming.", "«نامي للمدارس» (صفوف وواجبات ولوحة للمعلم على الآيباد) قادم قريبًا."))
+                            text: tr("Numuu for schools (classes, set homework, an iPad teacher view) is coming.", "«نُمُوّ للمدارس» (صفوف وواجبات ولوحة للمعلم على الآيباد) قادم قريبًا."))
                 }
 
                 Section {
@@ -104,7 +104,7 @@ struct SettingsView: View {
                     HStack {
                         Spacer()
                         VStack(spacing: 4) {
-                            Text("Nami").font(.rounded(15, .bold)).foregroundStyle(Theme.ink2)
+                            Text("Numuu").font(.rounded(15, .bold)).foregroundStyle(Theme.ink2)
                             Text(tr("Version 1.0 · Made for curious minds", "الإصدار ١٫٠ · لعقول فضولية")).font(.tiny).foregroundStyle(Theme.ink3)
                         }
                         Spacer()

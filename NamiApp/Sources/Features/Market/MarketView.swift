@@ -133,7 +133,7 @@ struct MarketPulse: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("Nami 10 Index", "مؤشر نامي ١٠")).font(.small).foregroundStyle(Theme.ink2)
+                    Text(tr("Numuu 10 Index", "مؤشر نُمُوّ ١٠")).font(.small).foregroundStyle(Theme.ink2)
                     Text(Fmt.num(model.price("N10"), decimals: 2)).font(.big).foregroundStyle(Theme.ink)
                 }
                 Spacer()

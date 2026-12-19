@@ -146,13 +146,13 @@ struct Glossary: Identifiable {
     static let risk = Glossary(id: "risk", title: T("Risk", "المخاطرة"),
         body: T("How much and how unpredictably the price moves. More dots = bigger swings, up and down.", "مقدار تحرك السعر ومدى صعوبة توقعه. نقاط أكثر = تأرجح أكبر صعودًا وهبوطًا."))
     static let dividend = Glossary(id: "dividend", title: T("Dividend", "توزيعات الأرباح"),
-        body: T("Cash a company pays its owners from its profit, a few times a year. In Nami it's paid on results day.", "نقد تدفعه الشركة لمالكيها من ربحها عدة مرات في السنة. في «نامي» يُدفع في يوم النتائج."))
+        body: T("Cash a company pays its owners from its profit, a few times a year. In Numuu it's paid on results day.", "نقد تدفعه الشركة لمالكيها من ربحها عدة مرات في السنة. في «نُمُوّ» يُدفع في يوم النتائج."))
     static let range = Glossary(id: "range", title: T("1-year range", "نطاق السنة"),
         body: T("The lowest and highest price over the past year. A wide range means a bumpy ride.", "أدنى وأعلى سعر خلال السنة الماضية. النطاق الواسع يعني رحلة متقلبة."))
     static let avgCost = Glossary(id: "avg", title: T("Average cost", "متوسط التكلفة"),
         body: T("What you paid per share on average. If the price is above it, you're up.", "ما دفعته لكل سهم في المتوسط. إذا كان السعر أعلى منه فأنت رابح."))
     static let index = Glossary(id: "index", title: T("Benchmark", "المقياس"),
-        body: T("The dashed line is the Nami 10 Index: what you'd have if you'd simply bought the whole market. Can your picks beat it?", "الخط المتقطع هو مؤشر «نامي ١٠»: ما كنت ستحصل عليه لو اشتريت السوق كله ببساطة. هل تتفوق اختياراتك عليه؟"))
+        body: T("The dashed line is the Numuu 10 Index: what you'd have if you'd simply bought the whole market. Can your picks beat it?", "الخط المتقطع هو مؤشر «نُمُوّ ١٠»: ما كنت ستحصل عليه لو اشتريت السوق كله ببساطة. هل تتفوق اختياراتك عليه؟"))
     static let cash = Glossary(id: "cash", title: T("Cash", "النقد"),
         body: T("Money not invested yet. It doesn't grow, but it's ready when you spot a chance, and it never falls.", "مال لم يُستثمر بعد. لا ينمو، لكنه جاهز حين ترى فرصة، ولا ينخفض أبدًا."))
 }

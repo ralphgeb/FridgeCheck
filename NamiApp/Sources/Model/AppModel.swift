@@ -392,13 +392,12 @@ final class AppModel: ObservableObject {
         return state.badges.keys.filter { !before.contains($0) }.compactMap { Badges.badge($0) }
     }
 
-    /// Your return since your first trade vs the Nami 10 over the same days.
+    /// Your return since your first trade vs the Numuu 10 over the same days.
     var vsIndex: (mine: Double, index: Double, days: Int)? {
         guard let first = state.trades.map(\.day).min() else { return nil }
         let l = ledger
-        guard let start = l.values.first(where: { $0.day == first }) else { return nil }
-        let bonusesSince = state.bonuses.filter { $0.day > first }.reduce(0) { $0 + $1.amount }
-        let mine = (l.value - bonusesSince) / max(1, start.value) - 1
+        guard let i = l.values.firstIndex(where: { $0.day == first }), let g = l.growth.last, l.growth[i] > 0 else { return nil }
+        let mine = g / l.growth[i] - 1
         let idx = market.price("N10", today) / market.price("N10", first) - 1
         return (mine, idx, today - first)
     }
@@ -408,8 +407,8 @@ final class AppModel: ObservableObject {
     func joinClass(_ code: String) -> Bool {
         let c = code.trimmingCharacters(in: .whitespaces).uppercased()
         guard c.count >= 4 else { return false }
-        state.classInfo = ClassInfo(code: c, name: c.hasPrefix("NAMI") ? "8B Money Club" : "Class \(c)",
-                                    teacher: c.hasPrefix("NAMI") ? "Ms. Haddad" : "", joinedDay: today)
+        state.classInfo = ClassInfo(code: c, name: (c.hasPrefix("NUMUU") || c.hasPrefix("NAMI")) ? "8B Money Club" : "Class \(c)",
+                                    teacher: (c.hasPrefix("NUMUU") || c.hasPrefix("NAMI")) ? "Ms. Haddad" : "", joinedDay: today)
         earn("classmate")
         return true
     }

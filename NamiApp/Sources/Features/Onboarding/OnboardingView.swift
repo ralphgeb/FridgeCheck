@@ -105,7 +105,8 @@ struct OnboardingView: View {
             Spacer(minLength: 40)
             Logo(size: 110)
             VStack(spacing: 6) {
-                Text("Nami · نامي").font(.hero).foregroundStyle(Theme.ink)
+                Text("Numuu · نُمُوّ").font(.hero).foregroundStyle(Theme.ink)
+                Text("Small investor · المستثمر الصغير").font(.rounded(15, .semibold)).foregroundStyle(Theme.ink2)
                 Text("Choose your language · اختر لغتك").font(.body2).foregroundStyle(Theme.ink2)
             }
             VStack(spacing: 12) {
@@ -237,8 +238,8 @@ struct OnboardingView: View {
             Chip(text: tr("Your practice money", "مال التدريب"), symbol: "banknote.fill", color: Theme.sun)
             LessonVisual(visual: .coins)
             Text(tr("Here's N$10,000 to start", "إليك ١٠٬٠٠٠ للبداية")).font(.big).foregroundStyle(Theme.ink)
-            Text(tr("Nami money is pretend: you can't buy it or spend it, so mistakes cost nothing. Finish chapters and homework to earn more.",
-                    "مال «نامي» افتراضي: لا يمكنك شراؤه أو إنفاقه، لذلك الأخطاء لا تكلّف شيئًا. أنهِ الفصول والواجبات لتربح المزيد."))
+            Text(tr("Numuu money is pretend: you can't buy it or spend it, so mistakes cost nothing. Finish chapters and homework to earn more.",
+                    "مال «نُمُوّ» افتراضي: لا يمكنك شراؤه أو إنفاقه، لذلك الأخطاء لا تكلّف شيئًا. أنهِ الفصول والواجبات لتربح المزيد."))
                 .font(.rounded(18)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             LessonVisual(visual: .morning)
             Text(tr("Every morning at 6:00 the market moves. You'll see what happened and why, then choose: buy, sell or hold.",
@@ -251,7 +252,7 @@ struct OnboardingView: View {
         VStack(spacing: 18) {
             Text(tr("Make it yours", "اجعله خاصًا بك")).font(.big).foregroundStyle(Theme.ink)
             AvatarPicker(name: $name, emoji: $emoji, color: $color)
-            Text(tr("Just a first name. Nami never asks for your email or anything else.", "الاسم الأول فقط. «نامي» لا تطلب بريدك الإلكتروني أو أي شيء آخر."))
+            Text(tr("Just a first name. Numuu never asks for your email or anything else.", "الاسم الأول فقط. «نُمُوّ» لا يطلب بريدك الإلكتروني أو أي شيء آخر."))
                 .font(.small).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
         }
     }
@@ -319,16 +320,34 @@ struct Logo: View {
             .fill(Theme.brandGradient)
             .frame(width: size, height: size)
             .overlay {
-                ZStack {
-                    LinePath(values: [2, 5, 4, 8, 7, 11], progress: 1)
-                        .stroke(.white, style: StrokeStyle(lineWidth: size * 0.07, lineCap: .round, lineJoin: .round))
-                        .padding(size * 0.2)
-                    Image(systemName: "leaf.fill").font(.system(size: size * 0.22, weight: .bold)).foregroundStyle(Theme.mint)
-                        .offset(x: size * 0.28, y: -size * 0.3)
+                // Numuu's mark: two solid "u"s side by side, like two front teeth.
+                HStack(spacing: size * 0.04) {
+                    ToothShape().fill(.white)
+                    ToothShape().fill(.white)
                 }
+                .frame(width: size * 0.53, height: size * 0.37)
+                .offset(y: size * 0.01)
+                .shadow(color: Theme.indigo.opacity(0.35), radius: size * 0.03, y: size * 0.02)
                 .environment(\.layoutDirection, .leftToRight)
             }
             .shadow(color: Theme.violet.opacity(0.4), radius: size * 0.15, y: size * 0.08)
+    }
+}
+
+/// A filled "u": soft top corners and a fully round bottom.
+struct ToothShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let R = r.width / 2
+        let c = r.width * 0.18
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY + c))
+        p.addQuadCurve(to: CGPoint(x: r.minX + c, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + c), control: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - R))
+        p.addArc(center: CGPoint(x: r.midX, y: r.maxY - R), radius: R, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
+        p.closeSubpath()
+        return p
     }
 }
 

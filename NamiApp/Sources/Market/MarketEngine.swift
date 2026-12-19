@@ -137,8 +137,10 @@ final class MarketEngine {
         let big = max(abs(p.market), abs(p.sector), abs(p.own))
         let t: (T, T)
         let kind: NewsKind
-        if abs(move) < c.vol * 0.6 || big == abs(p.own) {
+        if abs(move) < c.vol * 0.6 {
             t = fill(NewsBook.wiggle, name, nameAr); kind = .wiggle
+        } else if big == abs(p.own) {
+            t = fill(move >= 0 ? NewsBook.moreBuyers : NewsBook.moreSellers, name, nameAr); kind = .wiggle
         } else if big == abs(p.market) {
             t = fill(NewsBook.withMarket, name, nameAr); kind = .withMarket
         } else {

@@ -34,21 +34,40 @@ struct PortfolioView: View {
 
     private var valueCard: some View {
         let l = model.ledger
-        let pts = l.values.filter { $0.day >= model.today - range.days }.map { ChartPoint(day: $0.day, value: $0.value) }
+        // The line shows growth from investing only: rewards for learning are added money, not
+        // gains, so they're taken out (otherwise every finished chapter looks like a +10% day).
+        let idx = l.values.indices.filter { l.values[$0].day >= model.today - range.days }
+        let first = idx.first
+        let startValue = first.map { l.values[$0].value } ?? l.value
+        let startGrowth = first.map { l.growth[$0] } ?? 1
+        let pts: [ChartPoint] = idx.map { i in
+            ChartPoint(day: l.values[i].day, value: startGrowth > 0 ? startValue * l.growth[i] / startGrowth : l.values[i].value)
+        }
         let bench: [ChartPoint]? = {
-            guard showIndex, let first = pts.first else { return nil }
-            let base = MarketEngine.shared.price("N10", first.day)
-            return pts.map { ChartPoint(day: $0.day, value: first.value * MarketEngine.shared.price("N10", $0.day) / base) }
+            guard showIndex, let p0 = pts.first else { return nil }
+            let base = MarketEngine.shared.price("N10", p0.day)
+            return pts.map { ChartPoint(day: $0.day, value: p0.value * MarketEngine.shared.price("N10", $0.day) / base) }
         }()
-        let shown = scrub?.value ?? l.value
-        let firstV = pts.first?.value ?? l.value
+        let scrubIndex = scrub.flatMap { s in idx.first { l.values[$0].day == s.day } }
+        let shown = scrubIndex.map { l.values[$0].value } ?? l.value
+        let pct: Double = {
+            guard let f = first, let e = scrubIndex ?? idx.last, l.growth[f] > 0 else { return 0 }
+            return l.growth[e] / l.growth[f] - 1
+        }()
+        let firstDay = first.map { l.values[$0].day }
+        let added = l.addedByDay.filter { k, _ in k > (firstDay ?? .max) }.values.reduce(0, +)
         return VStack(alignment: .leading, spacing: 10) {
             Text(tr("Total value", "القيمة الإجمالية")).font(.small).foregroundStyle(Theme.ink2)
             Text(Fmt.money(shown, decimals: 2)).font(.hero).foregroundStyle(Theme.ink).minimumScaleFactor(0.6).lineLimit(1)
             HStack(spacing: 8) {
-                ChangePill(change: firstV > 0 ? shown / firstV - 1 : 0, big: true)
-                Text(scrub.map { Fmt.date($0.date, "d MMM") } ?? tr("this period", "هذه الفترة")).font(.small).foregroundStyle(Theme.ink2)
+                ChangePill(change: pct, big: true)
+                Text(scrub.map { Fmt.date($0.date, "d MMM") } ?? tr("from investing", "من الاستثمار")).font(.small).foregroundStyle(Theme.ink2)
                 Spacer()
+            }
+            if added > 0 && scrub == nil {
+                Label(tr("+\(Fmt.money(added)) earned from lessons this period. Not counted as growth.",
+                         "+\(Fmt.money(added)) ربحتها من الدروس في هذه الفترة، ولا تُحسب نموًا."), systemImage: "gift.fill")
+                    .font(.tiny).foregroundStyle(Theme.ink3)
             }
             if pts.count > 1 {
                 PriceChart(points: pts, benchmark: bench, height: 200, baseline: nil) { scrub = $0 }
@@ -61,7 +80,7 @@ struct PortfolioView: View {
                 Toggle(isOn: $showIndex) {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 1).stroke(Theme.ink3, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 18, height: 2)
-                        Text(tr("Compare with Nami 10", "قارن مع نامي ١٠")).font(.small).foregroundStyle(Theme.ink2)
+                        Text(tr("Compare with Numuu 10", "قارن مع نُمُوّ ١٠")).font(.small).foregroundStyle(Theme.ink2)
                     }
                 }
                 .tint(Theme.violet)
@@ -78,7 +97,7 @@ struct PortfolioView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ahead ? tr("You're beating the market", "أنت تتفوّق على السوق") : tr("The market is ahead of you", "السوق متقدّم عليك"))
                     .font(.h3).foregroundStyle(Theme.ink)
-                Text(tr("You \(Fmt.pct(v.mine)) · Nami 10 \(Fmt.pct(v.index)) · \(v.days) days", "أنت \(Fmt.pct(v.mine)) · نامي ١٠ \(Fmt.pct(v.index)) · \(v.days) يومًا"))
+                Text(tr("You \(Fmt.pct(v.mine)) · Numuu 10 \(Fmt.pct(v.index)) · \(v.days) days", "أنت \(Fmt.pct(v.mine)) · نُمُوّ ١٠ \(Fmt.pct(v.index)) · \(v.days) يومًا"))
                     .font(.small).foregroundStyle(Theme.ink2)
             }
         }

@@ -22,7 +22,7 @@ enum Badges {
         Badge(id: "thinker", kind: .badge, title: T("Thinker", "المفكّر"), how: T("Write a reason for 10 trades", "اكتب سببًا لـ١٠ صفقات"), symbol: "lightbulb.fill", color: Theme.sun),
         Badge(id: "inGreen", kind: .badge, title: T("In the green", "في المنطقة الخضراء"), how: T("Sell something for a profit", "بِع شيئًا بربح"), symbol: "arrow.up.right.circle.fill", color: Theme.up),
         Badge(id: "diversified", kind: .badge, title: T("Basket builder", "باني السلال"), how: T("Own 4 business areas at once", "امتلك ٤ مجالات عمل في وقت واحد"), symbol: "square.grid.2x2.fill", color: Theme.mint),
-        Badge(id: "wholeMarket", kind: .badge, title: T("Whole market", "السوق كله"), how: T("Own the Nami 10 Index", "امتلك مؤشر «نامي ١٠»"), symbol: "square.grid.3x3.fill", color: Theme.grape),
+        Badge(id: "wholeMarket", kind: .badge, title: T("Whole market", "السوق كله"), how: T("Own the Numuu 10 Index", "امتلك مؤشر «نُمُوّ ١٠»"), symbol: "square.grid.3x3.fill", color: Theme.grape),
         Badge(id: "safetyNet", kind: .badge, title: T("Safety net", "شبكة الأمان"), how: T("Put money in Safe Saver", "ضع مالًا في الحصّالة الآمنة"), symbol: "lock.shield.fill", color: Color(hex: 0x8A94A6)),
         Badge(id: "dividend", kind: .badge, title: T("Paid to wait", "مكافأة الانتظار"), how: T("Receive a dividend", "احصل على توزيعات أرباح"), symbol: "gift.fill", color: Theme.teal),
         Badge(id: "patient", kind: .badge, title: T("Patient planter", "الزارع الصبور"), how: T("Hold one investment for 30 market days", "احتفظ باستثمار ٣٠ يوم تداول"), symbol: "leaf.fill", color: Theme.lime),
@@ -34,12 +34,12 @@ enum Badges {
 
         Badge(id: "homework1", kind: .trophy, title: T("First homework", "أول واجب"), how: T("Finish any chapter's homework", "أنهِ واجب أي فصل"), symbol: "backpack.fill", color: Theme.coral),
         Badge(id: "halfway", kind: .trophy, title: T("Halfway hero", "بطل منتصف الطريق"), how: T("Finish 4 chapters", "أنهِ ٤ فصول"), symbol: "flag.fill", color: Theme.sky),
-        Badge(id: "graduate", kind: .trophy, title: T("Nami graduate", "خرّيج نامي"), how: T("Finish all 8 chapters", "أنهِ الفصول الثمانية كلها"), symbol: "graduationcap.fill", color: Theme.sun),
+        Badge(id: "graduate", kind: .trophy, title: T("Numuu graduate", "خرّيج نُمُوّ"), how: T("Finish all 8 chapters", "أنهِ الفصول الثمانية كلها"), symbol: "graduationcap.fill", color: Theme.sun),
         Badge(id: "xp1000", kind: .trophy, title: T("1,000 XP", "١٠٠٠ نقطة خبرة"), how: T("Earn 1,000 XP", "اجمع ١٠٠٠ نقطة خبرة"), symbol: "star.circle.fill", color: Theme.violet),
         Badge(id: "return5", kind: .trophy, title: T("Bronze investor", "المستثمر البرونزي"), how: T("Grow your portfolio 5%", "نمِّ محفظتك ٥٪"), symbol: "medal.fill", color: Color(hex: 0xCD7F32)),
         Badge(id: "return15", kind: .trophy, title: T("Silver investor", "المستثمر الفضي"), how: T("Grow your portfolio 15%", "نمِّ محفظتك ١٥٪"), symbol: "medal.fill", color: Color(hex: 0xA8B3C7)),
         Badge(id: "return30", kind: .trophy, title: T("Gold investor", "المستثمر الذهبي"), how: T("Grow your portfolio 30%", "نمِّ محفظتك ٣٠٪"), symbol: "medal.fill", color: Theme.sun),
-        Badge(id: "beatIndex", kind: .trophy, title: T("Index beater", "متفوق على المؤشر"), how: T("Beat the Nami 10 over 20+ market days", "تفوّق على «نامي ١٠» خلال ٢٠ يوم تداول أو أكثر"), symbol: "trophy.fill", color: Theme.mint),
+        Badge(id: "beatIndex", kind: .trophy, title: T("Index beater", "متفوق على المؤشر"), how: T("Beat the Numuu 10 over 20+ market days", "تفوّق على «نُمُوّ ١٠» خلال ٢٠ يوم تداول أو أكثر"), symbol: "trophy.fill", color: Theme.mint),
     ]
 
     static func badge(_ id: String) -> Badge? { all.first { $0.id == id } }

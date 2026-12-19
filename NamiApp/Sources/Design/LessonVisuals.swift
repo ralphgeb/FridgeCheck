@@ -271,7 +271,7 @@ private struct NewsPaper: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: "newspaper.fill").foregroundStyle(Theme.pink)
-                Text(tr("NAMI MORNING NEWS", "أخبار نامي الصباحية")).font(.tiny).foregroundStyle(Theme.ink2)
+                Text(tr("NUMUU MORNING NEWS", "أخبار نُمُوّ الصباحية")).font(.tiny).foregroundStyle(Theme.ink2)
                 Spacer()
                 ChangePill(change: 0.064)
             }

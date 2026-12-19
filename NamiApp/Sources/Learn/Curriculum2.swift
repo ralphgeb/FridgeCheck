@@ -93,8 +93,8 @@ extension Curriculum {
             ]),
             Lesson(id: "6.2", title: T("Results day", "يوم النتائج"), symbol: "doc.text.magnifyingglass", cards: [
                 info(T("Report cards for companies", "بطاقات تقييم للشركات"),
-                     T("Every 3 months, companies share their results: how much they sold and earned. In Nami, the morning brief warns you the day before.",
-                       "كل ٣ أشهر تعلن الشركات نتائجها: كم باعت وكم ربحت. في «نامي» ينبّهك موجز الصباح قبلها بيوم."),
+                     T("Every 3 months, companies share their results: how much they sold and earned. In Numuu, the morning brief warns you the day before.",
+                       "كل ٣ أشهر تعلن الشركات نتائجها: كم باعت وكم ربحت. في «نُمُوّ» ينبّهك موجز الصباح قبلها بيوم."),
                      .icon("doc.text.magnifyingglass", Theme.pink)),
                 info(T("Big moves both ways", "تحركات كبيرة في الاتجاهين"),
                      T("Results days often bring the biggest moves of the season, up or down. Even experts can't tell which way.",
@@ -117,7 +117,7 @@ extension Curriculum {
                        [T("Buy fast before it's too late", "الشراء بسرعة قبل فوات الأوان"), T("Pause and ask: why is it up, and does it fit my plan?", "التوقف والسؤال: لماذا ارتفعت، وهل تناسب خطتي؟"), T("Borrow money to buy more", "اقتراض المال لشراء المزيد")], 1,
                        T("A pause beats a panic. Write your reason before every trade.", "التوقف أفضل من الذعر. اكتب سببك قبل كل صفقة.")),
                 truth(T("Writing down why you buy helps you make calmer decisions.", "كتابة سبب الشراء تساعدك على اتخاذ قرارات أهدأ."), true,
-                      T("That's why Nami asks 'why?' on every trade. Check your journal later!", "لهذا تسأل «نامي» «لماذا؟» في كل صفقة. راجع مذكراتك لاحقًا!")),
+                      T("That's why Numuu asks 'why?' on every trade. Check your journal later!", "لهذا يسأل «نُمُوّ» «لماذا؟» في كل صفقة. راجع مذكراتك لاحقًا!")),
             ]),
             Lesson(id: "6.4", title: T("Spot the scam", "اكتشف الاحتيال"), symbol: "exclamationmark.shield.fill", cards: [
                 info(T("Too good to be true", "أجمل من أن يكون حقيقيًا"),
@@ -162,8 +162,8 @@ extension Curriculum {
             ]),
             Lesson(id: "7.2", title: T("Dividends", "توزيعات الأرباح"), symbol: "gift.fill", cards: [
                 info(T("Paid to own", "تُدفع لك لأنك مالك"),
-                     T("Some companies share part of their profit with owners as cash: a dividend. In Nami, SnackWave, FreshBasket, SunPeak, Stride and Medix pay dividends on results day.",
-                       "بعض الشركات تتقاسم جزءًا من ربحها مع المالكين نقدًا: هذه توزيعات الأرباح. في «نامي» تدفع سناك ويف وفريش باسكت وصن بيك وسترايد وميديكس توزيعات في يوم النتائج."),
+                     T("Some companies share part of their profit with owners as cash: a dividend. In Numuu, SnackWave, FreshBasket, SunPeak, Stride and Medix pay dividends on results day.",
+                       "بعض الشركات تتقاسم جزءًا من ربحها مع المالكين نقدًا: هذه توزيعات الأرباح. في «نُمُوّ» تدفع سناك ويف وفريش باسكت وصن بيك وسترايد وميديكس توزيعات في يوم النتائج."),
                      .icon("gift.fill", Theme.teal)),
                 choice(T("You own 100 shares and the company pays N$0.50 per share. You get…", "تملك ١٠٠ سهم والشركة تدفع ٠٫٥٠ لكل سهم. ستحصل على…"),
                        [T("N$5", "٥"), T("N$50", "٥٠"), T("N$500", "٥٠٠")], 1,

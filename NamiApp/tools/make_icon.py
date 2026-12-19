@@ -1,11 +1,15 @@
-"""Draws Nami's app icon: a violet-to-coral gradient with a rising chart line that ends in a sprout."""
-import math, sys
+"""Draws Numuu's app icon: two solid "u" shapes, side by side like two front teeth, on the brand gradient."""
+import sys
 from PIL import Image, ImageDraw, ImageFilter
 
 S = 1024
+SS = 4                      # supersampling for smooth edges
+W = S * SS
 out = sys.argv[1] if len(sys.argv) > 1 else "icon.png"
-img = Image.new("RGB", (S, S))
-px = img.load()
+
+# background: violet -> grape -> coral diagonal gradient
+bg = Image.new("RGB", (S, S))
+px = bg.load()
 a, b, c = (92, 60, 255), (178, 76, 255), (255, 110, 140)
 for y in range(S):
     for x in range(S):
@@ -15,32 +19,44 @@ for y in range(S):
         else:
             u = (t - 0.5) / 0.5; col = [int(b[i] + (c[i] - b[i]) * u) for i in range(3)]
         px[x, y] = tuple(col)
-
-# soft glow
 glow = Image.new("L", (S, S), 0)
-ImageDraw.Draw(glow).ellipse((180, 120, 980, 920), fill=90)
-glow = glow.filter(ImageFilter.GaussianBlur(160))
-img = Image.composite(Image.new("RGB", (S, S), (255, 255, 255)), img, glow.point(lambda v: v // 3))
+ImageDraw.Draw(glow).ellipse((160, 100, 960, 900), fill=90)
+glow = glow.filter(ImageFilter.GaussianBlur(170))
+bg = Image.composite(Image.new("RGB", (S, S), (255, 255, 255)), bg, glow.point(lambda v: v // 3))
 
-d = ImageDraw.Draw(img)
-pts = [(170, 760), (330, 640), (450, 700), (610, 480), (720, 540), (820, 330)]
-d.line(pts, fill=(255, 255, 255), width=64, joint="curve")
-for p in pts[:-1]:
-    d.ellipse((p[0] - 32, p[1] - 32, p[0] + 32, p[1] + 32), fill=(255, 255, 255))
-# sprout leaves at the tip
-tip = pts[-1]
-def leaf(cx, cy, ang, size, fill):
-    pts = []
-    for i in range(60):
-        t = i / 59 * math.pi
-        r = size * math.sin(t)
-        x = (i / 59) * size * 1.6
-        y = r * 0.45
-        pts.append((x, y))
-    pts += [(x, -y) for (x, y) in reversed(pts)]
-    ca, sa = math.cos(ang), math.sin(ang)
-    d.polygon([(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in pts], fill=fill)
-leaf(tip[0], tip[1], -math.pi / 2.8, 150, (46, 230, 166))
-leaf(tip[0], tip[1], -math.pi / 1.3, 120, (160, 255, 214))
-d.ellipse((tip[0] - 40, tip[1] - 40, tip[0] + 40, tip[1] + 40), fill=(255, 255, 255))
+# the two teeth ("uu"): flat-ish top, fully round bottom
+tw, th, gap, top_r = 250, 380, 40, 46
+x0 = (S - (2 * tw + gap)) // 2
+y0 = (S - th) // 2 + 10
+
+def tooth_mask(x, y):
+    m = Image.new("L", (W, W), 0)
+    d = ImageDraw.Draw(m)
+    X, Y, w, h, r = x * SS, y * SS, tw * SS, th * SS, top_r * SS
+    R = w // 2
+    d.rounded_rectangle((X, Y, X + w, Y + h - R), radius=r, fill=255)   # body with soft top corners
+    d.rectangle((X, Y + r, X + w, Y + h - R), fill=255)
+    d.ellipse((X, Y + h - 2 * R, X + w, Y + h), fill=255)                # round bottom of the u
+    return m
+
+mask = Image.new("L", (W, W), 0)
+for i in range(2):
+    mask = Image.composite(Image.new("L", (W, W), 255), mask, tooth_mask(x0 + i * (tw + gap), y0))
+mask = mask.resize((S, S), Image.LANCZOS)
+
+# soft drop shadow
+shadow = mask.filter(ImageFilter.GaussianBlur(28)).point(lambda v: int(v * 0.35))
+shadow = Image.new("L", (S, S), 0).copy()
+shadow.paste(mask.filter(ImageFilter.GaussianBlur(28)).point(lambda v: int(v * 0.35)), (0, 22))
+img = Image.composite(Image.new("RGB", (S, S), (60, 20, 120)), bg, shadow)
+
+# white teeth with a faint lilac shade at the bottom for depth
+tooth = Image.new("RGB", (S, S))
+tp = tooth.load()
+for y in range(S):
+    k = max(0.0, min(1.0, (y - y0) / th))
+    col = (int(255 - 18 * k), int(255 - 22 * k), 255)
+    for x in range(S):
+        tp[x, y] = col
+img = Image.composite(tooth, img, mask)
 img.save(out)

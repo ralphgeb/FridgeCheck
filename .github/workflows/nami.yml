@@ -1,4 +1,4 @@
-name: Nami – build, screenshots and Appetize
+name: Numuu – build, screenshots and Appetize
 
 # Nami, the investing-for-kids app (NamiApp/). On every push that touches it: build for the iOS
 # Simulator, photograph the main screens on an iPhone (English and Arabic) and an iPad, commit the
@@ -113,14 +113,27 @@ jobs:
           shot "$P" "phone-en-light-2-learn" 6 -namiDemo -namiLang en -namiTab 1
           xcrun simctl shutdown "$P"
 
-          T=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.iPad-Pro[^)]*" | tail -1)
-          [ -z "$T" ] && T=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.iPad[^)]*" | tail -1)
-          echo "iPad type: $T"
-          I=$(boot ipad "$T" | tail -1)
+          # newest iPad types first (old ones like the 1st-gen iPad Pro don't run current iOS)
+          xcrun simctl list devicetypes -j | python3 -c "
+          import json,sys
+          t=[d['identifier'] for d in json.load(sys.stdin)['devicetypes'] if d.get('productFamily')=='iPad']
+          t.reverse(); t.sort(key=lambda x: 'Pro-13' not in x)
+          print('\\n'.join(t))" > ipads.txt
+          head -5 ipads.txt
+          I=""
+          while read -r T; do
+            for rt in $(cat runtimes.txt); do
+              I=$(xcrun simctl create ipad "$T" "$rt" 2>/dev/null) && { echo "iPad: $T on $rt"; break 2; }
+            done
+          done < ipads.txt
+          xcrun simctl boot "$I"; xcrun simctl bootstatus "$I" -b >/dev/null
+          xcrun simctl status_bar "$I" override --time "9:41" --batteryLevel 100 --batteryState charged --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$I" "$APP"
           xcrun simctl ui "$I" appearance dark
           shot "$I" "ipad-en-1-today" 8 -namiDemo -namiLang en -namiTab 0
           shot "$I" "ipad-en-2-learn" 6 -namiDemo -namiLang en -namiTab 1
           shot "$I" "ipad-ar-3-portfolio" 6 -namiDemo -namiLang ar -namiTab 3
+          shot "$I" "ipad-en-4-company" 7 -namiDemo -namiLang en -namiTab 2 -namiCompany PXL
           xcrun simctl shutdown "$I"
           ls -la "$OUT"
 

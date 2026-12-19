@@ -64,7 +64,7 @@ enum DemoData {
         for id in ["firstLesson", "firstTrade", "streak3", "streak7", "perfect", "inGreen", "diversified", "safetyNet", "earlyBird", "homework1", "quiz7", "classmate"] {
             s.badges[id] = m.opening(of: start + 10)
         }
-        s.classInfo = ClassInfo(code: "NAMI-8B", name: "8B Money Club", teacher: "Ms. Haddad", joinedDay: start + 3)
+        s.classInfo = ClassInfo(code: "NUMUU-8B", name: "8B Money Club", teacher: "Ms. Haddad", joinedDay: start + 3)
         s.lastSeenDay = today
         return s
     }

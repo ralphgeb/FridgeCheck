@@ -21,7 +21,7 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
-        CFBundleDisplayName: Nami
+        CFBundleDisplayName: Numuu
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, ar]
         CFBundleAllowMixedLocalizations: true
