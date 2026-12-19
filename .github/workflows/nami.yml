@@ -1,0 +1,171 @@
+name: Nami – build, screenshots and Appetize
+
+# Nami, the investing-for-kids app (NamiApp/). On every push that touches it: build for the iOS
+# Simulator, photograph the main screens on an iPhone (English and Arabic) and an iPad, commit the
+# pictures to NamiApp/screens, publish the simulator build as the nami-simulator-latest release,
+# and (with the APPETIZE_API_TOKEN secret) put it on Appetize so it can be tried in a browser.
+on:
+  push:
+    paths:
+      - "NamiApp/**"
+      - ".github/workflows/nami.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nami-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nami:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: NamiApp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest released Xcode
+        run: |
+          best=""; bestv=0
+          for x in $(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE "beta|rc|preview"); do
+            v=$(DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version 2>/dev/null | awk 'NR==1{print $2}')
+            n=$(echo "$v" | awk -F. '{printf "%d%03d%03d", $1, $2, $3}')
+            if [ -n "$v" ] && [ "$n" -gt "$bestv" ]; then best=$x; bestv=$n; fi
+          done
+          if [ -n "$best" ]; then sudo xcode-select -s "$best/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Build for the simulator
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          set -o pipefail
+          xcodebuild build -project Nami.xcodeproj -scheme Nami -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: .*(will never|unused)|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log || { echo "::group::errors"; grep -E "error:" build.log | sort -u | head -60; echo "::endgroup::"; exit 1; }
+
+      - name: Keep the build log if it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nami-build-log
+          path: NamiApp/build.log
+
+      - name: Photograph the screens
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          set +e
+          APP=$(ls -d build/Build/Products/Debug-iphonesimulator/Nami.app)
+          OUT="$GITHUB_WORKSPACE/shots"; rm -rf "$OUT"; mkdir -p "$OUT"
+          RT=$(xcrun simctl list runtimes -j | python3 -c "
+          import json,sys
+          r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]
+          r.sort(key=lambda x:[int(p) for p in x['version'].split('.')], reverse=True)
+          print(r[0]['identifier'])")
+          echo "Runtime: $RT"
+          limited() {
+            "$@" & local pid=$!
+            ( sleep 90; kill -9 $pid 2>/dev/null && echo "!! gave up: $*" ) & local dog=$!
+            wait $pid; local rc=$?; kill $dog 2>/dev/null; return $rc
+          }
+          boot() {
+            local udid=$(xcrun simctl create "$1" "$2" "$RT")
+            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
+            xcrun simctl status_bar "$udid" override --time "9:41" --batteryLevel 100 --batteryState charged --cellularBars 4 --wifiBars 3
+            xcrun simctl install "$udid" "$APP"
+            echo "$udid"
+          }
+          shot() {   # shot UDID NAME WAIT args...
+            local u=$1 n=$2 w=$3; shift 3
+            limited xcrun simctl launch --terminate-running-process "$u" com.ralphgeb.nami "$@" </dev/null >/dev/null
+            sleep "$w"
+            limited xcrun simctl io "$u" screenshot "$OUT/$n.png" >/dev/null && echo "📸 $n"
+          }
+
+          P=$(boot phone com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro | tail -1)
+          xcrun simctl ui "$P" appearance dark
+          for L in en ar; do
+            shot "$P" "phone-$L-1-today" 7 -namiDemo -namiLang $L -namiTab 0
+            shot "$P" "phone-$L-2-learn" 6 -namiDemo -namiLang $L -namiTab 1
+            shot "$P" "phone-$L-3-market" 6 -namiDemo -namiLang $L -namiTab 2
+            shot "$P" "phone-$L-4-portfolio" 6 -namiDemo -namiLang $L -namiTab 3
+            shot "$P" "phone-$L-5-me" 6 -namiDemo -namiLang $L -namiTab 4
+            shot "$P" "phone-$L-6-company" 7 -namiDemo -namiLang $L -namiTab 2 -namiCompany PXL
+            shot "$P" "phone-$L-7-lesson-info" 7 -namiDemo -namiLang $L -namiTab 1 -namiLesson 1.1 -namiCard 1
+            shot "$P" "phone-$L-8-lesson-question" 7 -namiDemo -namiLang $L -namiTab 1 -namiLesson 1.2 -namiCard 3 -namiPick -namiChecked
+          done
+          for S in 0 1 2 4 6; do
+            shot "$P" "phone-en-onboarding-$S" 6 -namiOnboarding $S -namiLang en
+          done
+          shot "$P" "phone-ar-onboarding-2" 6 -namiOnboarding 2 -namiLang ar
+          xcrun simctl ui "$P" appearance light
+          shot "$P" "phone-en-light-1-today" 7 -namiDemo -namiLang en -namiTab 0
+          shot "$P" "phone-en-light-2-learn" 6 -namiDemo -namiLang en -namiTab 1
+          xcrun simctl shutdown "$P"
+
+          T=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.iPad-Pro[^)]*" | tail -1)
+          [ -z "$T" ] && T=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.iPad[^)]*" | tail -1)
+          echo "iPad type: $T"
+          I=$(boot ipad "$T" | tail -1)
+          xcrun simctl ui "$I" appearance dark
+          shot "$I" "ipad-en-1-today" 8 -namiDemo -namiLang en -namiTab 0
+          shot "$I" "ipad-en-2-learn" 6 -namiDemo -namiLang en -namiTab 1
+          shot "$I" "ipad-ar-3-portfolio" 6 -namiDemo -namiLang ar -namiTab 3
+          xcrun simctl shutdown "$I"
+          ls -la "$OUT"
+
+      - name: Keep the pictures in the repository (NamiApp/screens)
+        if: always()
+        working-directory: .
+        run: |
+          [ -d shots ] && [ -n "$(ls shots 2>/dev/null)" ] || exit 0
+          rm -rf NamiApp/screens; mkdir -p NamiApp/screens
+          # smaller files: half size is plenty to review
+          for f in shots/*.png; do sips -Z 1400 "$f" --out "NamiApp/screens/$(basename "$f")" >/dev/null; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add NamiApp/screens
+          git diff --cached --quiet && exit 0
+          git commit -m "Nami: simulator screenshots"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break; sleep 5; done
+
+      - name: Publish the simulator build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          app=$(ls -d build/Build/Products/Debug-iphonesimulator/Nami.app)
+          ditto -c -k --sequesterRsrc --keepParent "$app" Nami-simulator.zip
+          gh release delete nami-simulator-latest --cleanup-tag --yes || true
+          gh release create nami-simulator-latest Nami-simulator.zip --target "$GITHUB_SHA" --prerelease \
+            --title "Nami for the iOS Simulator (build ${{ github.run_number }})" \
+            --notes "Simulator build of Nami from ${GITHUB_SHA::7}, for Appetize.io or Xcode's simulator."
+
+      - name: Upload to Appetize
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          [ -n "$APPETIZE_API_TOKEN" ] || { echo "No APPETIZE_API_TOKEN secret."; exit 0; }
+          # reuse the Nami app on Appetize if there is one (found by its note), else create it
+          curl -sS "https://api.appetize.io/v1/apps" -H "X-API-KEY: $APPETIZE_API_TOKEN" -o apps.json || true
+          key=$(python3 -c "
+          import json
+          try:
+              d = json.load(open('apps.json'))
+              apps = d.get('data', d) if isinstance(d, dict) else d
+              print(next((a.get('publicKey') for a in apps if (a.get('note') or '').startswith('Nami')), ''))
+          except Exception:
+              print('')")
+          url="https://api.appetize.io/v1/apps"; [ -n "$key" ] && url="$url/$key"
+          code=$(curl -sS -X POST "$url" -H "X-API-KEY: $APPETIZE_API_TOKEN" \
+            -F "file=@Nami-simulator.zip" -F "platform=ios" -F "note=Nami (kids investing)" -o appetize.json -w "%{http_code}")
+          echo "HTTP $code"
+          python3 -c "
+          import json; d = json.load(open('appetize.json'))
+          print('Appetize link:', d.get('publicURL') or d.get('appURL') or d)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${code:0:1}" = "2" ] || exit 1
