@@ -68,7 +68,7 @@ struct LessonPlayer: View {
             Button { confirmQuit = true } label: {
                 Image(systemName: "xmark").font(.system(size: 18, weight: .bold)).foregroundStyle(Theme.ink3)
             }
-            ProgressBar(progress: Double(min(pos, queue.count)) / Double(max(1, queue.count)), color: color, height: 14)
+            ProgressBar(progress: Double(min(pos, queue.count)) / Double(max(1, queue.count)), color: color, height: 10)
             if combo >= 3 {
                 Label("\(combo)", systemImage: "bolt.fill").font(.rounded(14, .heavy)).foregroundStyle(Theme.sun)
                     .transition(.scale)
@@ -245,8 +245,9 @@ struct CardBody: View {
             .padding(16)
             .frame(maxWidth: .infinity)
             .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(stroke, lineWidth: state == 0 ? 1.5 : 2.5))
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(stroke.opacity(0.5)).offset(y: 3))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))   // keeps the tint soft
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(stroke, lineWidth: state == 0 ? 1.5 : 2))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(stroke.opacity(0.35)).offset(y: 3))
         }
         .buttonStyle(.plain)
         .scaleEffect(state == 1 ? 1.02 : 1)

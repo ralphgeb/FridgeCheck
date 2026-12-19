@@ -4,26 +4,27 @@ struct TodayView: View {
     @EnvironmentObject var model: AppModel
     @State private var lesson: Lesson?
     @State private var company: Company?
+    @Environment(\.horizontalSizeClass) private var size
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    BalanceCard()
-                        .onTapGesture { model.selectedTab = 3 }
-                    QuickActions(lesson: $lesson)
-                    StatTilesRow()
-                    ContinueLearning(lesson: $lesson)
-                    MorningBrief(company: $company)
-                    SectionTitle(text: tr("Today's challenges", "تحديات اليوم"))
-                    PredictionCard()
-                    if let q = model.dailyQuiz { DailyQuizCard(lesson: q.lesson, card: q.card) }
-                    ForEach(model.activeHomework) { HomeworkCard(chapter: $0) }
+                    if size == .regular {
+                        // iPad: money on the left, news and challenges on the right
+                        HStack(alignment: .top, spacing: 22) {
+                            VStack(alignment: .leading, spacing: 18) { money }
+                            VStack(alignment: .leading, spacing: 18) { news }
+                        }
+                    } else {
+                        money
+                        news
+                    }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, size == .regular ? 28 : 18)
                 .padding(.bottom, 40)
-                .readable()
+                .readable(size == .regular ? 1100 : 720)
             }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -31,6 +32,22 @@ struct TodayView: View {
             .sheet(item: $company) { c in NavigationStack { CompanyView(company: c) } }
             .onAppear { model.checkIn() }
         }
+    }
+
+    @ViewBuilder private var money: some View {
+        BalanceCard()
+            .onTapGesture { model.selectedTab = 3 }
+        QuickActions(lesson: $lesson)
+        StatTilesRow()
+        ContinueLearning(lesson: $lesson)
+    }
+
+    @ViewBuilder private var news: some View {
+        MorningBrief(company: $company)
+        SectionTitle(text: tr("Today's challenges", "تحديات اليوم"))
+        PredictionCard()
+        if let q = model.dailyQuiz { DailyQuizCard(lesson: q.lesson, card: q.card) }
+        ForEach(model.activeHomework) { HomeworkCard(chapter: $0) }
     }
 
     private var header: some View {
@@ -146,7 +163,9 @@ struct StatTilesRow: View {
     var body: some View {
         HStack(spacing: 10) {
             tile("🔥", "\(model.currentStreak)", tr("day streak", "أيام متتالية"), Theme.tangerine)
-            tile("⭐️", "\(model.xpToday)/\(model.state.settings.dailyGoal)", tr("XP today", "نقاط اليوم"), Theme.violet)
+            tile("⭐️", "\(model.xpToday)",
+                 model.goalProgress >= 1 ? tr("XP · goal done", "نقطة · تم الهدف") : tr("of \(model.state.settings.dailyGoal) XP goal", "من هدف \(model.state.settings.dailyGoal)"),
+                 Theme.violet)
             tile("🏅", "\(model.state.badges.count)", tr("badges", "شارات"), Theme.mint)
         }
     }
@@ -267,10 +286,10 @@ struct PredictionCard: View {
                 HStack(spacing: 10) {
                     Button { model.predict(c.ticker, up: true) } label: {
                         Label(tr("Up", "صعود"), systemImage: "arrow.up")
-                    }.buttonStyle(BigButton(color: Theme.up))
+                    }.buttonStyle(BigButton(color: Theme.up, filled: false))
                     Button { model.predict(c.ticker, up: false) } label: {
                         Label(tr("Down", "هبوط"), systemImage: "arrow.down")
-                    }.buttonStyle(BigButton(color: Theme.down))
+                    }.buttonStyle(BigButton(color: Theme.down, filled: false))
                 }
             }
         }

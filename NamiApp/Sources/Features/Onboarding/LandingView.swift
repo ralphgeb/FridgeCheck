@@ -260,10 +260,10 @@ struct ArtMorning: View {
             Capsule().fill(Theme.card).frame(width: 54, height: 20).offset(x: 118, y: -40).floating(4, duration: 3.0, delay: 0.6)
 
             VStack(spacing: 10) {
-                newsCard("gamecontroller.fill", Theme.violet, tr("Pixel Forge's new game is a hit", "لعبة بيكسل فورج الجديدة تنجح"), 0.064)
+                newsCard("gamecontroller.fill", Theme.violet, tr("Pixel Forge has a hit", "بيكسل فورج تحقق نجاحًا"), 0.064)
                     .rotationEffect(.degrees(-3))
                     .floating(4, duration: 2.8)
-                newsCard("cart.fill", Theme.mint, tr("FreshBasket opens 15 stores", "فريش باسكت تفتح ١٥ متجرًا"), 0.031)
+                newsCard("cart.fill", Theme.mint, tr("15 new FreshBasket shops", "١٥ متجرًا لفريش باسكت"), 0.031)
                     .rotationEffect(.degrees(2))
                     .offset(x: 18)
                     .floating(4, duration: 3.2, delay: 0.4)
@@ -275,12 +275,12 @@ struct ArtMorning: View {
     private func newsCard(_ symbol: String, _ color: Color, _ title: String, _ move: Double) -> some View {
         HStack(spacing: 10) {
             IconTile(symbol: symbol, color: color, size: 36)
-            Text(title).font(.rounded(13, .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.rounded(14, .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             ChangePill(change: move)
         }
         .padding(10)
-        .frame(width: 250)
+        .frame(width: 272)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: Theme.shadow.opacity(0.12), radius: 14, y: 6)
     }
