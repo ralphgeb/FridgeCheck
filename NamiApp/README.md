@@ -35,6 +35,15 @@ Launch arguments for screenshots: `-namiDemo` (a six-week-old sample account), `
 - `Sources/Features`: one folder per tab, plus onboarding, settings and classroom.
 - `Sources/Design`: colours, components, charts, lesson drawings.
 
-The project, folder, bundle id (`com.ralphgeb.nami`) and launch arguments keep the working name
+The project, folder and launch arguments keep the working name
 "Nami"; everything a user sees says Numuu. The icon is drawn by `tools/make_icon.py`: two solid
 "u"s side by side, like two front teeth.
+The bundle id is `com.ralphgeb.halo`: Numuu reuses Halo's App Store Connect record (Halo itself is
+archived in `.archive/halo`). Numuu builds are version 2.0, numbered from 101, so they come after
+Halo's 1.0 builds.
+
+## TestFlight
+
+`.github/workflows/numuu-testflight.yml` (run it from the Actions tab) archives, signs and uploads
+the build to the existing record. It uses
+the same `ASC_*` and `APPLE_TEAM_ID` secrets as Halo did.

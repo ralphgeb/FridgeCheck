@@ -87,7 +87,7 @@ jobs:
           }
           shot() {   # shot UDID NAME WAIT args...
             local u=$1 n=$2 w=$3; shift 3
-            limited xcrun simctl launch --terminate-running-process "$u" com.ralphgeb.nami "$@" </dev/null >/dev/null
+            limited xcrun simctl launch --terminate-running-process "$u" com.ralphgeb.halo "$@" </dev/null >/dev/null
             sleep "$w"
             limited xcrun simctl io "$u" screenshot "$OUT/$n.png" >/dev/null && echo "📸 $n"
           }
