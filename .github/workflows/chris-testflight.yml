@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: xcode-27
+    runs-on: macos-26   # GitHub-hosted; the custom xcode-27 runner stopped picking up jobs
     timeout-minutes: 45
     defaults:
       run:
