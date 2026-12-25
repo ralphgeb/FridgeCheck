@@ -132,7 +132,7 @@
   #phoneTable tbody tr { cursor: pointer; }
   .pid { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
-  .tag.plus { background: var(--accent-soft); color: var(--accent); } .tag.tf { background: var(--blue-soft); color: var(--blue); }
+  .tag.plus { background: var(--accent-soft); color: var(--accent); } .tag.tf { background: var(--blue-soft); color: var(--blue); } .tag.test { background: var(--warn-soft); color: var(--warn); }
   .drawer { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; background: rgba(8,12,20,.38); }
   .drawer .panel { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 20px 18px 60px; box-shadow: -10px 0 40px rgba(0,0,0,.18); animation: slide .2s ease-out; }
   @keyframes slide { from { transform: translateX(40px); opacity: .5; } to { transform: none; opacity: 1; } }
@@ -204,7 +204,7 @@
         <thead><tr><th data-k="id">Phone</th><th data-k="last">Last seen</th><th data-k="days">Days</th><th data-k="sessions">Openings</th><th data-k="seconds">Minutes</th>
           <th data-k="listened">Listening</th><th data-k="stories">Stories</th><th data-k="briefings">Briefings</th><th data-k="audio">Audio plays</th><th data-k="stocks">Stocks</th><th data-k="saves">Saved</th><th data-k="version">Version</th></tr></thead>
         <tbody id="phRows"></tbody></table></section>
-      <p class="note">Last 30 days. Each phone is a random install number made by the app (no name, Apple account or location). Tap a phone to see everything it did, day by day. <a href="#" id="phOut">Forget the password</a></p>
+      <p class="note">Last 30 days. Each phone is a random install number made by the app (no name, Apple account or location). Tap a phone to see everything it did, day by day. TEST: Plus bought in Apple's test system (TestFlight or App Review), free; Builds before this one can't tell from App Store builds, so a store build tried through TestFlight or App Review may still show PLUS until it updates. <a href="#" id="phOut">Forget the password</a></p>
     </div>
   </div>
   <div class="drawer hidden" id="drawer"><div class="panel" id="panel"></div></div>
@@ -464,6 +464,8 @@
   let phones = [], sortK = 'last', sortDown = true;
   const mm = (s) => Math.round((s || 0) / 60);
   const pid = (id) => id.slice(0, 6).toUpperCase();
+  // Plus bought in Apple's test system (TestFlight, App Review) is free: shown as TEST, not counted as paying
+  const plusTag = (p, long) => p.plus ? (p.sandbox ? `<span class="tag test" title="Plus from Apple's test system: free, not a subscriber">TEST${long ? ' purchase' : ''}</span>` : '<span class="tag plus">PLUS</span>') : '';
   async function admin(path) {
     const r = await fetch(API + path, { headers: { 'x-scout-admin': key.get() }, cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
@@ -486,10 +488,11 @@
     $('phKpis').innerHTML = kpi('users', 'Phones', fmt(phones.length), 'last 30 days')
       + kpi('phone', 'Active today', fmt(phones.filter((p) => p.last === today).length), `${fmt(phones.filter((p) => p.last >= week).length)} this week`)
       + kpi('time', 'Minutes per phone', phones.length ? (tot((p) => p.seconds) / 60 / phones.length).toFixed(1) : '0', 'over 30 days')
+      + kpi('star', 'Paying for Plus', fmt(phones.filter((p) => p.plus && !p.sandbox).length), `${fmt(phones.filter((p) => p.plus && p.sandbox).length)} test purchases not counted`)
       + kpi('story', 'Stories per phone', phones.length ? (tot((p) => p.stories) / phones.length).toFixed(1) : '0', 'over 30 days');
     const rows = [...phones].sort((a, b) => { const x = a[sortK], y = b[sortK]; const c = typeof x === 'string' ? String(x).localeCompare(String(y)) : (x || 0) - (y || 0); return sortDown ? -c : c; });
     const cell = (v) => `<td class="${v ? '' : 'z'}">${fmt(v)}</td>`;
-    $('phRows').innerHTML = rows.map((p) => `<tr data-id="${esc(p.id)}"><td><span class="pid">${pid(p.id)}</span>${p.plus ? '<span class="tag plus">PLUS</span>' : ''}${p.testflight ? '<span class="tag tf">TF</span>' : ''}</td>`
+    $('phRows').innerHTML = rows.map((p) => `<tr data-id="${esc(p.id)}"><td><span class="pid">${pid(p.id)}</span>${plusTag(p)}${p.testflight ? '<span class="tag tf">TF</span>' : ''}</td>`
       + `<td>${short(p.last)}</td>${cell(p.days)}${cell(p.sessions)}${cell(mm(p.seconds))}${cell(mm(p.listened))}${cell(p.stories)}${cell(p.briefings)}${cell(p.audio)}${cell(p.stocks)}${cell(p.saves)}<td>${esc(p.version || '')}</td></tr>`).join('')
       || '<tr><td colspan="12">No phones yet.</td></tr>';
     document.querySelectorAll('#phoneTable th').forEach((th) => th.classList.toggle('on', th.dataset.k === sortK));
@@ -514,7 +517,7 @@
       days.forEach((x) => { Object.entries(x.tabs || {}).forEach(([k, v]) => tabs[k] = (tabs[k] || 0) + v); Object.entries(x.events || {}).forEach(([k, v]) => ev[k] = (ev[k] || 0) + v); });
       const tabList = ['today', 'briefings', 'stocks', 'history'].map((k) => ({ name: k[0].toUpperCase() + k.slice(1), v: tabs[k] || 0, label: mm(tabs[k]) + ' min' }));
       const evList = Object.entries(ev).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: evName(k), v }));
-      $('panel').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h1>Phone ${pid(id)}${p.plus ? '<span class="tag plus">PLUS</span>' : ''}${p.testflight ? '<span class="tag tf">TestFlight</span>' : ''}</h1>
+      $('panel').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h1>Phone ${pid(id)}${plusTag(p, true)}${p.testflight ? '<span class="tag tf">TestFlight</span>' : ''}</h1>
         <p class="sub">First seen ${p.first ? short(p.first) : '?'} · last seen ${p.last ? short(p.last) : '?'} · version ${esc(p.version || '?')}</p></div><button class="btn ghost" id="closeP">Close</button></div>
         <div class="kpis">${kpi('time', 'Minutes in the app', fmt(mm(p.seconds)), `${fmt(p.sessions)} openings over ${fmt(p.days)} days`)}${kpi('ear', 'Minutes listening', fmt(mm(p.listened)), `${fmt(p.audio)} plays`)}
         ${kpi('story', 'Stories read', fmt(p.stories), `${fmt(p.briefings)} briefings opened`)}${kpi('star', 'Saved', fmt(p.saves), `${fmt(p.stocks)} stock pages`)}</div>
