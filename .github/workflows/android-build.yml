@@ -1,12 +1,12 @@
-name: Halo Android – build and test
+name: "Halo (archived) – Android – build and test"
 
-# The Android app (AndroidApp/). Runs the score tests (the same maths as the iPhone app) and
+# The Android app (.archive/halo/AndroidApp/). Runs the score tests (the same maths as the iPhone app) and
 # builds the app; the installable APK is in the run's artifacts. Only Android changes start it,
 # so the iPhone builds are never touched.
 on:
   push:
     paths:
-      - "AndroidApp/**"
+      - ".archive/halo/AndroidApp/**"
       - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
@@ -29,7 +29,7 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Test the scores and build the app
-        working-directory: AndroidApp
+        working-directory: .archive/halo/AndroidApp
         env:
           HALO_BUILD_NUMBER: ${{ github.run_number }}
         run: |
@@ -39,7 +39,7 @@ jobs:
 
       - name: Test results
         if: always()
-        working-directory: AndroidApp
+        working-directory: .archive/halo/AndroidApp
         run: |
           grep -hE "^e: |error:|FAILED|tests completed" build.log | head -60 || true
           for f in core/build/test-results/test/*.xml; do [ -f "$f" ] && grep -E "<testsuite|<failure" "$f" | head -5; done || true
@@ -48,13 +48,13 @@ jobs:
         if: success()
         with:
           name: halo-android-debug
-          path: AndroidApp/app/build/outputs/apk/debug/*.apk
+          path: .archive/halo/AndroidApp/app/build/outputs/apk/debug/*.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: halo-android-build-log
-          path: AndroidApp/build.log
+          path: .archive/halo/AndroidApp/build.log
 
       # A direct download link that always has the newest APK:
       # https://github.com/ralphgeb/FridgeCheck/releases/download/android-latest/Halo.apk
@@ -63,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp AndroidApp/app/build/outputs/apk/debug/app-debug.apk Halo.apk
+          cp .archive/halo/AndroidApp/app/build/outputs/apk/debug/app-debug.apk Halo.apk
           gh release delete android-latest --cleanup-tag --yes || true
           gh release create android-latest Halo.apk \
             --target "$GITHUB_SHA" --prerelease \

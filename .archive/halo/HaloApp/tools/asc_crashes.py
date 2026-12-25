@@ -1,5 +1,5 @@
 """Fetches the crash reports testers shared from TestFlight (the "Share" button after a crash)
-and writes the useful part of the newest few to HaloApp/screens/crashes.txt: when, device, iOS,
+and writes the useful part of the newest few to .archive/halo/HaloApp/screens/crashes.txt: when, device, iOS,
 build, the exception and the crashed thread's stack. Tester details are left out."""
 import os
 import sys
@@ -55,8 +55,8 @@ if not apps or not apps.get("data"):
     sys.exit("App not found")
 app = apps["data"][0]["id"]
 subs = get(f"/v1/apps/{app}/betaFeedbackCrashSubmissions", {"limit": 5, "sort": "-createdDate"})
-os.makedirs("HaloApp/screens", exist_ok=True)
-with open("HaloApp/screens/crashes.txt", "w") as f:
+os.makedirs(".archive/halo/HaloApp/screens", exist_ok=True)
+with open(".archive/halo/HaloApp/screens/crashes.txt", "w") as f:
     if not subs:
         f.write("Couldn't read crash submissions (see the workflow log).\n")
         sys.exit(0)
@@ -70,4 +70,4 @@ with open("HaloApp/screens/crashes.txt", "w") as f:
         text = ((log or {}).get("data") or {}).get("attributes", {}).get("logText") or ""
         f.write(useful(text) if text else "(no crash log attached)\n")
         f.write("\n")
-print(open("HaloApp/screens/crashes.txt").read()[:6000])
+print(open(".archive/halo/HaloApp/screens/crashes.txt").read()[:6000])

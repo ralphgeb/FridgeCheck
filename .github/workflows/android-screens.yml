@@ -1,8 +1,8 @@
-name: Halo Android – emulator screenshots
+name: "Halo (archived) – Android – emulator screenshots"
 
 # Builds the app, runs it on an Android emulator with sample data and saves pictures of the setup,
 # each tab, a graph, the calendar and every widget (on a real widget host), with any widget errors.
-# The pictures are committed to AndroidApp/screens. Started by hand.
+# The pictures are committed to .archive/halo/AndroidApp/screens. Started by hand.
 on:
   workflow_dispatch:
 
@@ -26,7 +26,7 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Build the app and the widget test
-        working-directory: AndroidApp
+        working-directory: .archive/halo/AndroidApp
         run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
 
       - name: Enable KVM
@@ -44,7 +44,7 @@ jobs:
           profile: pixel_7
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          working-directory: AndroidApp
+          working-directory: .archive/halo/AndroidApp
           script: ./tools/emulator_shots.sh
 
       - name: Save the pictures to the branch
@@ -52,6 +52,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add AndroidApp/screens
+          git add .archive/halo/AndroidApp/screens
           git commit -m "Halo Android: emulator screenshots" || exit 0
           for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

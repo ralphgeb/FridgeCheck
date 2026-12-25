@@ -1,4 +1,4 @@
-name: Halo – set up Halo Plus in App Store Connect
+name: "Halo (archived) – set up Halo Plus in App Store Connect"
 
 # Run once by hand (Actions › this workflow › Run workflow). Creates the Halo Plus subscription
 # group, the monthly subscription com.ralphgeb.halo.plus.monthly, its prices, availability and a
@@ -25,4 +25,4 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-        run: python3 HaloApp/tools/asc_iap_setup.py
+        run: python3 .archive/halo/HaloApp/tools/asc_iap_setup.py
