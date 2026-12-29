@@ -33,6 +33,6 @@ for n in $NAMES; do
   xcrun simctl launch --terminate-running-process $SIM $APP ${=ARGS[$n]} > /dev/null
   if [[ $n == real ]]; then sleep 35; else sleep 6; fi
   xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
-  sips -Z 1000 screens/$n.png > /dev/null
+  [[ $n == duo* ]] || sips -Z 1000 screens/$n.png > /dev/null
   echo "shot $n"
 done
