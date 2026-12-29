@@ -4,7 +4,9 @@ import CoreLocation
 /// A tiny client for TfL's public Journey Planner (api.tfl.gov.uk). No key needed at low volume.
 enum TfL {
     static let london = TimeZone(identifier: "Europe/London")!
-    static let transitModes = "tube,dlr,overground,elizabeth-line,bus,tram,national-rail,walking"
+    static var transitModes: String {
+        "tube,dlr,overground,elizabeth-line,tram,national-rail,walking" + (Prefs.useBuses ? ",bus" : "")
+    }
 
     enum TimeIs: String { case departing = "Departing", arriving = "Arriving" }
 
@@ -32,7 +34,7 @@ enum TfL {
         c.queryItems = [
             .init(name: "date", value: day), .init(name: "time", value: time),
             .init(name: "timeIs", value: timeIs.rawValue), .init(name: "mode", value: modes),
-            .init(name: "walkingSpeed", value: "Average"), .init(name: "journeyPreference", value: "LeastTime"),
+            .init(name: "walkingSpeed", value: Prefs.pace.tfl), .init(name: "journeyPreference", value: "LeastTime"),
             .init(name: "alternativeWalking", value: "false"),
         ]
         var req = URLRequest(url: c.url!)

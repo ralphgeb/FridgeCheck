@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
     @Published var result: PlanResult?
     @Published var selected = 0
     @Published var live: LiveStatus?
+    @Published var tab = 0                 // 0 Plan, 1 Walks, 2 Settings
 
     let location = LocationService()
     private var liveTimer: Timer?
@@ -62,7 +63,10 @@ final class AppModel: ObservableObject {
     }
 
     func startWalking() {
-        guard plan != nil else { return }
+        guard let plan else { return }
+        WalkLog.shared.add(WalkRecord(date: Date(), from: from?.name ?? "Start", to: to?.name ?? "Destination",
+                                      walkMinutes: plan.walkMinutes, meters: plan.walkMeters,
+                                      extraMinutes: max(0, plan.walkMinutes - (result?.fastest?.walkMinutes ?? 0))))
         phase = .live
         location.startTracking()
         updateLive()
@@ -90,7 +94,7 @@ final class AppModel: ObservableObject {
         let mustArrive = first.end
         let here = location.location?.coordinate ?? first.path.first ?? target
         let remaining = here.distance(to: target) * 1.25
-        let eta = Date().addingTimeInterval(remaining / 1.3)
+        let eta = Date().addingTimeInterval(remaining / Prefs.pace.metersPerSecond)
         let ahead = Int((mustArrive.timeIntervalSince(eta) / 60).rounded(.down))
         let catchText: String
         if let hop = plan.hopOn {

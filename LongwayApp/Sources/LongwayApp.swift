@@ -14,10 +14,14 @@ struct LongwayApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(model)
-                .tint(Theme.walk)
-                .onAppear { Demo.applyLaunchArguments(to: model) }
+            Group {
+                if let duo = DuoMode.fromArguments {
+                    DuoFrame(mode: duo, root: Root().environmentObject(model).tint(Theme.walk)).ignoresSafeArea()
+                } else {
+                    Root().environmentObject(model).tint(Theme.walk)
+                }
+            }
+            .onAppear { Demo.applyLaunchArguments(to: model) }
         }
     }
 }
@@ -35,7 +39,9 @@ enum Demo {
             Task { await model.findRoute() }
             return
         }
-        guard args.contains(where: { $0.hasPrefix("-demo") }) else { return }
+        if let i = args.firstIndex(of: "-tab"), args.count > i + 1 { model.tab = Int(args[i + 1]) ?? 0 }
+        if args.contains("-demoWalks") { WalkLog.shared.replaceAll(sampleWalks()) }
+        guard args.contains(where: { $0.hasPrefix("-demo") && $0 != "-demoWalks" }) else { return }
         let (from, to, result) = sample()
         model.from = from
         model.to = to
@@ -49,6 +55,22 @@ enum Demo {
             model.live = .init(aheadMinutes: 3, target: "Kennington", catchText: "Catch the Northern line at \(result.options[0].steps[1].start.hm)",
                                remainingMeters: 1240)
         }
+    }
+
+    static func sampleWalks() -> [WalkRecord] {
+        let cal = Calendar(identifier: .iso8601)
+        let start = cal.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+        func day(_ d: Int, _ h: Int) -> Date { cal.date(byAdding: .minute, value: d * 1440 + h * 60, to: start)! }
+        let today = max(0, min(6, cal.dateComponents([.day], from: start, to: Date()).day ?? 0))
+        let all = [
+            WalkRecord(date: day(0, 8), from: "Clapham Common", to: "King's Cross", walkMinutes: 42, meters: 3650, extraMinutes: 37),
+            WalkRecord(date: day(0, 18), from: "King's Cross", to: "Clapham Common", walkMinutes: 31, meters: 2700, extraMinutes: 24),
+            WalkRecord(date: day(1, 8), from: "Clapham Common", to: "Shoreditch", walkMinutes: 38, meters: 3300, extraMinutes: 29),
+            WalkRecord(date: day(2, 9), from: "Clapham Common", to: "Soho", walkMinutes: 55, meters: 4600, extraMinutes: 46),
+            WalkRecord(date: day(3, 8), from: "Clapham Common", to: "King's Cross", walkMinutes: 40, meters: 3500, extraMinutes: 35),
+            WalkRecord(date: day(4, 19), from: "Brixton", to: "Borough Market", walkMinutes: 27, meters: 2300, extraMinutes: 18),
+        ]
+        return all.filter { cal.dateComponents([.day], from: start, to: $0.date).day! <= today }.reversed()
     }
 
     static func c(_ lat: Double, _ lon: Double) -> CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }

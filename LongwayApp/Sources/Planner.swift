@@ -69,7 +69,7 @@ struct PlanResult {
 ///    can walk to it before that transport leaves. Keep the ones that walk the most.
 /// 3. Look a little further past the best point, to squeeze out the last few minutes of walking.
 struct Planner {
-    var buffer: TimeInterval = 2 * 60          // arrive with at least 2 minutes to spare
+    var buffer: TimeInterval = TimeInterval(Prefs.spareMinutes * 60)   // arrive with a few minutes to spare
     var progress: (Double) -> Void = { _ in }
 
     func plan(from: Place, to: Place, deadline: Date, now: Date = Date()) async throws -> PlanResult {
@@ -227,7 +227,7 @@ struct Planner {
     // MARK: Geometry helpers
 
     static func estimateWalkSeconds(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> TimeInterval {
-        a.distance(to: b) * 1.25 / 1.3      // streets are ~25 % longer than a straight line; ~1.3 m/s
+        a.distance(to: b) * 1.25 / Prefs.pace.metersPerSecond      // streets are ~25 % longer than a straight line
     }
     static func cumulative(_ path: [CLLocationCoordinate2D]) -> [Double] {
         var out: [Double] = [0]

@@ -2,15 +2,24 @@ import SwiftUI
 import CoreLocation
 import MapKit   // only for address search suggestions; the map itself is Google's
 
+/// Longway's look: a printed walking map. Warm paper, ink, sage parks, and one loud colour for the walk.
 enum Theme {
-    static let bg = Color(red: 0.965, green: 0.953, blue: 0.925)
-    static let card = Color.white
-    static let ink = Color(red: 0.11, green: 0.16, blue: 0.14)
-    static let muted = Color(red: 0.42, green: 0.46, blue: 0.44)
-    static let line = Color(red: 0.90, green: 0.88, blue: 0.84)
-    static let walk = Color(red: 0.12, green: 0.62, blue: 0.42)
-    static let walkSoft = Color(red: 0.89, green: 0.96, blue: 0.93)
-    static let accent = Color(red: 1.0, green: 0.42, blue: 0.24)
+    static let paper = Color(hex: 0xF2EDE3)      // page background
+    static let card = Color(hex: 0xFBF8F1)       // panels
+    static let bg = paper
+    static let ink = Color(hex: 0x1E211F)
+    static let muted = Color(hex: 0x6E6A63)
+    static let faint = Color(hex: 0xA8A298)
+    static let line = Color(hex: 0x1E211F).opacity(0.10)   // hairlines
+    static let walk = Color(hex: 0xE4572E)       // vermilion: the walk, always
+    static let walkDeep = Color(hex: 0xB83F1C)
+    static let walkSoft = Color(hex: 0xF8DFD3)
+    static let park = Color(hex: 0x5E8A4E)       // sage, for "greener way" touches
+    static let parkSoft = Color(hex: 0xDCE6CF)
+    static let accent = ink                      // the destination pin
+
+    static func serif(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .serif) }
+    static func label(_ size: CGFloat = 11) -> Font { .system(size: size, weight: .semibold) }
 
     /// TfL's official line colours.
     static func lineColor(lineId: String, mode: String) -> Color {
@@ -36,12 +45,19 @@ enum Theme {
             case "elizabeth-line": hex = 0x6950A1
             case "dlr": hex = 0x00A4A7
             case "tram": hex = 0x84B817
-            case "national-rail": hex = 0x5A6470
             default: hex = 0x5A6470
             }
         }
         return Color(hex: hex)
     }
+}
+
+/// Small uppercase label, Longway's section marker.
+struct Eyebrow: View {
+    let text: String
+    var color: Color = Theme.muted
+    init(_ text: String, color: Color = Theme.muted) { self.text = text; self.color = color }
+    var body: some View { Text(text.uppercased()).font(Theme.label()).tracking(1.2).foregroundStyle(color) }
 }
 
 extension Color {
