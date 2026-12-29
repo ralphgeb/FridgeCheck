@@ -1,0 +1,141 @@
+name: Longway – build and screenshots
+
+# Longway (LongwayApp/). On every push that touches it: build for the iOS Simulator, photograph the
+# screens on an iPhone and at the iPhone Duo's three screen shapes, and commit the pictures to
+# LongwayApp/screens. With the APPETIZE_API_TOKEN secret, it also goes on Appetize to try in a browser.
+on:
+  push:
+    paths:
+      - "LongwayApp/**"
+      - ".github/workflows/longway.yml"
+      - "!LongwayApp/screens/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: longway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  longway:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: LongwayApp
+    env:
+      GMS_API_KEY: ${{ secrets.GMS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest released Xcode
+        run: |
+          best=""; bestv=0
+          for x in $(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE "beta|rc|preview"); do
+            v=$(DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version 2>/dev/null | awk 'NR==1{print $2}')
+            n=$(echo "$v" | awk -F. '{printf "%d%03d%03d", $1, $2, $3}')
+            if [ -n "$v" ] && [ "$n" -gt "$bestv" ]; then best=$x; bestv=$n; fi
+          done
+          if [ -n "$best" ]; then sudo xcode-select -s "$best/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Build for the simulator
+        run: |
+          printf 'GMS_API_KEY = %s\n' "$(printf %s "$GMS_API_KEY" | tr -d '[:space:]')" > Config/Secrets.xcconfig
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          set -o pipefail
+          xcodebuild build -project Longway.xcodeproj -scheme Longway -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log || { grep -E "error:" build.log | sort -u | head -60 | while IFS= read -r l; do echo "::error::${l:0:500}"; done; exit 1; }
+
+      - name: Photograph the screens
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          set +e
+          APP=$(ls -d build/Build/Products/Debug-iphonesimulator/Longway.app)
+          OUT="$GITHUB_WORKSPACE/shots"; rm -rf "$OUT"; mkdir -p "$OUT"
+          xcrun simctl list runtimes -j | python3 -c "
+          import json,sys
+          r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]
+          r.sort(key=lambda x:([int(p) for p in x['version'].split('.')], 'iPhone' not in x['identifier']), reverse=True)
+          print('\\n'.join(x['identifier'] for x in r))" > runtimes.txt
+          limited() {
+            "$@" & local pid=$!
+            ( sleep 90; kill -9 $pid 2>/dev/null && echo "!! gave up: $*" ) & local dog=$!
+            wait $pid; local rc=$?; kill $dog 2>/dev/null; return $rc
+          }
+          U=""
+          for T in iPhone-17-Pro iPhone-16-Pro iPhone-17; do
+            while read -r rt; do
+              U=$(xcrun simctl create phone "com.apple.CoreSimulator.SimDeviceType.$T" "$rt" 2>/dev/null) && break 2
+            done < runtimes.txt
+          done
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
+          xcrun simctl status_bar "$U" override --time "8:30" --batteryLevel 100 --batteryState charged --cellularBars 4 --wifiBars 3
+          xcrun simctl ui "$U" appearance light
+          xcrun simctl install "$U" "$APP"
+          shot() {   # shot NAME WAIT args...
+            local n=$1 w=$2; shift 2
+            limited xcrun simctl launch --terminate-running-process "$U" com.ralphgeb.halo "$@" </dev/null >/dev/null
+            sleep "$w"
+            limited xcrun simctl io "$U" screenshot "$OUT/$n.png" >/dev/null && echo "📸 $n"
+          }
+          shot phone-1-plan 9 -demoForm
+          shot phone-2-result 9 -demo
+          shot phone-3-result-scrolled 9 -demo -scrollResult
+          shot phone-4-live 9 -demoLive
+          shot phone-5-progress 8 -demoWalks -tab 1
+          shot phone-6-progress-scrolled 8 -demoWalks -tab 1 -scrollProgress
+          shot phone-7-progress-empty 7 -tab 1
+          shot phone-8-settings 6 -tab 2
+          shot phone-9-planning 4 -demoPlanning
+          shot duo-1-closed-result 9 -demo -duo outside
+          shot duo-2-closed-plan 9 -demoForm -duo outside
+          shot duo-3-open-portrait 9 -demo -duo portrait
+          shot duo-4-open-landscape 9 -demo -duo landscape
+          shot duo-5-open-landscape-progress 8 -demoWalks -tab 1 -duo landscape
+          shot duo-6-closed-progress 8 -demoWalks -tab 1 -duo outside
+          shot real-1-live-tfl 40 -liveTest 60
+          ls -la "$OUT"
+
+      - name: Keep the pictures in the repository (LongwayApp/screens)
+        if: always()
+        working-directory: .
+        run: |
+          [ -d shots ] && [ -n "$(ls shots 2>/dev/null)" ] || exit 0
+          rm -rf LongwayApp/screens; mkdir -p LongwayApp/screens
+          for f in shots/*.png; do sips -Z 1400 "$f" --out "LongwayApp/screens/$(basename "$f")" >/dev/null; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add LongwayApp/screens
+          git diff --cached --quiet && exit 0
+          git commit -m "Longway: simulator screenshots"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break; sleep 5; done
+
+      - name: Upload to Appetize
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          [ -n "$APPETIZE_API_TOKEN" ] || { echo "No APPETIZE_API_TOKEN secret."; exit 0; }
+          ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Debug-iphonesimulator/Longway.app Longway-simulator.zip
+          curl -sS "https://api.appetize.io/v1/apps" -H "X-API-KEY: $APPETIZE_API_TOKEN" -o apps.json || true
+          key=$(python3 -c "
+          import json
+          try:
+              d = json.load(open('apps.json'))
+              apps = d.get('data', d) if isinstance(d, dict) else d
+              print(next((a.get('publicKey') for a in apps if (a.get('note') or '').startswith('Longway')), ''))
+          except Exception:
+              print('')")
+          url="https://api.appetize.io/v1/apps"; [ -n "$key" ] && url="$url/$key"
+          code=$(curl -sS -X POST "$url" -H "X-API-KEY: $APPETIZE_API_TOKEN" \
+            -F "file=@Longway-simulator.zip" -F "platform=ios" -F "note=Longway (walk the long way)" -o appetize.json -w "%{http_code}")
+          echo "HTTP $code"
+          python3 -c "
+          import json; d = json.load(open('appetize.json'))
+          print('Appetize link:', d.get('publicURL') or d.get('appURL') or d)" | tee -a "$GITHUB_STEP_SUMMARY"

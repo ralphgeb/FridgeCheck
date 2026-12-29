@@ -50,7 +50,7 @@ struct JourneyCompare: View {
                 HStack(spacing: 10) {
                     Image(systemName: row.icon).font(.system(size: 14, weight: .semibold))
                         .frame(width: 30, height: 30)
-                        .background(row.highlight ? Theme.walk : Theme.paper, in: Circle())
+                        .background(row.highlight ? Theme.walk : Theme.card, in: Circle())
                         .foregroundStyle(row.highlight ? .white : Theme.ink)
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
@@ -82,24 +82,32 @@ extension Plan {
     var totalMinutes: Int { max(1, Int((arrival.timeIntervalSince(leaveBy) / 60).rounded())) }
 }
 
-// MARK: - Steps ring
+// MARK: - Steps orb
 
-/// Today's steps against a 10,000 goal, Apple-ring style but in Longway's colours.
-struct StepsRing: View {
+/// Today's steps as a glowing sun: it fills in warmer as you get closer to 10,000.
+struct StepsOrb: View {
     let steps: Int
     var goal = Health.dailyStepGoal
+    @State private var glow = false
     var body: some View {
         let f = min(1, Double(steps) / Double(goal))
         ZStack {
-            Circle().stroke(Theme.walkSoft, lineWidth: 12)
-            Circle().trim(from: 0, to: f).stroke(Theme.walk, style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90))
-            VStack(spacing: 0) {
-                Text(steps.formatted()).font(Theme.serif(20, .bold)).monospacedDigit()
-                Text("of \(goal.formatted())").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.muted)
+            Circle().fill(RadialGradient(colors: [Theme.sun.opacity(0.35), .clear], center: .center, startRadius: 40, endRadius: 170))
+                .scaleEffect(glow ? 1.06 : 0.96)
+            Circle().fill(RadialGradient(colors: [Color(hex: 0xFFD27A), Theme.sun, Theme.walk], center: .init(x: 0.4, y: 0.35), startRadius: 4, endRadius: 150))
+                .padding(26)
+                .saturation(0.35 + 0.65 * f)
+            Circle().trim(from: 0, to: f).stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(40)
+            VStack(spacing: 2) {
+                Image(systemName: "shoeprints.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(Theme.walkDeep.opacity(0.85))
+                Text(steps.formatted()).font(Theme.display(50, .heavy)).monospacedDigit().foregroundStyle(Theme.walkDeep)
+                Text(steps >= goal ? "Goal done!" : "of \(goal.formatted()) steps").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.walkDeep.opacity(0.8))
             }
         }
+        .onAppear { withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(steps) of \(goal) steps")
+        .accessibilityLabel("\(steps) of \(goal) steps today")
     }
 }
 
@@ -115,7 +123,7 @@ struct LandmarkProgress: View {
                 LandmarkArt(id: (prog.next ?? prog.passed ?? Landmark.ladder[0]).id).frame(width: 74, height: 74)
                 VStack(alignment: .leading, spacing: 4) {
                     Eyebrow(prog.next == nil ? "You've done them all" : "Next landmark")
-                    Text(prog.next?.name ?? "Land's End to John o' Groats").font(Theme.serif(20, .semibold))
+                    Text(prog.next?.name ?? "Land's End to John o' Groats").font(Theme.display(20, .semibold))
                     if let n = prog.next {
                         Text("\(Planner.km(n.meters - meters)) to go").font(.subheadline).foregroundStyle(Theme.muted)
                     }

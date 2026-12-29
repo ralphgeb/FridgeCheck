@@ -2,24 +2,31 @@ import SwiftUI
 import CoreLocation
 import MapKit   // only for address search suggestions; the map itself is Google's
 
-/// Longway's look: a printed walking map. Warm paper, ink, sage parks, and one loud colour for the walk.
+/// Longway's look: soft warm-grey pages, big white cards, friendly rounded numbers, and one warm colour for walking.
 enum Theme {
-    static let paper = Color(hex: 0xF2EDE3)      // page background
-    static let card = Color(hex: 0xFBF8F1)       // panels
+    static let paper = Color(hex: 0xF3F1EE)      // page background
+    static let card = Color.white                // cards and panels
     static let bg = paper
-    static let ink = Color(hex: 0x1E211F)
-    static let muted = Color(hex: 0x6E6A63)
-    static let faint = Color(hex: 0xA8A298)
-    static let line = Color(hex: 0x1E211F).opacity(0.10)   // hairlines
-    static let walk = Color(hex: 0xE4572E)       // vermilion: the walk, always
-    static let walkDeep = Color(hex: 0xB83F1C)
-    static let walkSoft = Color(hex: 0xF8DFD3)
-    static let park = Color(hex: 0x5E8A4E)       // sage, for "greener way" touches
-    static let parkSoft = Color(hex: 0xDCE6CF)
-    static let accent = ink                      // the destination pin
+    static let ink = Color(hex: 0x17191A)
+    static let muted = Color(hex: 0x8B8985)
+    static let faint = Color(hex: 0xB9B6B0)
+    static let line = Color(hex: 0x17191A).opacity(0.08)   // hairlines
+    static let walk = Color(hex: 0xEE5B2F)       // warm vermilion: the walk, always
+    static let walkDeep = Color(hex: 0xC2441E)
+    static let walkSoft = Color(hex: 0xFDE6DC)
+    static let sun = Color(hex: 0xFFB547)        // the warm end of the sunset gradient
+    static let park = Color(hex: 0x4FA66A)       // green, for health and "on track"
+    static let parkSoft = Color(hex: 0xDDF1E2)
+    static let sky = Color(hex: 0xDCEAF5)
+    static let lilac = Color(hex: 0xF3E3F6)
+    static let butter = Color(hex: 0xFBF1DA)
+    static let accent = ink
 
-    static func serif(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .serif) }
-    static func label(_ size: CGFloat = 11) -> Font { .system(size: size, weight: .semibold) }
+    static let sunset = LinearGradient(colors: [sun, walk], startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    /// Big friendly numbers and titles.
+    static func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .rounded) }
+    static func label(_ size: CGFloat = 12) -> Font { .system(size: size, weight: .medium) }
 
     /// TfL's official line colours.
     static func lineColor(lineId: String, mode: String) -> Color {
@@ -57,7 +64,36 @@ struct Eyebrow: View {
     let text: String
     var color: Color = Theme.muted
     init(_ text: String, color: Color = Theme.muted) { self.text = text; self.color = color }
-    var body: some View { Text(text.uppercased()).font(Theme.label()).tracking(1.2).foregroundStyle(color) }
+    var body: some View { Text(text.uppercased()).font(Theme.label()).tracking(0.6).foregroundStyle(color) }
+}
+
+/// A white card with big soft corners, the building block of every non-map page.
+struct Card<Content: View>: View {
+    var padding: CGFloat = 22
+    var fill: Color = Theme.card
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .shadow(color: .black.opacity(0.035), radius: 14, y: 4)
+    }
+}
+
+/// "42 min": a giant number with a smaller unit beside it.
+struct BigNumber: View {
+    let value: String
+    var unit: String = ""
+    var size: CGFloat = 72
+    var color: Color = Theme.ink
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(value).font(Theme.display(size, .heavy)).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
+            if !unit.isEmpty { Text(unit).font(Theme.display(size * 0.42, .bold)) }
+        }
+        .foregroundStyle(color)
+    }
 }
 
 extension Color {

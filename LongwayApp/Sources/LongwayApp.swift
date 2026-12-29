@@ -28,6 +28,12 @@ struct LongwayApp: App {
 
 /// Sample journeys for screenshots and App Review (launch with -demo, -demoLive or -demoForm).
 enum Demo {
+    /// -scrollResult / -scrollProgress: start scrolled to the bottom (for screenshots).
+    static var scrollToBottom: Bool {
+        let a = ProcessInfo.processInfo.arguments
+        return a.contains("-scrollResult") || a.contains("-scrollProgress")
+    }
+
     @MainActor static func applyLaunchArguments(to model: AppModel) {
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-liveTest") {
@@ -48,6 +54,7 @@ enum Demo {
         model.useMyLocation = false
         model.deadline = result.options[0].deadline
         if args.contains("-demoForm") { model.phase = .form; return }
+        if args.contains("-demoPlanning") { model.phase = .planning; model.progress = 0.55; return }
         model.result = result
         model.phase = .result
         if args.contains("-demoLive") {

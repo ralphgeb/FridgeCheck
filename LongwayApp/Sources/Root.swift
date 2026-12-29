@@ -39,9 +39,11 @@ struct Root: View {
                         .offset(x: inColumn ? inset : 0)
                 }
             } else {
-                VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
                     page(width: g.size.width, rail: false)
+                        .environment(\.tabBarSpace, 84)
                     TabBar(selection: $model.tab)
+                        .padding(.horizontal, 22).padding(.bottom, 2)
                 }
             }
         }
@@ -64,28 +66,43 @@ struct Root: View {
 
 private let tabItems: [(String, String)] = [("Plan", "point.topleft.down.to.point.bottomright.curvepath"), ("Progress", "medal"), ("Settings", "slider.horizontal.3")]
 
-/// iPhone: three tabs along the bottom.
+/// Room the floating tab bar takes at the bottom of a page (0 when the tabs are in the Duo rail).
+private struct TabBarSpaceKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    var tabBarSpace: CGFloat {
+        get { self[TabBarSpaceKey.self] }
+        set { self[TabBarSpaceKey.self] = newValue }
+    }
+}
+
+/// iPhone: three tabs in a floating pill near the bottom edge.
 struct TabBar: View {
     @Binding var selection: Int
+    @Namespace private var ns
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(tabItems.indices, id: \.self) { i in
                 let on = selection == i
-                Button { selection = i } label: {
+                Button { withAnimation(.snappy(duration: 0.3)) { selection = i } } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: tabItems[i].1).font(.system(size: 19, weight: on ? .bold : .regular))
-                        Text(tabItems[i].0).font(.system(size: 10.5, weight: .semibold))
+                        Image(systemName: tabItems[i].1).font(.system(size: 19, weight: .semibold))
+                        Text(tabItems[i].0).font(.system(size: 11, weight: .semibold))
                     }
-                    .foregroundStyle(on ? Theme.walk : Theme.muted)
-                    .frame(maxWidth: .infinity).padding(.top, 9).padding(.bottom, 2)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(on ? Theme.walk : Theme.ink)
+                    .frame(maxWidth: .infinity).frame(height: 58)
+                    .background {
+                        if on { Capsule().fill(Theme.ink.opacity(0.07)).matchedGeometryEffect(id: "tab", in: ns) }
+                    }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .background(Theme.card.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
+        .padding(5)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.10), radius: 20, y: 8)
     }
 }
 

@@ -76,7 +76,9 @@ struct GoogleRouteMap: UIViewRepresentable {
             for step in plan.steps where step.kind == .walk && step.path.count > 1 {
                 let path = GMSMutablePath(); step.path.forEach { path.add($0) }
                 let glow = GMSPolyline(path: path); glow.strokeWidth = 14; glow.strokeColor = UIColor(Theme.walk).withAlphaComponent(0.18); glow.zIndex = 3; glow.map = map
-                let line = GMSPolyline(path: path); line.strokeWidth = 6; line.strokeColor = UIColor(Theme.walk); line.zIndex = 4; line.map = map
+                let line = GMSPolyline(path: path); line.strokeWidth = 6; line.zIndex = 4
+                line.spans = [GMSStyleSpan(style: GMSStrokeStyle.gradient(from: UIColor(Theme.sun), to: UIColor(Theme.walk)))]
+                line.map = map
             }
             if let hop = plan.hopOn, let c = hop.path.first {
                 pin(c, fill: .white, ring: UIColor(Theme.ink), size: 16).map = map
