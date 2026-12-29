@@ -281,7 +281,7 @@ struct Hero: View {
     var subtitle: String {
         let leave = plan.leaveBy.timeIntervalSinceNow < 60 ? "Leave now" : "Leave by \(plan.leaveBy.hm)"
         if let hop = plan.hopOnPlace, let ride = plan.hopOn {
-            return "\(leave), walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.lineName ?? "train")"
+            return "\(leave), walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.title)"
         }
         return "\(leave) and walk the whole way"
     }

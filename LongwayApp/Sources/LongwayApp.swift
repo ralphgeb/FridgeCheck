@@ -26,6 +26,15 @@ struct LongwayApp: App {
 enum Demo {
     @MainActor static func applyLaunchArguments(to model: AppModel) {
         let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-liveTest") {
+            // Plans a real journey with TfL: -liveTest [minutes]
+            let minutes = args.count > i + 1 ? Int(args[i + 1]) ?? 60 : 60
+            let (from, to, _) = sample()
+            model.from = from; model.to = to; model.useMyLocation = false
+            model.deadline = AppModel.roundedNow(plus: minutes)
+            Task { await model.findRoute() }
+            return
+        }
         guard args.contains(where: { $0.hasPrefix("-demo") }) else { return }
         let (from, to, result) = sample()
         model.from = from
