@@ -25,7 +25,7 @@ Owner: Ralph. Lives in the FridgeCheck repo on branch `claude/loving-carson-pfwq
   point sizes inside an iPhone simulator). Locally on the Mac: `tools/shots.sh [names]`.
   Launch arguments: `-demo`, `-demoForm`, `-demoLive`, `-demoPlanning`, `-demoWalks`, `-tab N`, `-scrollResult`,
   `-scrollProgress`, `-liveTest [minutes]` (real TfL journey), `-intro N` (welcome page N), `-demoSearch`.
-- **Upload from the Mac**: `tools/upload.sh <build>` (last uploaded: 310). Team 6VSC2LH9Q7.
+- **Upload from the Mac**: `tools/upload.sh <build>` (last uploaded: 311). Team 6VSC2LH9Q7.
 - Icon: drawn by `tools/make_icon.swift` (white walking figure on the sunset gradient) before every build; the PNG is git-ignored.
 - First launch shows `Welcome.swift` (landing + pace, step goal, location). Search opens full screen (`SearchSheet`), so the keyboard never hides it.
 - Results always list the quickest way last (`AppModel.choices`), and every walk is redrawn along streets (`Planner.streetPaths`).
