@@ -40,7 +40,7 @@ struct PlanScreen: View {
 
     private func map(insets: EdgeInsets) -> some View {
         RouteMap(plan: model.plan, from: model.useMyLocation && model.phase == .form ? nil : model.from, to: model.to,
-                 me: model.location.location?.coordinate, insets: insets)
+                 me: model.location.location?.coordinate, insets: insets, showMe: model.location.authorized)
     }
 
     @ViewBuilder private var banner: some View {

@@ -10,6 +10,8 @@ struct RouteMap: View {
     var me: CLLocationCoordinate2D?
     /// Space covered by panels on each side, so the route is framed in the part you can see.
     var insets: EdgeInsets
+    /// Show the blue "you are here" dot (only once location is allowed, so the map never asks by itself).
+    var showMe = false
 
     static var hasGoogleKey: Bool {
         let k = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String ?? ""
@@ -18,7 +20,7 @@ struct RouteMap: View {
 
     var body: some View {
         if Self.hasGoogleKey {
-            GoogleRouteMap(plan: plan, from: from, to: to, insets: insets)
+            GoogleRouteMap(plan: plan, from: from, to: to, insets: insets, showMe: showMe)
         } else {
             DrawnRouteMap(plan: plan, from: from, to: to, me: me, insets: insets)
         }
@@ -32,13 +34,13 @@ struct GoogleRouteMap: UIViewRepresentable {
     var from: Place?
     var to: Place?
     var insets: EdgeInsets
+    var showMe: Bool
 
     func makeUIView(context: Context) -> GMSMapView {
         let opts = GMSMapViewOptions()
         opts.camera = GMSCameraPosition(latitude: 51.509, longitude: -0.118, zoom: 12.6)
         opts.backgroundColor = UIColor(Theme.paper)
         let map = GMSMapView(options: opts)
-        map.isMyLocationEnabled = true
         map.isBuildingsEnabled = false
         map.isTrafficEnabled = false
         map.settings.compassButton = false
@@ -49,6 +51,7 @@ struct GoogleRouteMap: UIViewRepresentable {
     }
 
     func updateUIView(_ map: GMSMapView, context: Context) {
+        if map.isMyLocationEnabled != showMe { map.isMyLocationEnabled = showMe }
         let pad = UIEdgeInsets(top: insets.top, left: insets.leading, bottom: insets.bottom, right: insets.trailing)
         let padChanged = map.padding != pad
         map.padding = pad
