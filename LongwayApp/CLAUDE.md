@@ -23,4 +23,5 @@ Owner: Ralph. Lives in the FridgeCheck repo on branch `claude/loving-carson-pfwq
   point sizes inside an iPhone simulator). Locally on the Mac: `tools/shots.sh [names]`.
   Launch arguments: `-demo`, `-demoForm`, `-demoLive`, `-demoPlanning`, `-demoWalks`, `-tab N`, `-scrollResult`,
   `-scrollProgress`, `-liveTest [minutes]` (real TfL journey).
+- **Upload from the Mac**: `tools/upload.sh <build>` (last uploaded: 310). Team 6VSC2LH9Q7.
 - Icon: `tools/make_icon.py`.
