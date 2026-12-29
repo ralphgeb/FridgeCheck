@@ -55,14 +55,14 @@ struct Root: View {
 
     @ViewBuilder private func page(width: CGFloat, rail: Bool) -> some View {
         switch model.tab {
-        case 1: WalksView(wide: width >= Layout.splitWidth)
+        case 1: ProgressScreen(wide: width >= Layout.splitWidth)
         case 2: SettingsView(wide: width >= Layout.splitWidth)
         default: PlanScreen(split: width >= Layout.splitWidth, rail: rail)
         }
     }
 }
 
-private let tabItems: [(String, String)] = [("Plan", "point.topleft.down.to.point.bottomright.curvepath"), ("Walks", "figure.walk"), ("Settings", "slider.horizontal.3")]
+private let tabItems: [(String, String)] = [("Plan", "point.topleft.down.to.point.bottomright.curvepath"), ("Progress", "medal"), ("Settings", "slider.horizontal.3")]
 
 /// iPhone: three tabs along the bottom.
 struct TabBar: View {

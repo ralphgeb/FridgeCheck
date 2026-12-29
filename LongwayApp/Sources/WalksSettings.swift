@@ -1,80 +1,125 @@
 import SwiftUI
 
-// MARK: - Walks
+// MARK: - Progress
 
-struct WalksView: View {
+/// The fun part: everything your long ways add up to, against landmarks, plus steps and the week.
+struct ProgressScreen: View {
     var wide: Bool
     @ObservedObject private var log = WalkLog.shared
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                Eyebrow("Your walks")
-                let week = log.thisWeek
-                let minutes = week.reduce(0) { $0 + $1.walkMinutes }
-                let extra = week.reduce(0) { $0 + $1.extraMinutes }
-                let meters = week.reduce(0) { $0 + $1.meters }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(minutes == 0 ? "No walks yet\nthis week." : "\(hoursText(minutes))\non foot this week.")
-                        .font(Theme.serif(34, .semibold)).fixedSize(horizontal: false, vertical: true)
-                    if minutes > 0 {
-                        Text("\(hoursText(extra)) more than the fastest routes would have walked you.")
-                            .font(Theme.serif(17, .regular)).foregroundStyle(Theme.walk)
-                    }
-                }
-                if minutes > 0 {
-                    HStack(spacing: 0) {
-                        stat("\(week.count)", "Walks")
-                        Rectangle().fill(Theme.line).frame(width: 0.5, height: 34)
-                        stat(Planner.km(meters), "Distance")
-                        Rectangle().fill(Theme.line).frame(width: 0.5, height: 34)
-                        stat(Int(meters / 0.76).formatted(), "Steps")
-                    }
-                    .padding(.vertical, 12)
-                    .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
-                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 0.5) }
-                    WeekBars(walks: week)
-                }
-
+            VStack(alignment: .leading, spacing: 24) {
                 if log.walks.isEmpty {
-                    Text("Plan a walk and tap Start walking. Every long way you take shows up here.")
-                        .font(.subheadline).foregroundStyle(Theme.muted)
+                    empty
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Eyebrow("Recent").padding(.bottom, 6)
-                        ForEach(log.walks.prefix(30)) { w in
-                            HStack(alignment: .firstTextBaseline) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(w.from) → \(w.to)").font(.subheadline.weight(.semibold)).lineLimit(1)
-                                    Text(w.date.formatted(.dateTime.weekday(.wide).hour().minute())).font(.caption).foregroundStyle(Theme.muted)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text("\(w.walkMinutes) min").font(Theme.serif(17, .semibold)).foregroundStyle(Theme.walk)
-                                    if w.extraMinutes > 0 { Text("+\(w.extraMinutes) extra").font(.caption).foregroundStyle(Theme.muted) }
-                                }
-                            }
-                            .padding(.vertical, 12)
-                            .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 0.5) }
-                        }
-                    }
+                    counter
+                    LandmarkProgress(meters: log.bonusMeters)
+                        .padding(18).background(Theme.card, in: RoundedRectangle(cornerRadius: 22))
+                    today
+                    week
+                    recent
                 }
             }
-            .padding(24)
-            .frame(maxWidth: wide ? 620 : .infinity, alignment: .leading)
+            .padding(22)
+            .frame(maxWidth: wide ? 640 : .infinity, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .background(Theme.paper.ignoresSafeArea())
     }
 
-    private func stat(_ v: String, _ l: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(v).font(Theme.serif(20, .semibold)).monospacedDigit()
-            Eyebrow(l)
+    private var empty: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Eyebrow("Your progress")
+            Text("Your long ways\nstart here.").font(Theme.serif(34, .semibold))
+            FoxSays(mood: .sleepy, text: "Plan a walk and tap Start walking. I'll count every extra step you take.", size: 80)
+            LandmarkProgress(meters: 0).padding(18).background(Theme.card, in: RoundedRectangle(cornerRadius: 22))
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
     }
 
+    /// The big number: bonus distance, and what it's as long as.
+    private var counter: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Eyebrow("Bonus distance, all time")
+                Spacer()
+                if log.streak > 0 {
+                    Label("\(log.streak)-day streak", systemImage: "flame.fill").font(.caption.weight(.bold)).foregroundStyle(Theme.walk)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.walkSoft, in: Capsule())
+                }
+            }
+            Text(Planner.km(log.bonusMeters)).font(Theme.serif(64, .bold)).foregroundStyle(Theme.walk).monospacedDigit()
+                .padding(.top, -6)
+            Text("walked on top of the fastest routes, just by going the long way.")
+                .font(Theme.serif(17, .regular)).fixedSize(horizontal: false, vertical: true)
+            if let (l, n) = Landmark.comparison(log.bonusMeters) {
+                HStack(spacing: 12) {
+                    LandmarkArt(id: l.id).frame(width: 56, height: 56)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(n >= 1.05 ? "That's \(times(n)) × \(l.name)" : "That's \(Int(n * 100)) % of \(l.phrase)")
+                            .font(.headline)
+                        Text(n >= 1.05 ? "\(l.phrase.prefix(1).uppercased() + l.phrase.dropFirst()) is \(Planner.km(l.meters))." : "Keep going!")
+                            .font(.caption).foregroundStyle(Theme.muted)
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.walkSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: 18))
+            }
+        }
+    }
+
+    private var today: some View {
+        HStack(spacing: 18) {
+            StepsRing(steps: log.stepsToday).frame(width: 104, height: 104)
+            VStack(alignment: .leading, spacing: 6) {
+                Eyebrow("Today")
+                let left = max(0, Health.dailyStepGoal - log.stepsToday)
+                Text(left == 0 ? "10,000 steps. Goal done!" : "\(left.formatted()) steps to your 10,000")
+                    .font(.headline).fixedSize(horizontal: false, vertical: true)
+                Text("From the walks you started in Longway.").font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var week: some View {
+        let w = log.thisWeek
+        let minutes = w.reduce(0) { $0 + $1.walkMinutes }
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Eyebrow("This week")
+                Spacer()
+                Text("\(hoursText(minutes)) on foot · \(Health.kcal(minutes: minutes)) kcal").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            WeekBars(walks: w)
+        }
+        .padding(18)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var recent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Eyebrow("Recent walks").padding(.bottom, 6)
+            ForEach(log.walks.prefix(30)) { w in
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(w.from) → \(w.to)").font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(w.date.formatted(.dateTime.weekday(.wide).hour().minute())).font(.caption).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("\(w.walkMinutes) min").font(Theme.serif(17, .semibold)).foregroundStyle(Theme.walk)
+                        if w.bonusMeters > 0 { Text("+\(Planner.km(w.bonusMeters)) bonus").font(.caption).foregroundStyle(Theme.muted) }
+                    }
+                }
+                .padding(.vertical, 12)
+                .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 0.5) }
+            }
+        }
+    }
+
+    private func times(_ n: Double) -> String { n < 10 ? String(format: "%.1f", n) : "\(Int(n.rounded()))" }
     private func hoursText(_ m: Int) -> String { m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min" }
 }
 

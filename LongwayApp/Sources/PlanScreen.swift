@@ -86,10 +86,19 @@ struct PlannerForm: View {
                 LogoMark().frame(width: 30, height: 30)
                 Text("Longway").font(Theme.serif(22))
                 Spacer()
+                if WalkLog.shared.streak > 1 {
+                    Label("\(WalkLog.shared.streak)-day streak", systemImage: "flame.fill")
+                        .font(.caption.weight(.bold)).foregroundStyle(Theme.walk)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.walkSoft, in: Capsule())
+                }
             }
-            Text("Take the long way.\nStill arrive on time.")
-                .font(Theme.serif(28, .semibold)).foregroundStyle(Theme.ink).lineSpacing(1)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .bottom, spacing: 4) {
+                Text("Take the long way.\nStill arrive on time.")
+                    .font(Theme.serif(27, .semibold)).foregroundStyle(Theme.ink).lineSpacing(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Fox(mood: .happy).frame(width: 74, height: 74).padding(.bottom, -6)
+            }
 
             VStack(spacing: 0) {
                 fieldRow(label: "From", dot: Theme.walk) {
@@ -218,6 +227,7 @@ struct PlanningView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            HStack { Spacer(); Fox(mood: .walking).frame(width: 110, height: 110); Spacer() }
             Eyebrow("Finding your long way", color: Theme.walk)
             Text("The longest walk that still gets you there by \(model.deadline.hm).")
                 .font(Theme.serif(22, .semibold)).fixedSize(horizontal: false, vertical: true)
@@ -248,7 +258,13 @@ struct ResultView: View {
                 TooLateCard(result: r)
             } else if let plan = model.plan, let r = model.result {
                 Hero(plan: plan, fastest: r.fastest)
+                FoxSays(mood: .cheer, text: cheer(plan, r.fastest))
                 if r.options.count > 1 { OptionsRow(options: r.options, selected: $model.selected) }
+                if let a = model.from?.coordinate, let b = model.to?.coordinate {
+                    JourneyCompare(plan: plan, fastest: r.fastest, carMinutes: Planner.carMinutes(a, b))
+                        .padding(16).background(Theme.paper, in: RoundedRectangle(cornerRadius: 20))
+                }
+                Eyebrow("Your route")
                 Timeline(plan: plan)
                 if model.phase == .live {
                     Button { model.stopWalking() } label: {
@@ -275,6 +291,16 @@ struct ResultView: View {
     }
 }
 
+extension ResultView {
+    func cheer(_ plan: Plan, _ fastest: Plan?) -> String {
+        let extra = plan.walkMinutes - (fastest?.walkMinutes ?? 0)
+        let kcal = Health.kcal(minutes: plan.walkMinutes)
+        if plan.kind == .walkAll { return "All the way on foot! That's about \(kcal) kcal and a lot of fresh air." }
+        if extra >= 5 { return "\(extra) extra minutes of walking, about \(kcal) kcal. Nice one!" }
+        return "Not much time today, but every step counts."
+    }
+}
+
 struct Hero: View {
     let plan: Plan
     let fastest: Plan?
@@ -288,9 +314,9 @@ struct Hero: View {
             .padding(.top, -6)
             Text(sentence).font(Theme.serif(18, .regular)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 0) {
-                stat(Planner.km(plan.walkMeters), "Distance")
-                divider
                 stat(plan.steps_.formatted(), "Steps")
+                divider
+                stat("\(Health.kcal(minutes: plan.walkMinutes))", "kcal")
                 divider
                 if let f = fastest, plan.kind != .fastest, plan.walkMinutes > f.walkMinutes {
                     stat("+\(plan.walkMinutes - f.walkMinutes)′", "vs fastest")

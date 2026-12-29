@@ -70,7 +70,11 @@ enum Demo {
             WalkRecord(date: day(3, 8), from: "Clapham Common", to: "King's Cross", walkMinutes: 40, meters: 3500, extraMinutes: 35),
             WalkRecord(date: day(4, 19), from: "Brixton", to: "Borough Market", walkMinutes: 27, meters: 2300, extraMinutes: 18),
         ]
-        return all.filter { cal.dateComponents([.day], from: start, to: $0.date).day! <= today }.reversed()
+        let older = (1...14).map { i in
+            WalkRecord(date: cal.date(byAdding: .day, value: -i * 2, to: start)!, from: "Clapham Common", to: "King's Cross",
+                       walkMinutes: 38, meters: 3300, extraMinutes: 30, extraMeters: 2400)
+        }
+        return Array(all.filter { cal.dateComponents([.day], from: start, to: $0.date).day! <= today }.reversed()) + older
     }
 
     static func c(_ lat: Double, _ lon: Double) -> CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }

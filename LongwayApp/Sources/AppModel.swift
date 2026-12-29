@@ -66,7 +66,8 @@ final class AppModel: ObservableObject {
         guard let plan else { return }
         WalkLog.shared.add(WalkRecord(date: Date(), from: from?.name ?? "Start", to: to?.name ?? "Destination",
                                       walkMinutes: plan.walkMinutes, meters: plan.walkMeters,
-                                      extraMinutes: max(0, plan.walkMinutes - (result?.fastest?.walkMinutes ?? 0))))
+                                      extraMinutes: max(0, plan.walkMinutes - (result?.fastest?.walkMinutes ?? 0)),
+                                      extraMeters: max(0, plan.walkMeters - (result?.fastest?.walkMeters ?? 0))))
         phase = .live
         location.startTracking()
         updateLive()

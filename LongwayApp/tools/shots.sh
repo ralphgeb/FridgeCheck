@@ -20,6 +20,7 @@ ARGS=(
   live          "-demoLive"
   walks         "-demoWalks -tab 1"
   settings      "-tab 2"
+  empty         "-tab 1"
   duo-outside   "-demo -duo outside"
   duo-portrait  "-demo -duo portrait"
   duo-landscape "-demo -duo landscape"

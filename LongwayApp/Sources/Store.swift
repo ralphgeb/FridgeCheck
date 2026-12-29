@@ -26,6 +26,8 @@ struct WalkRecord: Codable, Identifiable {
     var walkMinutes: Int
     var meters: Double
     var extraMinutes: Int          // walking added compared with the fastest route
+    var extraMeters: Double? = nil // distance added compared with the fastest route ("bonus distance")
+    var bonusMeters: Double { extraMeters ?? Double(extraMinutes) * 78 }   // older records: estimate from minutes
 }
 
 @MainActor
@@ -47,6 +49,21 @@ final class WalkLog: ObservableObject {
 
     private func save() {
         if let d = try? JSONEncoder().encode(walks) { UserDefaults.standard.set(d, forKey: key) }
+    }
+
+    /// Everything the long ways have added, ever.
+    var bonusMeters: Double { walks.reduce(0) { $0 + $1.bonusMeters } }
+    var totalMeters: Double { walks.reduce(0) { $0 + $1.meters } }
+    var stepsToday: Int { Health.steps(walks.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.meters }) }
+    /// Days in a row (up to today or yesterday) with at least one long walk.
+    var streak: Int {
+        let cal = Calendar.current
+        let days = Set(walks.map { cal.startOfDay(for: $0.date) })
+        var d = cal.startOfDay(for: Date())
+        if !days.contains(d) { d = cal.date(byAdding: .day, value: -1, to: d)! }
+        var n = 0
+        while days.contains(d) { n += 1; d = cal.date(byAdding: .day, value: -1, to: d)! }
+        return n
     }
 
     var thisWeek: [WalkRecord] {
