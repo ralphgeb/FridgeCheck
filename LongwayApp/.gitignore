@@ -4,3 +4,5 @@ Sources/Info.plist
 Config/Secrets.xcconfig
 Config/GoogleMapsKey.txt
 .DS_Store
+Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+Sources/Assets.xcassets/AppIcon.appiconset/icon.png

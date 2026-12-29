@@ -8,7 +8,7 @@ enum Health {
     static func steps(_ meters: Double) -> Int { Int((meters / 0.76).rounded()) }
     /// Rough calories for walking (≈ 4 kcal a minute at a city pace for an average adult).
     static func kcal(minutes: Int) -> Int { Int((Double(minutes) * 4 * (Prefs.pace == .fast ? 1.25 : Prefs.pace == .slow ? 0.8 : 1)).rounded()) }
-    static let dailyStepGoal = 10_000
+    static var dailyStepGoal: Int { Prefs.stepGoal }
 }
 
 extension Planner {
@@ -38,7 +38,7 @@ struct JourneyCompare: View {
         if let f = fastest {
             r.append(Row(icon: "tram.fill", title: "Fastest", total: f.totalMinutes, walk: f.walkMinutes, steps: Health.steps(f.walkMeters), highlight: false))
         }
-        r.append(Row(icon: "figure.walk", title: "Longway", total: plan.totalMinutes, walk: plan.walkMinutes, steps: Health.steps(plan.walkMeters), highlight: true))
+        r.append(Row(icon: "figure.walk", title: "Amble", total: plan.totalMinutes, walk: plan.walkMinutes, steps: Health.steps(plan.walkMeters), highlight: true))
         return r
     }
 

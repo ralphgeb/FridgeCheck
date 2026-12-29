@@ -3,7 +3,7 @@ import MapKit
 
 /// The Plan tab: the map, and a panel with the form or the walk.
 /// On an iPhone (and the narrow Duo layouts) the panel rises over the bottom of the map; on the opened Duo held
-/// sideways, map and panel stand side by side.
+/// sideways, map and panel stand side by side. The panel's main button is pinned to its foot, so it's always in reach.
 struct PlanScreen: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.tabBarSpace) private var tabBarSpace
@@ -16,7 +16,7 @@ struct PlanScreen: View {
             HStack(spacing: 0) {
                 map(insets: EdgeInsets(top: 24, leading: 24, bottom: 24, trailing: 24))
                     .overlay(alignment: .top) { banner }
-                panel(bottom: 20).frame(width: Layout.panelWidth)
+                panel(bottom: 16).frame(width: Layout.panelWidth)
                     .background(Theme.card.ignoresSafeArea())
             }
         } else {
@@ -25,8 +25,8 @@ struct PlanScreen: View {
                     map(insets: EdgeInsets(top: g.safeAreaInsets.top + 12, leading: 18, bottom: panelHeight + 10, trailing: 18))
                         .ignoresSafeArea(edges: .top)
                         .overlay(alignment: .top) { banner }
-                    panel(bottom: tabBarSpace + 18)
-                        .frame(maxHeight: g.size.height * (model.phase == .form ? 0.64 : 0.7))
+                    panel(bottom: max(tabBarSpace, g.safeAreaInsets.bottom) + 10)
+                        .frame(maxHeight: g.size.height * (model.phase == .form ? 0.62 : 0.66) + g.safeAreaInsets.bottom)
                         .fixedSize(horizontal: false, vertical: true)
                         .background(Theme.card)
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous))
@@ -51,11 +51,11 @@ struct PlanScreen: View {
     }
 
     private func panel(bottom: CGFloat) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Capsule().fill(Theme.line).frame(width: 38, height: 5).padding(.top, 9).padding(.bottom, 14)
-                        .opacity(split ? 0 : 1)
+        VStack(spacing: 0) {
+            Capsule().fill(Theme.line).frame(width: 38, height: 5).padding(.top, 9).padding(.bottom, 12)
+                .opacity(split ? 0 : 1)
+            ScrollViewReader { proxy in
+                ScrollView {
                     Group {
                         switch model.phase {
                         case .form: PlannerForm()
@@ -63,17 +63,65 @@ struct PlanScreen: View {
                         case .result, .live: ResultView()
                         }
                     }
-                    .padding(.horizontal, 20)
-                    Color.clear.frame(height: bottom).id("bottom")
+                    .padding(.horizontal, 20).padding(.bottom, 12)
+                    Color.clear.frame(height: 1).id("bottom")
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .onAppear {
+                    if Demo.scrollToBottom { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { proxy.scrollTo("bottom", anchor: .bottom) } }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-            .animation(.spring(response: 0.45, dampingFraction: 0.88), value: model.phase)
-            .onAppear {
-                if Demo.scrollToBottom { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("bottom", anchor: .bottom) } }
+            PanelFooter()
+                .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, bottom)
+                .background(Theme.card)
+                .overlay(alignment: .top) { if model.phase != .planning { Rectangle().fill(Theme.line).frame(height: 0.5) } }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.88), value: model.phase)
+    }
+}
+
+/// The one big button at the foot of the panel: find a route, start walking, or end the walk.
+struct PanelFooter: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        switch model.phase {
+        case .form:
+            Button {
+                Task { await model.findRoute() }
+            } label: {
+                bigLabel(icon: "figure.walk", text: "Find my walk", trailing: nil)
+            }
+            .disabled(model.to == nil)
+            .opacity(model.to == nil ? 0.45 : 1)
+        case .planning:
+            EmptyView()
+        case .result:
+            if let plan = model.plan {
+                Button { model.startWalking() } label: {
+                    bigLabel(icon: "figure.walk", text: "Start walking",
+                             trailing: plan.leaveBy.timeIntervalSinceNow < 60 ? "Leave now" : "Leave \(plan.leaveBy.hm)")
+                }
+            }
+        case .live:
+            Button { model.stopWalking() } label: {
+                Text("End walk").font(.system(size: 17, weight: .bold, design: .rounded))
+                    .frame(maxWidth: .infinity).frame(height: 56)
+                    .background(Theme.paper, in: Capsule()).foregroundStyle(Theme.ink)
             }
         }
+    }
+
+    private func bigLabel(icon: String, text: String, trailing: String?) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+            Text(text)
+            if let trailing { Spacer(); Text(trailing).opacity(0.9) }
+        }
+        .font(.system(size: 18, weight: .bold, design: .rounded))
+        .frame(maxWidth: .infinity, alignment: trailing == nil ? .center : .leading)
+        .padding(.horizontal, 22).frame(height: 58)
+        .background(Theme.sunset, in: Capsule()).foregroundStyle(.white)
+        .shadow(color: Theme.walk.opacity(0.3), radius: 12, y: 5)
     }
 }
 
@@ -81,62 +129,53 @@ struct PlanScreen: View {
 
 struct PlannerForm: View {
     @EnvironmentObject var model: AppModel
-    @StateObject private var fromSearch = PlaceSearch()
-    @StateObject private var toSearch = PlaceSearch()
-    @State private var fromText = ""
-    @State private var toText = ""
-    @FocusState private var focus: Field?
-    enum Field { case from, to }
+    @State private var searching: SearchField?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Eyebrow("Longway")
-                        if WalkLog.shared.streak > 1 {
-                            Label("\(WalkLog.shared.streak) days", systemImage: "flame.fill")
-                                .font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.walk)
-                                .padding(.horizontal, 8).padding(.vertical, 3).background(Theme.walkSoft, in: Capsule())
-                        }
-                    }
-                    Text("Where are you\nwalking today?").font(Theme.display(28, .bold)).foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Where to?").font(Theme.display(30, .heavy)).foregroundStyle(Theme.ink)
+                Spacer()
+                if WalkLog.shared.streak > 1 {
+                    Label("\(WalkLog.shared.streak) days", systemImage: "flame.fill")
+                        .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.walk)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.walkSoft, in: Capsule())
                 }
-                Spacer(minLength: 0)
-                Fox(mood: .happy).frame(width: 84, height: 84)
             }
 
-            VStack(spacing: 0) {
-                fieldRow(icon: "circle.fill", tint: Theme.walk) {
-                    if model.useMyLocation && focus != .from {
-                        Button { model.useMyLocation = false; focus = .from } label: {
-                            HStack {
-                                Text("Where you are").foregroundStyle(Theme.ink)
-                                Spacer()
-                                Image(systemName: "location.fill").font(.footnote).foregroundStyle(Theme.walk)
-                            }
-                        }
-                    } else {
-                        HStack {
-                            TextField("From: street, place or postcode", text: $fromText).focused($focus, equals: .from)
-                                .onChange(of: fromText) { _, v in fromSearch.query = v }
-                            Button { model.useMyLocation = true; fromText = ""; focus = nil } label: {
-                                Image(systemName: "location").foregroundStyle(Theme.muted)
-                            }
-                            .accessibilityLabel("Start from where you are")
-                        }
-                    }
+            ZStack(alignment: .trailing) {
+                VStack(spacing: 0) {
+                    fieldRow(icon: "circle.fill", tint: Theme.walk, text: model.useMyLocation ? "Where you are" : (model.from?.name ?? "Choose a start"),
+                             placeholder: false, trailingIcon: model.useMyLocation ? "location.fill" : nil) { searching = .from }
+                    Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 50).padding(.trailing, 56)
+                    fieldRow(icon: "flag.fill", tint: Theme.ink, text: model.to?.name ?? "Where are you going?",
+                             placeholder: model.to == nil, trailingIcon: nil) { searching = .to }
                 }
-                if focus == .from { Suggestions(search: fromSearch) { p in model.from = p; fromText = p.name; focus = .to } }
-                Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 50)
-                fieldRow(icon: "flag.fill", tint: Theme.ink) {
-                    TextField("To: where are you going?", text: $toText).focused($focus, equals: .to)
-                        .onChange(of: toText) { _, v in toSearch.query = v }
+                Button(action: swap) {
+                    Image(systemName: "arrow.up.arrow.down").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                        .frame(width: 38, height: 38).background(Theme.card, in: Circle())
+                        .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
                 }
-                if focus == .to { Suggestions(search: toSearch) { p in model.to = p; toText = p.name; focus = nil } }
+                .padding(.trailing, 12)
+                .accessibilityLabel("Swap start and destination")
+                .opacity(model.to == nil ? 0 : 1)
             }
             .background(Theme.paper, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+
+            let saved = [("Home", "house.fill"), ("Work", "briefcase.fill")].compactMap { n, i in Prefs.saved(n.lowercased()).map { (n, i, $0) } }
+            if !saved.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(saved, id: \.0) { n, icon, place in
+                        Button { model.to = place } label: {
+                            Label(n, systemImage: icon).font(.system(size: 14, weight: .semibold))
+                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .background(model.to == place ? Theme.ink : Theme.paper, in: Capsule())
+                                .foregroundStyle(model.to == place ? .white : Theme.ink)
+                        }
+                    }
+                    Spacer()
+                }
+            }
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -168,27 +207,19 @@ struct PlannerForm: View {
             if let e = model.error {
                 Label(e, systemImage: "exclamationmark.circle.fill").font(.footnote).foregroundStyle(Theme.walkDeep)
             }
+        }
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("-demoSearch") { searching = .to } }
+        .sheet(item: $searching) { field in
+            SearchSheet(field: field).environmentObject(model)
+        }
+    }
 
-            Button {
-                focus = nil
-                Task { await model.findRoute() }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "figure.walk")
-                    Text("Find my long way")
-                }
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .frame(maxWidth: .infinity).padding(.vertical, 18)
-                .background(Theme.sunset, in: Capsule()).foregroundStyle(.white)
-                .shadow(color: Theme.walk.opacity(0.35), radius: 14, y: 6)
-            }
-            .disabled(model.to == nil)
-            .opacity(model.to == nil ? 0.45 : 1)
-        }
-        .onAppear {
-            fromText = model.useMyLocation ? "" : (model.from?.name ?? "")
-            toText = model.to?.name ?? ""
-        }
+    private func swap() {
+        guard let to = model.to else { return }
+        let start = model.useMyLocation ? nil : model.from
+        model.from = to
+        model.useMyLocation = false
+        if let start { model.to = start } else { model.to = nil; searching = .to }
     }
 
     private var timeLeft: String {
@@ -196,53 +227,113 @@ struct PlannerForm: View {
         return m > 0 ? "That's \(minutesText(m)) from now" : "Pick a time"
     }
 
-    private func fieldRow<C: View>(icon: String, tint: Color, @ViewBuilder content: () -> C) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: icon == "circle.fill" ? 10 : 13, weight: .bold)).foregroundStyle(tint)
-                .frame(width: 22)
-            content().font(.body)
+    private func fieldRow(icon: String, tint: Color, text: String, placeholder: Bool, trailingIcon: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.system(size: icon == "circle.fill" ? 10 : 13, weight: .bold)).foregroundStyle(tint)
+                    .frame(width: 22)
+                Text(text).font(.body).foregroundStyle(placeholder ? Theme.muted : Theme.ink).lineLimit(1)
+                if let trailingIcon { Image(systemName: trailingIcon).font(.footnote).foregroundStyle(Theme.walk) }
+                Spacer(minLength: 56)
+            }
+            .padding(.horizontal, 14).frame(minHeight: 56)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 14).frame(minHeight: 54)
+        .buttonStyle(.plain)
     }
 }
 
-struct Suggestions: View {
-    @ObservedObject var search: PlaceSearch
-    var pick: (Place) -> Void
+enum SearchField: String, Identifiable { case from, to; var id: String { rawValue } }
+
+/// Searching gets the whole screen: the box at the top, results under it, the keyboard below. Nothing hides.
+struct SearchSheet: View {
+    let field: SearchField
+    var onPick: ((Place?) -> Void)? = nil          // Settings uses this to save Home/Work
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var search = PlaceSearch()
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(search.results, id: \.self) { r in
-                Button {
-                    Task { if let p = await search.resolve(r) { pick(p) } }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "mappin.circle.fill").foregroundStyle(Theme.faint)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(r.title).font(.subheadline).foregroundStyle(Theme.ink)
-                            if !r.subtitle.isEmpty { Text(r.subtitle).font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
-                        }
-                        Spacer()
+            HStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
+                    TextField(field == .from ? "Start: street, place or postcode" : "Street, place or postcode", text: $text)
+                        .focused($focused).submitLabel(.search).autocorrectionDisabled()
+                        .onChange(of: text) { _, v in search.query = v }
+                    if !text.isEmpty {
+                        Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.faint) }
                     }
-                    .padding(.vertical, 8).padding(.horizontal, 14)
                 }
+                .padding(.horizontal, 14).frame(height: 50)
+                .background(Theme.paper, in: Capsule())
+                Button("Cancel") { dismiss() }.font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
             }
-        }
-    }
-}
+            .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 10)
 
-/// The mark: a winding walk ending at a dot.
-struct LogoMark: View {
-    var body: some View {
-        Canvas { ctx, s in
-            ctx.fill(Path(roundedRect: CGRect(origin: .zero, size: s), cornerRadius: s.width * 0.28), with: .linearGradient(
-                Gradient(colors: [Theme.sun, Theme.walk]), startPoint: .zero, endPoint: CGPoint(x: s.width, y: s.height)))
-            var p = Path()
-            p.move(to: .init(x: s.width * 0.18, y: s.height * 0.76))
-            p.addCurve(to: .init(x: s.width * 0.5, y: s.height * 0.5), control1: .init(x: s.width * 0.4, y: s.height * 0.76), control2: .init(x: s.width * 0.28, y: s.height * 0.5))
-            p.addCurve(to: .init(x: s.width * 0.72, y: s.height * 0.3), control1: .init(x: s.width * 0.72, y: s.height * 0.5), control2: .init(x: s.width * 0.6, y: s.height * 0.3))
-            ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: s.width * 0.1, lineCap: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: s.width * 0.68, y: s.height * 0.18, width: s.width * 0.17, height: s.width * 0.17)), with: .color(.white))
+            ScrollView {
+                VStack(spacing: 0) {
+                    if text.count < 2 {
+                        if field == .from && onPick == nil {
+                            row(title: "Where you are", subtitle: "Use your location", icon: "location.fill", tint: Theme.walk) {
+                                model.useMyLocation = true; dismiss()
+                            }
+                        }
+                        ForEach([("Home", "house.fill"), ("Work", "briefcase.fill")], id: \.0) { n, icon in
+                            if onPick == nil, let p = Prefs.saved(n.lowercased()) {
+                                row(title: n, subtitle: p.name, icon: icon, tint: Theme.ink) { pick(p) }
+                            }
+                        }
+                        ForEach(Self.ideas, id: \.0) { name, lat, lon in
+                            row(title: name, subtitle: "Popular in London", icon: "star.fill", tint: Theme.sun) {
+                                pick(Place(name: name, coordinate: .init(latitude: lat, longitude: lon)))
+                            }
+                        }
+                    }
+                    ForEach(search.results, id: \.self) { r in
+                        row(title: r.title, subtitle: r.subtitle, icon: "mappin", tint: Theme.muted) {
+                            Task { if let p = await search.resolve(r) { pick(p) } }
+                        }
+                    }
+                }
+                .padding(.horizontal, 18)
+            }
+            .scrollDismissesKeyboard(.interactively)
         }
+        .background(Theme.card.ignoresSafeArea())
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .onAppear { focused = true }
+    }
+
+    static let ideas: [(String, Double, Double)] = [
+        ("King's Cross", 51.5320, -0.1233), ("Borough Market", 51.5055, -0.0910), ("Hyde Park Corner", 51.5027, -0.1527),
+        ("Shoreditch High Street", 51.5233, -0.0754), ("Covent Garden", 51.5117, -0.1240),
+    ]
+
+    private func pick(_ p: Place) {
+        if let onPick { onPick(p) }
+        else if field == .from { model.from = p; model.useMyLocation = false }
+        else { model.to = p }
+        dismiss()
+    }
+
+    private func row(title: String, subtitle: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.system(size: 14, weight: .bold)).foregroundStyle(tint)
+                    .frame(width: 38, height: 38).background(Theme.paper, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                    if !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
+                }
+                Spacer()
+            }
+            .padding(.vertical, 8).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -258,9 +349,9 @@ struct PlanningView: View {
     ]
     var body: some View {
         VStack(spacing: 16) {
-            Fox(mood: .walking).frame(width: 130, height: 130)
+            FootTrail().frame(width: 150, height: 130)
             VStack(spacing: 6) {
-                Text("Finding your long way").font(Theme.display(24, .bold))
+                Text("Finding your walk").font(Theme.display(24, .bold))
                 Text("The most walking that still gets you there by \(model.deadline.hm).")
                     .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             }
@@ -301,44 +392,95 @@ struct ResultView: View {
                 TooLateCard(result: r)
             } else if let plan = model.plan, let r = model.result {
                 Hero(plan: plan, fastest: r.fastest)
-                startButton(plan)
-                if r.options.count > 1 { OptionsRow(options: r.options, selected: $model.selected) }
+                if model.choices.count > 1 {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Eyebrow("How much do you want to walk?").padding(.top, 4)
+                        RouteChoices(choices: model.choices, selected: $model.selected)
+                    }
+                }
                 if let a = model.from?.coordinate, let b = model.to?.coordinate {
                     Tile { JourneyCompare(plan: plan, fastest: r.fastest, carMinutes: Planner.carMinutes(a, b)) }
                 }
                 Tile {
                     VStack(alignment: .leading, spacing: 12) {
-                        Eyebrow("Your route")
+                        Eyebrow("Step by step")
                         Timeline(plan: plan)
                     }
                 }
-                Text("Live times from TfL. Longway keeps \(Prefs.spareMinutes) minutes spare in case a bus runs late.")
+                Text("Live times from TfL. Amble keeps \(Prefs.spareMinutes) minutes spare in case a bus runs late.")
                     .font(.caption).foregroundStyle(Theme.muted).padding(.horizontal, 4)
             }
         }
     }
+}
 
-    @ViewBuilder private func startButton(_ plan: Plan) -> some View {
-        if model.phase == .live {
-            Button { model.stopWalking() } label: {
-                Text("End walk").font(.system(size: 17, weight: .bold, design: .rounded))
-                    .frame(maxWidth: .infinity).padding(.vertical, 17)
-                    .background(Theme.paper, in: Capsule()).foregroundStyle(Theme.ink)
-            }
-        } else {
-            Button { model.startWalking() } label: {
-                HStack {
-                    Image(systemName: "figure.walk")
-                    Text("Start walking")
-                    Spacer()
-                    Text(plan.leaveBy.timeIntervalSinceNow < 60 ? "Leave now" : "Leave at \(plan.leaveBy.hm)").opacity(0.9)
+/// Each way to make the trip as a row: how long you walk, how long you ride, when you arrive, and a bar showing the mix.
+/// The quickest way is always the last row, so you can see what walking adds.
+struct RouteChoices: View {
+    let choices: [Plan]
+    @Binding var selected: Int
+    var body: some View {
+        let span = max(1, choices.map { $0.arrival.timeIntervalSince(choices.map(\.leaveBy).min() ?? $0.leaveBy) }.max() ?? 1)
+        let start = choices.map(\.leaveBy).min() ?? Date()
+        VStack(spacing: 8) {
+            ForEach(choices.indices, id: \.self) { i in
+                let p = choices[i], on = i == selected
+                Button { withAnimation(.snappy) { selected = i } } label: {
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(title(p, i)).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+                            Spacer()
+                            Text("Arrive \(p.arrival.hm)").font(.system(size: 14, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                        }
+                        JourneyStrip(plan: p, start: start, span: span).frame(height: 12)
+                        HStack(spacing: 14) {
+                            Label("\(p.walkMinutes) min walk", systemImage: "figure.walk").foregroundStyle(Theme.walkDeep)
+                            if let ride = p.hopOn {
+                                Label("\(p.rideMinutes) min · \(ride.lineName ?? ride.title)", systemImage: ride.title.hasPrefix("Bus") ? "bus.fill" : "tram.fill")
+                                    .foregroundStyle(Theme.muted).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                    }
+                    .padding(14)
+                    .background(on ? Theme.walkSoft.opacity(0.7) : Theme.paper, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? Theme.walk : .clear, lineWidth: 2))
+                    .contentShape(Rectangle())
                 }
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .padding(.horizontal, 22).padding(.vertical, 18)
-                .background(Theme.sunset, in: Capsule()).foregroundStyle(.white)
-                .shadow(color: Theme.walk.opacity(0.3), radius: 12, y: 5)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+    }
+
+    private func title(_ p: Plan, _ i: Int) -> String {
+        switch p.kind {
+        case .fastest: return "Quickest way"
+        case .walkAll: return "Walk all the way"
+        case .mixed: return i == 0 ? "Most walking" : "A bit less walking"
+        }
+    }
+}
+
+/// A journey as a bar on a shared clock: walking in warm orange, rides in their line colour, waits left empty.
+struct JourneyStrip: View {
+    let plan: Plan
+    let start: Date
+    let span: TimeInterval
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.ink.opacity(0.05))
+                ForEach(plan.steps) { s in
+                    let x = CGFloat(s.start.timeIntervalSince(start) / span) * g.size.width
+                    let w = max(6, CGFloat(s.end.timeIntervalSince(s.start) / span) * g.size.width - 2)
+                    Capsule().fill(s.kind == .walk ? AnyShapeStyle(Theme.sunset) : AnyShapeStyle(s.color))
+                        .frame(width: w).offset(x: x)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -354,8 +496,9 @@ struct Tile<Content: View>: View {
 extension ResultView {
     static func cheer(_ plan: Plan, _ fastest: Plan?) -> String {
         let extra = plan.walkMinutes - (fastest?.walkMinutes ?? 0)
+        if plan.kind == .fastest { return "The quickest way, for when you're in a hurry." }
         if plan.kind == .walkAll { return "All the way on foot. Lovely!" }
-        if extra >= 20 { return "Ooh, \(extra) extra minutes of fresh air!" }
+        if extra >= 20 { return "\(extra) extra minutes of fresh air." }
         if extra >= 5 { return "\(extra) bonus minutes on foot. Nice one!" }
         return "Short on time today. Every step counts!"
     }
@@ -365,28 +508,28 @@ struct Hero: View {
     let plan: Plan
     let fastest: Plan?
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Eyebrow(plan.kind == .walkAll ? "On foot, all the way" : "On foot")
-                    Text(ResultView.cheer(plan, fastest)).font(.system(size: 17, weight: .regular)).foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    BigNumber(value: "\(plan.walkMinutes)", unit: "min", size: 68, color: Theme.walk).padding(.top, 2)
-                    Text(sentence).font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 4) {
+            Eyebrow(plan.kind == .walkAll ? "On foot, all the way" : "On foot")
+            HStack(alignment: .firstTextBaseline) {
+                BigNumber(value: "\(plan.walkMinutes)", unit: "min", size: 64, color: Theme.walk)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("Arrive").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Text(plan.arrival.hm).font(Theme.display(26, .heavy)).monospacedDigit()
                 }
-                Spacer(minLength: 4)
-                Fox(mood: .cheer).frame(width: 96, height: 96).padding(.top, 6)
             }
+            Text(ResultView.cheer(plan, fastest)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+            Text(sentence).font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 stat("\(plan.steps_.formatted())", "steps", "shoeprints.fill")
                 stat("\(Health.kcal(minutes: plan.walkMinutes))", "kcal", "flame.fill")
                 if let f = fastest, plan.kind != .fastest, plan.walkMinutes > f.walkMinutes {
-                    stat("+\(plan.walkMinutes - f.walkMinutes) min", "vs fastest", "arrow.up.right")
+                    stat("+\(plan.walkMinutes - f.walkMinutes) min", "vs quickest", "arrow.up.right")
                 } else {
                     stat(Planner.km(plan.walkMeters), "walked", "point.topleft.down.to.point.bottomright.curvepath")
                 }
             }
-            .padding(.top, 16)
+            .padding(.top, 12)
         }
         .padding(20)
         .background(
@@ -406,32 +549,9 @@ struct Hero: View {
     private var sentence: String {
         let early = plan.spareMinutes > 0 ? ", \(plan.spareMinutes) min early" : ""
         if let hop = plan.hopOnPlace, let ride = plan.hopOn {
-            return "Walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.title). Arrive \(plan.arrival.hm)\(early)."
+            return "Walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.title). Leave \(plan.leaveBy.hm)\(early)."
         }
-        return "Walk the whole way and arrive \(plan.arrival.hm)\(early)."
-    }
-}
-
-struct OptionsRow: View {
-    let options: [Plan]
-    @Binding var selected: Int
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(options.indices, id: \.self) { i in
-                    let p = options[i], on = i == selected
-                    Button { withAnimation(.snappy) { selected = i } } label: {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("\(p.walkMinutes) min on foot").font(.subheadline.weight(.bold))
-                            Text(p.hopOnPlace.map { "Hop on at \($0)" } ?? "All the way").font(.caption).lineLimit(1).opacity(0.7)
-                        }
-                        .foregroundStyle(on ? .white : Theme.ink)
-                        .padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(on ? Theme.ink : Theme.paper, in: Capsule())
-                    }
-                }
-            }
-        }
+        return "Leave \(plan.leaveBy.hm) and walk the whole way\(early)."
     }
 }
 
@@ -492,7 +612,7 @@ struct TooLateCard: View {
     let result: PlanResult
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            FoxSays(mood: .sleepy, text: "No time for a long way today. Even the fastest route arrives late.", size: 70)
+            Says(mood: .sleepy, text: "No time for a long way today. Even the fastest route arrives late.", size: 70)
             if let f = result.fastest {
                 Tile {
                     VStack(alignment: .leading, spacing: 10) {
@@ -533,7 +653,7 @@ struct LiveBanner: View {
                     .font(.subheadline.weight(.bold)).padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Theme.ink, in: Capsule()).foregroundStyle(.white)
             } else {
-                Fox(mood: .walking).frame(width: 46, height: 46)
+                Walker(mood: .walking).frame(width: 46, height: 46)
             }
         }
         .padding(10).padding(.trailing, 4)

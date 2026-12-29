@@ -66,9 +66,9 @@ struct ProgressScreen: View {
                 Text("Your long ways start here. Plan a walk, tap Start walking, and I'll count every extra step.")
                     .font(.system(size: 19)).fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    BigNumber(value: "0", unit: "km", size: 64, color: Theme.faint)
+                    BigNumber(value: "0", unit: unit, size: 64, color: Theme.faint)
                     Spacer()
-                    Fox(mood: .sleepy).frame(width: 110, height: 110)
+                    Walker(mood: .sleepy).frame(width: 110, height: 110)
                 }
                 LandmarkProgress(meters: 0)
             }
@@ -82,11 +82,11 @@ struct ProgressScreen: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Going the long way added").font(.system(size: 19))
-                        BigNumber(value: kmNumber(log.bonusMeters), unit: "km", size: 70)
+                        BigNumber(value: kmNumber(log.bonusMeters), unit: unit, size: 70)
                         Text(lastWeekLine).font(.system(size: 15)).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
-                    Fox(mood: .walking).frame(width: 112, height: 112).offset(y: -8)
+                    Walker(mood: .walking).frame(width: 112, height: 112).offset(y: -8)
                 }
             }
             .padding(22)
@@ -136,7 +136,7 @@ struct ProgressScreen: View {
             StatTile(title: "On foot this week", value: hoursValue(minutes), unit: hoursUnit(minutes), icon: "figure.walk", tint: Theme.walk, highlight: true)
             StatTile(title: "Calories", value: "\(Health.kcal(minutes: minutes))", unit: "kcal", icon: "flame.fill", tint: Theme.walk)
             StatTile(title: "Streak", value: "\(log.streak)", unit: log.streak == 1 ? "day" : "days", icon: "bolt.heart.fill", tint: Theme.park)
-            StatTile(title: "Walked in total", value: kmNumber(log.totalMeters), unit: "km", icon: "map.fill", tint: Color(hex: 0x4C8BD9))
+            StatTile(title: "Walked in total", value: kmNumber(log.totalMeters), unit: unit, icon: "map.fill", tint: Color(hex: 0x4C8BD9))
         }
     }
 
@@ -209,10 +209,14 @@ struct ProgressScreen: View {
     private var stepsLine: String {
         let s = log.stepsToday
         if s == 0 { return "No long walks yet today. Fancy one?" }
-        if s >= Health.dailyStepGoal { return "Oh yes! You hit 10,000 steps on your long ways." }
-        return "Your long ways got you \(Int(Double(s) / Double(Health.dailyStepGoal) * 100)) % of the way to 10,000."
+        if s >= Health.dailyStepGoal { return "Oh yes! You hit \(Health.dailyStepGoal.formatted()) steps on your long ways." }
+        return "Your long ways got you \(Int(Double(s) / Double(Health.dailyStepGoal) * 100)) % of the way to \(Health.dailyStepGoal.formatted())."
     }
-    private func kmNumber(_ m: Double) -> String { m < 10_000 ? String(format: "%.1f", m / 1000) : "\(Int((m / 1000).rounded()))" }
+    private var unit: String { Prefs.miles ? "mi" : "km" }
+    private func kmNumber(_ m: Double) -> String {
+        let v = Prefs.miles ? m / 1609.34 : m / 1000
+        return v < 10 ? String(format: "%.1f", v) : "\(Int(v.rounded()))"
+    }
     private func times(_ n: Double) -> String { n < 10 ? String(format: "%.1f", n) : "\(Int(n.rounded()))" }
     private func hoursValue(_ m: Int) -> String { m < 60 ? "\(m)" : String(format: "%.1f", Double(m) / 60) }
     private func hoursUnit(_ m: Int) -> String { m < 60 ? "min" : "h" }
@@ -328,20 +332,20 @@ struct WeekBars: View {
 struct Article: Identifiable {
     let id: String
     let title: String
-    let art: String           // a landmark drawing, or a fox mood
+    let art: String           // a landmark drawing, "trail" or "walker"
     let tint: Color
     let body: [String]
 
     static let all: [Article] = [
-        .init(id: "ten", title: "Is 10,000 steps\nthe magic number?", art: "fox-walk", tint: Theme.lilac, body: [
+        .init(id: "ten", title: "Is 10,000 steps\nthe magic number?", art: "trail", tint: Theme.lilac, body: [
             "The 10,000 figure started as a 1960s Japanese pedometer slogan, not a medical rule.",
             "Large studies since then found the biggest health gains come from simply moving more than you do now. For many people the benefit keeps growing up to roughly 7,000 to 10,000 steps a day, then levels off.",
             "So treat 10,000 as a friendly target, not a pass mark. A long way to work that adds 3,000 steps is a real win.",
         ]),
-        .init(id: "brisk", title: "A brisk ten\nminutes counts", art: "fox-cheer", tint: Theme.butter, body: [
+        .init(id: "brisk", title: "A brisk ten\nminutes counts", art: "walker", tint: Theme.butter, body: [
             "Health guidance in the UK suggests about 150 minutes of moderate activity a week. Brisk walking counts: you can talk, but you couldn't sing.",
             "Splitting that into short walks works too. Two ten-minute stretches a day already makes up most of it.",
-            "Longway's live banner tells you when you're ahead, so you can slow down and enjoy it, or speed up for a brisker walk.",
+            "Amble's live banner tells you when you're ahead, so you can slow down and enjoy it, or speed up for a brisker walk.",
         ]),
         .init(id: "parks", title: "Why greener\nstreets feel better", art: "park", tint: Theme.parkSoft, body: [
             "Walks through parks and tree-lined streets tend to leave people calmer than the same walk past busy traffic.",
@@ -351,7 +355,7 @@ struct Article: Identifiable {
         .init(id: "bridge", title: "The Thames,\none bridge at a time", art: "towerbridge", tint: Theme.sky, body: [
             "Central London's bridges are close together. Walking across one instead of taking the Tube under the river often costs just a few minutes.",
             "Tower Bridge is about 244 metres long, which is roughly 320 steps.",
-            "Longway counts every bridge you cross on foot towards your landmarks.",
+            "Amble counts every bridge you cross on foot towards your landmarks.",
         ]),
     ]
 }
@@ -361,8 +365,8 @@ struct InsightCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ZStack {
-                if article.art == "fox-walk" { Fox(mood: .walking) }
-                else if article.art == "fox-cheer" { Fox(mood: .cheer) }
+                if article.art == "trail" { FootTrail(animate: false) }
+                else if article.art == "walker" { Walker(mood: .cheer).padding(18) }
                 else { LandmarkArt(id: article.art) }
             }
             .frame(width: 120, height: 120)
@@ -392,8 +396,8 @@ struct ArticleView: View {
                     .accessibilityLabel("Close")
                 }
                 ZStack {
-                    if article.art == "fox-walk" { Fox(mood: .walking) }
-                    else if article.art == "fox-cheer" { Fox(mood: .cheer) }
+                    if article.art == "trail" { FootTrail(animate: false) }
+                    else if article.art == "walker" { Walker(mood: .cheer).padding(18) }
                     else { LandmarkArt(id: article.art) }
                 }
                 .frame(width: 180, height: 180).frame(maxWidth: .infinity)
@@ -409,77 +413,3 @@ struct ArticleView: View {
     }
 }
 
-// MARK: - Settings
-
-struct SettingsView: View {
-    var wide: Bool
-    @Environment(\.tabBarSpace) private var tabBarSpace
-    @AppStorage(Prefs.paceKey) private var pace = Prefs.Pace.average.rawValue
-    @AppStorage(Prefs.spareKey) private var spare = 3
-    @AppStorage(Prefs.busKey) private var buses = true
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Settings").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.muted)
-                    Text("How you like to walk").font(Theme.display(32, .heavy)).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 12).padding(.horizontal, 4)
-
-                Card {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Eyebrow("Your pace")
-                                Text(Prefs.Pace(rawValue: pace)?.note ?? "").font(.system(size: 19))
-                            }
-                            Spacer()
-                            Fox(mood: pace == "fast" ? .walking : pace == "slow" ? .sleepy : .happy).frame(width: 70, height: 70)
-                        }
-                        Picker("Pace", selection: $pace) {
-                            ForEach(Prefs.Pace.allCases) { Text($0.title).tag($0.rawValue) }
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                }
-                Card {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Eyebrow("Minutes to spare")
-                        Text("Arrive this early, in case a train or bus runs late.").font(.system(size: 17)).fixedSize(horizontal: false, vertical: true)
-                        Picker("Minutes to spare", selection: $spare) {
-                            ForEach([0, 2, 3, 5, 10], id: \.self) { Text("\($0) min").tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                }
-                Card {
-                    Toggle(isOn: $buses) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Eyebrow("Buses")
-                            Text("Hop on buses too").font(.system(size: 17))
-                        }
-                    }
-                    .tint(Theme.walk)
-                }
-                Card {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            LogoMark().frame(width: 34, height: 34)
-                            Text("Longway").font(Theme.display(20, .bold))
-                        }
-                        Text("Finds the route that walks the most and still gets you there on time. London only for now. Journey times from Transport for London; maps by Google; Amble the fox drawn in-house.")
-                            .font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
-                        Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
-                            .font(.caption).foregroundStyle(Theme.faint)
-                    }
-                }
-                Color.clear.frame(height: tabBarSpace)
-            }
-            .padding(.horizontal, 18)
-            .frame(maxWidth: wide ? 640 : .infinity)
-            .frame(maxWidth: .infinity)
-        }
-        .background(Theme.paper.ignoresSafeArea())
-    }
-}

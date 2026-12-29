@@ -13,6 +13,7 @@ enum Layout {
 struct Root: View {
     @EnvironmentObject var model: AppModel
     @State private var stableSize: CGSize = .zero
+    @AppStorage(Prefs.introKey) private var seenIntro = false
 
     private func usesRail(_ live: CGSize) -> Bool {
         let s = stableSize == .zero ? live : stableSize
@@ -58,6 +59,8 @@ struct Root: View {
                 .ignoresSafeArea().ignoresSafeArea(.keyboard)
         )
         .background(Theme.paper.ignoresSafeArea())
+        .overlay { if !seenIntro { Welcome().transition(.opacity) } }
+        .animation(.easeInOut(duration: 0.3), value: seenIntro)
         .preferredColorScheme(.light)
     }
 
@@ -70,7 +73,7 @@ struct Root: View {
     }
 }
 
-private let tabItems: [(String, String)] = [("Plan", "point.topleft.down.to.point.bottomright.curvepath"), ("Progress", "medal"), ("Settings", "slider.horizontal.3")]
+private let tabItems: [(String, String)] = [("Walk", "figure.walk"), ("Progress", "chart.bar.fill"), ("Settings", "slider.horizontal.3")]
 
 /// Room the floating tab bar takes at the bottom of a page (0 when the tabs are in the Duo rail).
 private struct TabBarSpaceKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }

@@ -1,10 +1,12 @@
 #!/bin/zsh
-# Builds Longway for the simulator and takes the review screenshots into screens/.
+# Builds Amble for the simulator and takes the review screenshots into screens/.
 #   tools/shots.sh [names...]   e.g. tools/shots.sh result duo-landscape
 set -e
 cd "$(dirname "$0")/.."
 SIM=${SIM:-B59C1888-4D45-493F-A71C-A4EB69A533E6}   # iPhone 18 Pro
 APP=com.ralphgeb.halo
+swiftc -parse-as-library -o /tmp/amble-icon tools/make_icon.swift && /tmp/amble-icon Sources/Assets.xcassets/AppIcon.appiconset/icon.png > /dev/null
+/Users/ralphgeb/Projects/.tools/xcodegen/bin/xcodegen generate -q
 xcodebuild -project Longway.xcodeproj -scheme Longway -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd -quiet build 2>&1 | grep -E " error|error:" && exit 1 || true
 xcrun simctl boot $SIM 2>/dev/null || true
 xcrun simctl bootstatus $SIM -b > /dev/null
@@ -15,7 +17,12 @@ xcrun simctl location $SIM set 51.4618,-0.1384 2>/dev/null || true
 mkdir -p screens
 typeset -A ARGS
 ARGS=(
+  intro         "-intro 0"
+  intro2        "-intro 1"
+  intro3        "-intro 2"
   form          "-demoForm"
+  search        "-demoForm -demoSearch"
+  result-bottom "-demo -scrollResult"
   result        "-demo"
   live          "-demoLive"
   walks         "-demoWalks -tab 1"
@@ -29,7 +36,7 @@ ARGS=(
   real          "-liveTest 60"
 )
 NAMES=($@)
-(( ${#NAMES} )) || NAMES=(form result live walks settings duo-outside duo-portrait duo-landscape duo-form duo-walks)
+(( ${#NAMES} )) || NAMES=(intro intro2 form search result result-bottom live walks settings duo-outside duo-portrait duo-landscape duo-form duo-walks)
 for n in $NAMES; do
   xcrun simctl launch --terminate-running-process $SIM $APP ${=ARGS[$n]} > /dev/null
   if [[ $n == real ]]; then sleep 35; else sleep 6; fi

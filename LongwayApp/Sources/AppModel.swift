@@ -20,7 +20,14 @@ final class AppModel: ObservableObject {
     let location = LocationService()
     private var liveTimer: Timer?
 
-    var plan: Plan? { result.flatMap { $0.options.indices.contains(selected) ? $0.options[selected] : nil } }
+    /// What you can pick from: the long ways (most walking first), then always the quickest way, for comparison.
+    var choices: [Plan] {
+        guard let r = result, !r.tooLate else { return [] }
+        var c = r.options
+        if let f = r.fastest, !c.contains(where: { $0.kind == .fastest }) { c.append(f) }
+        return c
+    }
+    var plan: Plan? { choices.indices.contains(selected) ? choices[selected] : nil }
 
     static func roundedNow(plus minutes: Int) -> Date {
         let t = Date().addingTimeInterval(TimeInterval(minutes * 60))
@@ -43,7 +50,15 @@ final class AppModel: ObservableObject {
         progress = 0
         do {
             let planner = Planner(progress: { p in Task { @MainActor in self.progress = max(self.progress, p) } })
-            let r = try await planner.plan(from: from, to: to, deadline: deadline)
+            var r = try await planner.plan(from: from, to: to, deadline: deadline)
+            // Walks drawn along the streets, not as straight lines.
+            r.options = await withTaskGroup(of: (Int, Plan).self) { g in
+                for (i, p) in r.options.enumerated() { g.addTask { (i, await Planner.streetPaths(p)) } }
+                var out = r.options
+                for await (i, p) in g { out[i] = p }
+                return out
+            }
+            if let f = r.fastest { r.fastest = await Planner.streetPaths(f) }
             result = r
             selected = 0
             phase = .result

@@ -224,6 +224,32 @@ struct Planner {
         return Plan(kind: kind, steps: steps, deadline: deadline)
     }
 
+    // MARK: Street-following walks
+
+    /// Makes every walk on the map follow the streets. Any walk drawn with long straight jumps (TfL sometimes gives only
+    /// its two ends, and the walk to a hop-on point can come from a coarse route) is asked again from TfL as a walking route.
+    static func streetPaths(_ plan: Plan) async -> Plan {
+        var out = plan
+        await withTaskGroup(of: (Int, [CLLocationCoordinate2D]?).self) { group in
+            for (i, step) in plan.steps.enumerated() where step.kind == .walk && step.meters > 120 && needsStreets(step.path) {
+                guard let a = step.path.first, let b = step.path.last else { continue }
+                group.addTask {
+                    let js = try? await TfL.journeys(from: a, to: b, at: max(step.start, Date()), timeIs: .departing, modes: "walking")
+                    let pts = js?.min(by: { $0.duration < $1.duration })?.legs.flatMap { $0.path?.coordinates ?? [] }
+                    return (i, (pts?.count ?? 0) >= 3 ? [a] + pts! + [b] : nil)
+                }
+            }
+            for await (i, pts) in group { if let pts { out.steps[i].path = pts } }
+        }
+        return out
+    }
+
+    static func needsStreets(_ path: [CLLocationCoordinate2D]) -> Bool {
+        guard path.count > 1 else { return false }
+        for i in 1..<path.count where path[i - 1].distance(to: path[i]) > 220 { return true }
+        return false
+    }
+
     // MARK: Geometry helpers
 
     static func estimateWalkSeconds(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> TimeInterval {
@@ -247,7 +273,11 @@ struct Planner {
         return (path.last!, path)
     }
     static func km(_ m: Double) -> String {
-        m < 950 ? "\(Int((m / 10).rounded()) * 10) m" : String(format: "%.1f km", m / 1000)
+        if Prefs.miles {
+            let mi = m / 1609.34
+            return mi < 0.2 ? "\(Int((m * 1.09361 / 10).rounded()) * 10) yd" : String(format: "%.1f mi", mi)
+        }
+        return m < 950 ? "\(Int((m / 10).rounded()) * 10) m" : String(format: "%.1f km", m / 1000)
     }
     static func clean(_ s: String?) -> String? {
         guard let s, !s.isEmpty else { return nil }

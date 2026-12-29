@@ -81,6 +81,7 @@ jobs:
       - name: Generate Xcode project (XcodeGen)
         run: |
           brew install xcodegen
+          swiftc -parse-as-library -o /tmp/amble-icon tools/make_icon.swift && /tmp/amble-icon Sources/Assets.xcassets/AppIcon.appiconset/icon.png
           xcodegen generate
 
       - name: Archive (Xcode creates and signs with Apple-managed certificates)

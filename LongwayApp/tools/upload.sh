@@ -1,9 +1,11 @@
 #!/bin/zsh
-# Builds Longway and uploads it to TestFlight from this Mac (Xcode must be signed in to the Apple account).
+# Builds Amble and uploads it to TestFlight from this Mac (Xcode must be signed in to the Apple account).
 # Usage: tools/upload.sh <build number>   e.g. tools/upload.sh 311  (must be higher than the last upload)
 set -e
 cd "$(dirname "$0")/.."
 BUILD=${1:?give a build number higher than the last upload}
+swiftc -parse-as-library -o /tmp/amble-icon tools/make_icon.swift && /tmp/amble-icon Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+swiftc -parse-as-library -o /tmp/amble-icon tools/make_icon.swift && /tmp/amble-icon Sources/Assets.xcassets/AppIcon.appiconset/icon.png
 /Users/ralphgeb/Projects/.tools/xcodegen/bin/xcodegen generate -q
 rm -rf build/Longway.xcarchive build/export
 xcodebuild -project Longway.xcodeproj -scheme Longway -configuration Release -destination generic/platform=iOS \

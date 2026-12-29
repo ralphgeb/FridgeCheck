@@ -14,7 +14,7 @@ enum TfL {
         case noJourney, badResponse(Int), network(String)
         var errorDescription: String? {
             switch self {
-            case .noJourney: return "No route found. Longway works in London for now."
+            case .noJourney: return "No route found. Amble works in London for now."
             case .badResponse(let c): return "TfL's journey planner answered with an error (\(c)). Try again in a moment."
             case .network(let m): return m
             }

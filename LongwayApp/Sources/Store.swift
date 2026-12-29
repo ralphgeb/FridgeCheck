@@ -12,6 +12,20 @@ enum Prefs {
         var note: String { self == .slow ? "An easy stroll" : self == .fast ? "A brisk walk" : "A normal city pace" }
     }
     static let paceKey = "pace", spareKey = "spareMinutes", busKey = "useBuses"
+    static let goalKey = "stepGoal", milesKey = "useMiles", introKey = "seenIntro"
+    static var stepGoal: Int { UserDefaults.standard.object(forKey: goalKey) as? Int ?? 10_000 }
+    static var miles: Bool { UserDefaults.standard.bool(forKey: milesKey) }
+
+    /// Saved places (Home, Work), set in Settings, one tap from the planner.
+    static func saved(_ key: String) -> Place? {
+        guard let d = UserDefaults.standard.dictionary(forKey: "place." + key),
+              let name = d["name"] as? String, let lat = d["lat"] as? Double, let lon = d["lon"] as? Double else { return nil }
+        return Place(name: name, coordinate: .init(latitude: lat, longitude: lon))
+    }
+    static func save(_ p: Place?, as key: String) {
+        if let p { UserDefaults.standard.set(["name": p.name, "lat": p.coordinate.latitude, "lon": p.coordinate.longitude], forKey: "place." + key) }
+        else { UserDefaults.standard.removeObject(forKey: "place." + key) }
+    }
     static var pace: Pace { Pace(rawValue: UserDefaults.standard.string(forKey: paceKey) ?? "") ?? .average }
     static var spareMinutes: Int { UserDefaults.standard.object(forKey: spareKey) as? Int ?? 3 }
     static var useBuses: Bool { UserDefaults.standard.object(forKey: busKey) as? Bool ?? true }
@@ -46,6 +60,7 @@ final class WalkLog: ObservableObject {
     }
 
     func replaceAll(_ w: [WalkRecord]) { walks = w }        // demo screenshots only (not saved)
+    func clear() { walks = []; save() }
 
     private func save() {
         if let d = try? JSONEncoder().encode(walks) { UserDefaults.standard.set(d, forKey: key) }

@@ -32,7 +32,7 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
-        CFBundleDisplayName: Longway
+        CFBundleDisplayName: Amble
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: en
@@ -43,8 +43,8 @@ targets:
           - UIInterfaceOrientationPortrait
         UIBackgroundModes:
           - location
-        NSLocationWhenInUseUsageDescription: Longway uses your location to plan your walk from where you are, and to tell you if you're ahead or behind while you walk.
-        NSLocationAlwaysAndWhenInUseUsageDescription: Longway keeps track of your walk while your phone is in your pocket, so it can tell you when to hop on.
+        NSLocationWhenInUseUsageDescription: Amble uses your location to plan your walk from where you are, and to tell you if you're ahead or behind while you walk.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Amble keeps track of your walk while your phone is in your pocket, so it can tell you when to hop on.
         GMSApiKey: $(GMS_API_KEY)
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.navigation

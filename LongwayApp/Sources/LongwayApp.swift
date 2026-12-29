@@ -3,7 +3,7 @@ import GoogleMaps
 import CoreLocation
 
 @main
-struct LongwayApp: App {
+struct AmbleApp: App {
     @StateObject private var model = AppModel()
 
     init() {
@@ -36,6 +36,11 @@ enum Demo {
 
     @MainActor static func applyLaunchArguments(to model: AppModel) {
         let args = ProcessInfo.processInfo.arguments
+        // Screenshots skip the welcome unless asked for with -intro.
+        if args.contains("-intro") { UserDefaults.standard.set(false, forKey: Prefs.introKey) }
+        else if args.contains(where: { $0.hasPrefix("-demo") || $0 == "-tab" || $0 == "-liveTest" }) {
+            UserDefaults.standard.set(true, forKey: Prefs.introKey)
+        }
         if let i = args.firstIndex(of: "-liveTest") {
             // Plans a real journey with TfL: -liveTest [minutes]
             let minutes = args.count > i + 1 ? Int(args[i + 1]) ?? 60 : 60
@@ -57,6 +62,13 @@ enum Demo {
         if args.contains("-demoPlanning") { model.phase = .planning; model.progress = 0.55; return }
         model.result = result
         model.phase = .result
+        // Draw the sample walks along real streets, as a real plan does.
+        Task {
+            var r = result
+            for i in r.options.indices { r.options[i] = await Planner.streetPaths(r.options[i]) }
+            if let f = r.fastest { r.fastest = await Planner.streetPaths(f) }
+            if model.result != nil { model.result = r }
+        }
         if args.contains("-demoLive") {
             model.phase = .live
             model.live = .init(aheadMinutes: 3, target: "Kennington", catchText: "Catch the Northern line at \(result.options[0].steps[1].start.hm)",
