@@ -91,7 +91,8 @@ struct Welcome: View {
     }
 
     private var locationStep: some View {
-        page(title: "Start from\nwhere you are", subtitle: "Allow location so Amble can plan from your spot and tell you if you're ahead or behind on a walk. It stays on your iPhone.") {
+        page(title: "Start from\nwhere you are", subtitle: "Allow location so Amble can plan from your spot and tell you if you're ahead or behind on a walk. It stays on your iPhone.",
+             nextTitle: "Allow location") {
             ZStack {
                 RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.card)
                 Image(systemName: "location.fill").font(.system(size: 54, weight: .bold)).foregroundStyle(Theme.walk)
@@ -100,7 +101,7 @@ struct Welcome: View {
             .frame(height: 220)
         } next: {
             Task { _ = await model.location.current(); finish() }
-        } nextTitle: "Allow location"
+        }
         .overlay(alignment: .bottom) {
             Button("Not now") { finish() }.font(.body.weight(.semibold)).foregroundStyle(Theme.muted).padding(.bottom, 2)
         }
@@ -110,8 +111,8 @@ struct Welcome: View {
 
     // MARK: Pieces
 
-    private func page<C: View>(title: String, subtitle: String, @ViewBuilder content: () -> C,
-                               next: @escaping () -> Void, nextTitle: String = "Continue") -> some View {
+    private func page<C: View>(title: String, subtitle: String, nextTitle: String = "Continue", @ViewBuilder content: () -> C,
+                               next: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).font(Theme.display(36, .heavy)).foregroundStyle(Theme.ink).padding(.top, 34)
                 .fixedSize(horizontal: false, vertical: true)
