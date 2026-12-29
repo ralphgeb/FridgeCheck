@@ -1,0 +1,50 @@
+name: Longway
+options:
+  bundleIdPrefix: com.ralphgeb
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  GoogleMaps:
+    url: https://github.com/googlemaps/ios-maps-sdk
+    from: "9.0.0"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "4.0"
+    CURRENT_PROJECT_VERSION: "300"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+targets:
+  Longway:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: GoogleMaps
+        product: GoogleMaps
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Longway
+        CFBundleDevelopmentRegion: en
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIBackgroundModes:
+          - location
+        NSLocationWhenInUseUsageDescription: Longway uses your location to plan your walk from where you are, and to tell you if you're ahead or behind while you walk.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Longway keeps track of your walk while your phone is in your pocket, so it can tell you when to hop on.
+        GMSApiKey: $(GMS_API_KEY)
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.navigation
+    settings:
+      base:
+        # Uses the existing App Store Connect record (FridgeCheck → Halo → Numuu → Chris)
+        PRODUCT_BUNDLE_IDENTIFIER: com.ralphgeb.halo

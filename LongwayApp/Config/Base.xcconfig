@@ -1,0 +1,4 @@
+// The Google Maps key is not in git. Put `GMS_API_KEY = <key>` in Config/Secrets.xcconfig
+// (git-ignored). Without it the app draws its own map instead of Google's.
+GMS_API_KEY =
+#include? "Secrets.xcconfig"

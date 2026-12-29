@@ -1,0 +1,103 @@
+import SwiftUI
+import CoreLocation
+
+@MainActor
+final class AppModel: ObservableObject {
+    enum Phase: Equatable { case form, planning, result, live }
+
+    @Published var phase: Phase = .form
+    @Published var from: Place?
+    @Published var to: Place?
+    @Published var useMyLocation = true
+    @Published var deadline: Date = AppModel.roundedNow(plus: 60)
+    @Published var progress: Double = 0
+    @Published var error: String?
+    @Published var result: PlanResult?
+    @Published var selected = 0
+    @Published var live: LiveStatus?
+
+    let location = LocationService()
+    private var liveTimer: Timer?
+
+    var plan: Plan? { result.flatMap { $0.options.indices.contains(selected) ? $0.options[selected] : nil } }
+
+    static func roundedNow(plus minutes: Int) -> Date {
+        let t = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        let r = (t.timeIntervalSinceReferenceDate / 300).rounded(.up) * 300
+        return Date(timeIntervalSinceReferenceDate: r)
+    }
+
+    func findRoute() async {
+        error = nil
+        if useMyLocation {
+            guard let here = await location.current() else {
+                error = "Couldn't find where you are. Allow location, or type a start address."
+                return
+            }
+            from = Place(name: "Your location", coordinate: here.coordinate)
+        }
+        guard let from, let to else { error = "Choose where you're going."; return }
+        guard deadline > Date().addingTimeInterval(5 * 60) else { error = "Pick an arrival time at least 5 minutes from now."; return }
+        phase = .planning
+        progress = 0
+        do {
+            let planner = Planner(progress: { p in Task { @MainActor in self.progress = max(self.progress, p) } })
+            let r = try await planner.plan(from: from, to: to, deadline: deadline)
+            result = r
+            selected = 0
+            phase = .result
+        } catch {
+            self.error = error.localizedDescription
+            phase = .form
+        }
+    }
+
+    // MARK: Live walking
+
+    struct LiveStatus: Equatable {
+        var aheadMinutes: Int          // positive = ahead of schedule, negative = behind
+        var target: String             // where you're walking to now
+        var catchText: String          // "Catch the Northern line at 18:14"
+        var remainingMeters: Double
+    }
+
+    func startWalking() {
+        guard plan != nil else { return }
+        phase = .live
+        location.startTracking()
+        updateLive()
+        liveTimer?.invalidate()
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in Task { @MainActor in self.updateLive() } }
+    }
+
+    func stopWalking() {
+        liveTimer?.invalidate()
+        location.stopTracking()
+        live = nil
+        phase = .result
+    }
+
+    func replanFromHere() async {
+        stopWalking()
+        useMyLocation = true
+        await findRoute()
+    }
+
+    func updateLive() {
+        guard let plan, let first = plan.steps.first else { return }
+        // Where the first walk ends and when you need to be there.
+        let target = first.path.last ?? to?.coordinate ?? CLLocationCoordinate2D()
+        let mustArrive = first.end
+        let here = location.location?.coordinate ?? first.path.first ?? target
+        let remaining = here.distance(to: target) * 1.25
+        let eta = Date().addingTimeInterval(remaining / 1.3)
+        let ahead = Int((mustArrive.timeIntervalSince(eta) / 60).rounded(.down))
+        let catchText: String
+        if let hop = plan.hopOn {
+            catchText = "Catch the \(hop.title) at \(hop.start.hm)"
+        } else {
+            catchText = "Arrive by \(plan.deadline.hm)"
+        }
+        live = LiveStatus(aheadMinutes: ahead, target: first.to, catchText: catchText, remainingMeters: remaining)
+    }
+}

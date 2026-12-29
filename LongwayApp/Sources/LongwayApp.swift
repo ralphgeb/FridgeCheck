@@ -1,0 +1,86 @@
+import SwiftUI
+import GoogleMaps
+import CoreLocation
+
+@main
+struct LongwayApp: App {
+    @StateObject private var model = AppModel()
+
+    init() {
+        if RouteMap.hasGoogleKey, let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String {
+            GMSServices.provideAPIKey(key)
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environmentObject(model)
+                .tint(Theme.walk)
+                .onAppear { Demo.applyLaunchArguments(to: model) }
+        }
+    }
+}
+
+/// Sample journeys for screenshots and App Review (launch with -demo, -demoLive or -demoForm).
+enum Demo {
+    @MainActor static func applyLaunchArguments(to model: AppModel) {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains(where: { $0.hasPrefix("-demo") }) else { return }
+        let (from, to, result) = sample()
+        model.from = from
+        model.to = to
+        model.useMyLocation = false
+        model.deadline = result.options[0].deadline
+        if args.contains("-demoForm") { model.phase = .form; return }
+        model.result = result
+        model.phase = .result
+        if args.contains("-demoLive") {
+            model.phase = .live
+            model.live = .init(aheadMinutes: 3, target: "Kennington", catchText: "Catch the Northern line at \(result.options[0].steps[1].start.hm)",
+                               remainingMeters: 1240)
+        }
+    }
+
+    static func c(_ lat: Double, _ lon: Double) -> CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+
+    static func sample() -> (Place, Place, PlanResult) {
+        let now = Date()
+        let start = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 300).rounded(.up) * 300)
+        let deadline = start.addingTimeInterval(60 * 60)
+        func t(_ m: Double) -> Date { start.addingTimeInterval(m * 60) }
+        let from = Place(name: "Clapham Common", coordinate: c(51.4618, -0.1384))
+        let to = Place(name: "King's Cross", coordinate: c(51.5320, -0.1233))
+        let walk = Theme.walk
+        let northern = Theme.lineColor(lineId: "northern", mode: "tube")
+        let victoria = Theme.lineColor(lineId: "victoria", mode: "tube")
+
+        let claphamRoad = [c(51.4618, -0.1384), c(51.4636, -0.1340), c(51.4650, -0.1300), c(51.4688, -0.1262), c(51.4723, -0.1228),
+                           c(51.4770, -0.1180), c(51.4819, -0.1126), c(51.4852, -0.1090), c(51.4884, -0.1053)]
+        let bankBranch = [c(51.4884, -0.1053), c(51.4943, -0.1001), c(51.5011, -0.0943), c(51.5052, -0.0864), c(51.5133, -0.0886),
+                          c(51.5186, -0.0886), c(51.5263, -0.0873), c(51.5322, -0.1058), c(51.5304, -0.1238)]
+        let arrive = [c(51.5304, -0.1238), c(51.5313, -0.1236), c(51.5320, -0.1233)]
+
+        let longest = Plan(kind: .mixed, steps: [
+            Step(kind: .walk, title: "Walk to Kennington", detail: "3.4 km", lineName: nil, color: walk, start: t(0), end: t(39), meters: 3400, path: claphamRoad, to: "Kennington"),
+            Step(kind: .ride, title: "Northern line", detail: "Kennington → King's Cross St. Pancras · 8 stops", lineName: "Northern", color: northern, start: t(40), end: t(54), meters: 0, path: bankBranch, to: "King's Cross St. Pancras"),
+            Step(kind: .walk, title: "Walk to King's Cross", detail: "250 m", lineName: nil, color: walk, start: t(54), end: t(57), meters: 250, path: arrive, to: "King's Cross"),
+        ], deadline: deadline)
+
+        let victoriaLine = [c(51.4723, -0.1228), c(51.4861, -0.1253), c(51.4893, -0.1334), c(51.4965, -0.1447), c(51.5067, -0.1428),
+                            c(51.5152, -0.1415), c(51.5247, -0.1384), c(51.5282, -0.1337), c(51.5304, -0.1238)]
+        let middle = Plan(kind: .mixed, steps: [
+            Step(kind: .walk, title: "Walk to Stockwell", detail: "1.6 km", lineName: nil, color: walk, start: t(4), end: t(24), meters: 1600, path: Array(claphamRoad[0...4]), to: "Stockwell"),
+            Step(kind: .ride, title: "Victoria line", detail: "Stockwell → King's Cross St. Pancras · 8 stops", lineName: "Victoria", color: victoria, start: t(25), end: t(41), meters: 0, path: victoriaLine, to: "King's Cross St. Pancras"),
+            Step(kind: .walk, title: "Walk to King's Cross", detail: "250 m", lineName: nil, color: walk, start: t(41), end: t(44), meters: 250, path: arrive, to: "King's Cross"),
+        ], deadline: deadline)
+
+        let fastest = Plan(kind: .fastest, steps: [
+            Step(kind: .walk, title: "Walk to Clapham Common", detail: "120 m", lineName: nil, color: walk, start: t(0), end: t(2), meters: 120, path: [claphamRoad[0], claphamRoad[0]], to: "Clapham Common"),
+            Step(kind: .ride, title: "Northern line", detail: "Clapham Common → King's Cross St. Pancras · 11 stops", lineName: "Northern", color: northern, start: t(3), end: t(25), meters: 0, path: claphamRoad + Array(bankBranch.dropFirst()), to: "King's Cross St. Pancras"),
+            Step(kind: .walk, title: "Walk to King's Cross", detail: "250 m", lineName: nil, color: walk, start: t(25), end: t(28), meters: 250, path: arrive, to: "King's Cross"),
+        ], deadline: deadline)
+
+        return (from, to, PlanResult(options: [longest, middle], fastest: fastest, walkAllMinutes: 92, tooLate: false))
+    }
+}
