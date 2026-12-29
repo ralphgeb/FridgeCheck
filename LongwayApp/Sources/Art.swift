@@ -66,8 +66,7 @@ struct FootTrail: View {
         Canvas { ctx, s in
             let path = Self.curve(in: s)
             let n = 14
-            let visible = Int((CGFloat(n) * (animate ? shown : 1)).rounded())
-            for i in 0..<min(n, visible) {
+            for i in 0..<n {
                 let t = (CGFloat(i) + 0.5) / CGFloat(n)
                 let (p, angle) = Self.point(path: path, t: t, size: s)
                 let side: CGFloat = i % 2 == 0 ? -1 : 1
@@ -80,7 +79,7 @@ struct FootTrail: View {
                 c.fill(Path(ellipseIn: CGRect(x: -w * 0.4, y: -h * 0.95, width: w * 0.8, height: w * 0.8)), with: .color(color.opacity(0.35 + 0.65 * t)))
             }
             // Flag at the end
-            if !animate || shown > 0.95 {
+            do {
                 let end = Self.point(path: path, t: 1, size: s).0
                 var pole = Path(); pole.move(to: end); pole.addLine(to: CGPoint(x: end.x, y: end.y - s.height * 0.16))
                 ctx.stroke(pole, with: .color(Theme.ink), style: StrokeStyle(lineWidth: s.width * 0.012, lineCap: .round))
@@ -92,7 +91,11 @@ struct FootTrail: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: end.x - s.width * 0.03, y: end.y - s.width * 0.012, width: s.width * 0.06, height: s.width * 0.024)), with: .color(Theme.ink.opacity(0.15)))
             }
         }
-        .onAppear { if animate { withAnimation(.easeOut(duration: 1.6)) { shown = 1 } } }
+        .mask(alignment: .bottom) {
+            // Reveal from the bottom up, like the steps being taken.
+            GeometryReader { g in Rectangle().frame(height: g.size.height * (animate ? shown : 1)).frame(maxHeight: .infinity, alignment: .bottom) }
+        }
+        .onAppear { if animate { withAnimation(.easeOut(duration: 1.4)) { shown = 1 } } }
         .accessibilityHidden(true)
     }
 

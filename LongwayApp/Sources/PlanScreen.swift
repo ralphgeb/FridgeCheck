@@ -25,7 +25,7 @@ struct PlanScreen: View {
                     map(insets: EdgeInsets(top: g.safeAreaInsets.top + 12, leading: 18, bottom: panelHeight + 10, trailing: 18))
                         .ignoresSafeArea(edges: .top)
                         .overlay(alignment: .top) { banner }
-                    panel(bottom: max(tabBarSpace, g.safeAreaInsets.bottom) + 10)
+                    panel(bottom: tabBarSpace + g.safeAreaInsets.bottom + (tabBarSpace > 0 ? 8 : 4))
                         .frame(maxHeight: g.size.height * (model.phase == .form ? 0.62 : 0.66) + g.safeAreaInsets.bottom)
                         .fixedSize(horizontal: false, vertical: true)
                         .background(Theme.card)
@@ -398,6 +398,7 @@ struct ResultView: View {
                         RouteChoices(choices: model.choices, selected: $model.selected)
                     }
                 }
+                HealthRow(plan: plan, fastest: r.fastest)
                 if let a = model.from?.coordinate, let b = model.to?.coordinate {
                     Tile { JourneyCompare(plan: plan, fastest: r.fastest, carMinutes: Planner.carMinutes(a, b)) }
                 }
@@ -508,33 +509,47 @@ struct Hero: View {
     let plan: Plan
     let fastest: Plan?
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Eyebrow(plan.kind == .walkAll ? "On foot, all the way" : "On foot")
-            HStack(alignment: .firstTextBaseline) {
-                BigNumber(value: "\(plan.walkMinutes)", unit: "min", size: 64, color: Theme.walk)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                BigNumber(value: "\(plan.walkMinutes)", unit: "min", size: 58, color: Theme.walk)
+                Text("on foot").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.walkDeep)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Arrive").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                    Text(plan.arrival.hm).font(Theme.display(26, .heavy)).monospacedDigit()
+                    Text(plan.arrival.hm).font(Theme.display(24, .heavy)).monospacedDigit()
                 }
             }
             Text(ResultView.cheer(plan, fastest)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
             Text(sentence).font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                stat("\(plan.steps_.formatted())", "steps", "shoeprints.fill")
-                stat("\(Health.kcal(minutes: plan.walkMinutes))", "kcal", "flame.fill")
-                if let f = fastest, plan.kind != .fastest, plan.walkMinutes > f.walkMinutes {
-                    stat("+\(plan.walkMinutes - f.walkMinutes) min", "vs quickest", "arrow.up.right")
-                } else {
-                    stat(Planner.km(plan.walkMeters), "walked", "point.topleft.down.to.point.bottomright.curvepath")
-                }
-            }
-            .padding(.top, 12)
         }
-        .padding(20)
+        .padding(18)
         .background(
             LinearGradient(colors: [Theme.walkSoft, Theme.butter.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    }
+    private var sentence: String {
+        let early = plan.spareMinutes > 0 ? ", \(plan.spareMinutes) min early" : ""
+        if let hop = plan.hopOnPlace, let ride = plan.hopOn {
+            return "Walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.title). Leave \(plan.leaveBy.hm)\(early)."
+        }
+        return "Leave \(plan.leaveBy.hm) and walk the whole way\(early)."
+    }
+}
+
+/// Steps, calories and what walking adds, for the chosen way.
+struct HealthRow: View {
+    let plan: Plan
+    let fastest: Plan?
+    var body: some View {
+        HStack(spacing: 8) {
+            stat("\(plan.steps_.formatted())", "steps", "shoeprints.fill")
+            stat("\(Health.kcal(minutes: plan.walkMinutes))", "kcal", "flame.fill")
+            if let f = fastest, plan.kind != .fastest, plan.walkMinutes > f.walkMinutes {
+                stat("+\(plan.walkMinutes - f.walkMinutes) min", "vs quickest", "arrow.up.right")
+            } else {
+                stat(Planner.km(plan.walkMeters), "walked", "point.topleft.down.to.point.bottomright.curvepath")
+            }
+        }
     }
     private func stat(_ v: String, _ l: String, _ icon: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -544,14 +559,7 @@ struct Hero: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-    private var sentence: String {
-        let early = plan.spareMinutes > 0 ? ", \(plan.spareMinutes) min early" : ""
-        if let hop = plan.hopOnPlace, let ride = plan.hopOn {
-            return "Walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.title). Leave \(plan.leaveBy.hm)\(early)."
-        }
-        return "Leave \(plan.leaveBy.hm) and walk the whole way\(early)."
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
