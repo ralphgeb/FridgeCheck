@@ -27,7 +27,8 @@ ARGS=(
   duo-walks     "-demoWalks -tab 1 -duo outside"
   real          "-liveTest 60"
 )
-NAMES=(${@:-form result live walks settings duo-outside duo-portrait duo-landscape duo-form duo-walks})
+NAMES=($@)
+(( ${#NAMES} )) || NAMES=(form result live walks settings duo-outside duo-portrait duo-landscape duo-form duo-walks)
 for n in $NAMES; do
   xcrun simctl launch --terminate-running-process $SIM $APP ${=ARGS[$n]} > /dev/null
   if [[ $n == real ]]; then sleep 35; else sleep 6; fi
