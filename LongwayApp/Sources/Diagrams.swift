@@ -56,7 +56,7 @@ struct JourneyCompare: View {
                         HStack {
                             Text(row.title).font(.subheadline.weight(row.highlight ? .bold : .semibold))
                             Spacer()
-                            Text(row.steps > 0 ? "\(row.steps.formatted()) steps" : "0 steps")
+                            Text(row.steps > 0 ? "\(row.steps.formatted()) steps" : "no walking")
                                 .font(.caption.weight(.semibold)).foregroundStyle(row.highlight ? Theme.walk : Theme.muted)
                         }
                         GeometryReader { g in

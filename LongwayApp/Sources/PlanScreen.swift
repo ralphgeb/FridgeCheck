@@ -301,8 +301,8 @@ struct ResultView: View {
                 TooLateCard(result: r)
             } else if let plan = model.plan, let r = model.result {
                 Hero(plan: plan, fastest: r.fastest)
-                if r.options.count > 1 { OptionsRow(options: r.options, selected: $model.selected) }
                 startButton(plan)
+                if r.options.count > 1 { OptionsRow(options: r.options, selected: $model.selected) }
                 if let a = model.from?.coordinate, let b = model.to?.coordinate {
                     Tile { JourneyCompare(plan: plan, fastest: r.fastest, carMinutes: Planner.carMinutes(a, b)) }
                 }

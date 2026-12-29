@@ -39,12 +39,18 @@ struct Root: View {
                         .offset(x: inColumn ? inset : 0)
                 }
             } else {
+                // On a walk the tab bar steps aside, so the walk has the whole panel (the back button returns).
+                let showBar = model.tab != 0 || model.phase == .form
                 ZStack(alignment: .bottom) {
                     page(width: g.size.width, rail: false)
-                        .environment(\.tabBarSpace, 84)
-                    TabBar(selection: $model.tab)
-                        .padding(.horizontal, 22).padding(.bottom, 2)
+                        .environment(\.tabBarSpace, showBar ? 84 : 12)
+                    if showBar {
+                        TabBar(selection: $model.tab)
+                            .padding(.horizontal, 22).padding(.bottom, 2)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
+                .animation(.spring(response: 0.4, dampingFraction: 0.9), value: showBar)
             }
         }
         .background(

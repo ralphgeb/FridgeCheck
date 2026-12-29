@@ -252,7 +252,7 @@ struct BonusChart: View {
         let start = Calendar.current.date(byAdding: .day, value: -27, to: Calendar.current.startOfDay(for: Date()))!
         var total = walks.filter { $0.date < start }.reduce(0) { $0 + $1.bonusMeters }
         var out = [Point(date: start, km: total / 1000)]
-        for w in walks.filter({ $0.date >= start }).sorted(by: { $0.date < $1.date }) {
+        for w in walks.filter({ $0.date > start }).sorted(by: { $0.date < $1.date }) {
             total += w.bonusMeters
             out.append(Point(date: w.date, km: total / 1000))
         }
@@ -264,7 +264,7 @@ struct BonusChart: View {
         let pts = points
         let lo = (pts.first?.km ?? 0) * 0.85
         Chart(pts) { p in
-            AreaMark(x: .value("Day", p.date), yStart: .value("Base", lo), yEnd: .value("km", p.km))
+            AreaMark(x: .value("Day", p.date), y: .value("km", p.km))
                 .interpolationMethod(.monotone)
                 .foregroundStyle(LinearGradient(colors: [Theme.park.opacity(0.75), Theme.park.opacity(0.35)], startPoint: .top, endPoint: .bottom))
             LineMark(x: .value("Day", p.date), y: .value("km", p.km))
@@ -277,6 +277,7 @@ struct BonusChart: View {
         }
         .chartYScale(domain: lo...(max(lo + 0.5, (pts.last?.km ?? 1) * 1.05)))
         .chartYAxis(.hidden)
+        .chartPlotStyle { $0.clipped() }
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: 7)) { _ in
                 AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.muted)
