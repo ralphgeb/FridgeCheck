@@ -128,7 +128,7 @@ struct Draw {
         // smoke
         for (i, x) in [44.0, 54.0].enumerated() {
             var s = Path(); s.move(to: p(x, 30))
-            s.addCurve(to: p(x + (i == 0 ? -6 : 6), y: 4), control1: p(x - 8, 22), control2: p(x + 8, 14))
+            s.addCurve(to: p(x + (i == 0 ? -6 : 6), 4), control1: p(x - 8, 22), control2: p(x + 8, 14))
             stroke(s, Color(hex: 0xD8D2E8), w: 4)
         }
         var top = Path()
