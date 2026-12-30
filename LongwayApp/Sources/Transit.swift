@@ -55,11 +55,37 @@ enum Transit {
         var req = URLRequest(url: c.url!)
         req.timeoutInterval = 25
         req.setValue("Amble/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1") (iOS walking planner)", forHTTPHeaderField: "User-Agent")
-        let data: Data, resp: URLResponse
-        do { (data, resp) = try await URLSession.shared.data(for: req) } catch { throw Failure.network }
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        guard code == 200 else { throw code == 404 ? Failure.noJourney : Failure.badResponse(code) }
-        return try decoder.decode(Response.self, from: data)
+        // The free planner takes only a few requests at a time: wait for a free slot, and back off when it's busy.
+        for attempt in 0..<5 {
+            await Gate.shared.enter()
+            let result: (Data, URLResponse)?
+            do { result = try await URLSession.shared.data(for: req) } catch { result = nil }
+            await Gate.shared.leave()
+            guard let (data, resp) = result else { if attempt < 2 { continue } else { throw Failure.network } }
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 429 || code == 503 {
+                let wait = Double((resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? (0.6 + Double(attempt) * 0.8)
+                try? await Task.sleep(for: .seconds(min(wait, 4)))
+                continue
+            }
+            guard code == 200 else { throw code == 404 ? Failure.noJourney : Failure.badResponse(code) }
+            return try decoder.decode(Response.self, from: data)
+        }
+        throw Failure.badResponse(429)
+    }
+
+    /// At most two requests in flight at once.
+    actor Gate {
+        static let shared = Gate()
+        private var busy = 0
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+        func enter() async {
+            if busy < 2 { busy += 1; return }
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        func leave() {
+            if waiting.isEmpty { busy -= 1 } else { waiting.removeFirst().resume() }
+        }
     }
 
     private static func fmt(_ c: CLLocationCoordinate2D) -> String { String(format: "%.6f,%.6f", c.latitude, c.longitude) }
@@ -120,9 +146,15 @@ enum Transit {
     /// "Clapham Common Underground Station" → "Clapham Common"; START/END → nothing.
     static func clean(_ s: String?) -> String {
         guard var s, !s.isEmpty, s != "START", s != "END" else { return "" }
-        for suffix in [" Underground Station", " Rail Station", " DLR Station", " Station", " (London)"] {
-            if s.hasSuffix(suffix) { s = String(s.dropLast(suffix.count)) }
+        for suffix in [" Underground Station", " Rail Station", " DLR Station", " Station"] where s.hasSuffix(suffix) {
+            s = String(s.dropLast(suffix.count))
         }
+        // "S Anhalter Bahnhof (Berlin)" → "Anhalter Bahnhof"
+        if let r = s.range(of: #"\s*\([^)]*\)$"#, options: .regularExpression) { s.removeSubrange(r) }
+        for prefix in ["S+U ", "S ", "U "] where s.hasPrefix(prefix) && s.count > prefix.count + 3 { s = String(s.dropFirst(prefix.count)) }
+        // "MADISON AV/E 35 ST" → "Madison Av/E 35 St"
+        let letters = s.filter(\.isLetter)
+        if letters.count > 3, letters == letters.uppercased() { s = s.capitalized }
         return s
     }
 

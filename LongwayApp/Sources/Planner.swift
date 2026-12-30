@@ -132,7 +132,7 @@ struct Planner {
                     }
                     return true
                 }
-                while running < 4, addNext() { running += 1 }
+                while running < 3, addNext() { running += 1 }
                 for await plan in group {
                     done += 1
                     progress(p0 + (p1 - p0) * Double(done) / Double(max(1, fractions.count)))
@@ -141,7 +141,7 @@ struct Planner {
                 }
             }
         }
-        await trySamples(stride(from: 0.0, through: 0.9, by: 0.1).map { $0 }, progressFrom: 0.2, to: 0.8)
+        await trySamples(stride(from: 0.0, through: 0.9, by: 0.15).map { $0 }, progressFrom: 0.2, to: 0.8)
 
         // 3. Squeeze: try a little further than the best point that worked.
         if let best = candidates.max(by: { $0.walkMinutes < $1.walkMinutes }),
@@ -285,16 +285,21 @@ struct Planner {
     /// A readable title and a short pill label for a ride, in any city.
     static func lineTitle(mode: String, name: String) -> (String, String) {
         let short = name.count <= 4
+        let code = short && name.contains(where: \.isLetter) && name.contains(where: \.isNumber)   // S2, U5, M1, B…
         switch mode {
-        case "BUS", "COACH": return ("Bus \(name)", name)
-        case "TRAM": return (short ? "Tram \(name)" : name, name)
-        case "SUBWAY", "METRO": return (short ? "Metro \(name)" : (name.lowercased().hasSuffix("line") ? name : "\(name) line"), name)
+        case "BUS", "COACH", "TROLLEYBUS": return ("\(name) bus", name)
+        case "TRAM": return (short ? "\(name) tram" : name, name)
+        case "SUBWAY", "METRO":
+            if code || (short && name.allSatisfy(\.isLetter)) { return ("\(name) line", name) }
+            return (short ? "Metro \(name)" : (name.lowercased().hasSuffix("line") ? name : "\(name) line"), name)
         case "FERRY": return ("Ferry", short ? name : "Ferry")
         case "RAIL", "REGIONAL_RAIL", "REGIONAL_FAST_RAIL", "HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL", "SUBURBAN":
-            return (short ? "Train \(name)" : name, short ? name : "Train")
+            if short { return ("\(name) train", name) }
+            return (name, "Train")
         default: return (name, name)
         }
     }
+
 }
 
 extension CLLocationCoordinate2D {
