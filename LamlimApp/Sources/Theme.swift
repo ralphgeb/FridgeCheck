@@ -34,11 +34,10 @@ enum Theme {
 }
 
 /// Eastern Arabic digits: ١٢٣.
+/// Numbers in Arabic-Indic digits (١٢٣), as most Gulf games show them. The "ar" locale now gives Latin digits, so map them by hand.
 func ar(_ n: Int) -> String {
-    let f = NumberFormatter()
-    f.locale = Locale(identifier: "ar")
-    f.numberStyle = .decimal
-    return f.string(from: NSNumber(value: n)) ?? "\(n)"
+    let digits = Array("٠١٢٣٤٥٦٧٨٩")
+    return String(String(n).map { c in c.wholeNumberValue.map { digits[$0] } ?? c })
 }
 
 /// Game-style text: a thick coloured outline and a drop edge underneath, like the titles in big puzzle games.
