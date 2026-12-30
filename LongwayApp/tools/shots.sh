@@ -34,12 +34,16 @@ ARGS=(
   duo-form      "-demoForm -duo landscape"
   duo-walks     "-demoWalks -tab 1 -duo outside"
   real          "-liveTest 60"
+  paris         "-liveTest 50 -liveCity paris"
+  nyc           "-liveTest 50 -liveCity nyc"
+  tokyo         "-liveTest 50 -liveCity tokyo"
+  berlin        "-liveTest 40 -liveCity berlin"
 )
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(intro intro2 form search result result-bottom live walks settings duo-outside duo-portrait duo-landscape duo-form duo-walks)
 for n in $NAMES; do
   xcrun simctl launch --terminate-running-process $SIM $APP ${=ARGS[$n]} > /dev/null
-  if [[ $n == real ]]; then sleep 35; else sleep 6; fi
+  if [[ $n == real || $n == paris || $n == nyc || $n == tokyo || $n == berlin ]]; then sleep 35; else sleep 6; fi
   xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
   [[ $n == duo* ]] || sips -Z 1000 screens/$n.png > /dev/null
   echo "shot $n"

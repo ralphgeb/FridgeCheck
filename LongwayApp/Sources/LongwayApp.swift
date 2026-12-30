@@ -44,7 +44,17 @@ enum Demo {
         if let i = args.firstIndex(of: "-liveTest") {
             // Plans a real journey with TfL: -liveTest [minutes]
             let minutes = args.count > i + 1 ? Int(args[i + 1]) ?? 60 : 60
-            let (from, to, _) = sample()
+            var (from, to, _) = sample()
+            // -liveCity paris|nyc|tokyo|berlin tries another city.
+            if let k = args.firstIndex(of: "-liveCity"), args.count > k + 1 {
+                let trips: [String: (Place, Place)] = [
+                    "paris": (Place(name: "Place d'Italie", coordinate: c(48.8310, 2.3557)), Place(name: "Gare du Nord", coordinate: c(48.8809, 2.3553))),
+                    "nyc": (Place(name: "Washington Square", coordinate: c(40.7308, -73.9973)), Place(name: "Central Park Zoo", coordinate: c(40.7678, -73.9718))),
+                    "tokyo": (Place(name: "Shibuya", coordinate: c(35.6580, 139.7016)), Place(name: "Tokyo Station", coordinate: c(35.6812, 139.7671))),
+                    "berlin": (Place(name: "Kreuzberg", coordinate: c(52.4986, 13.4030)), Place(name: "Brandenburger Tor", coordinate: c(52.5163, 13.3777))),
+                ]
+                if let t = trips[args[k + 1]] { (from, to) = t }
+            }
             model.from = from; model.to = to; model.useMyLocation = false
             model.deadline = AppModel.roundedNow(plus: minutes)
             Task { await model.findRoute() }

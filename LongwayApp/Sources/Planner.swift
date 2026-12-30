@@ -173,6 +173,10 @@ struct Planner {
         for j in js where j.end <= target.addingTimeInterval(30) && j.legs.contains(where: { !$0.isWalking }) {
             let leave = j.start.addingTimeInterval(-walkFirst)
             guard leave >= now.addingTimeInterval(-60) else { continue }
+            // Never walk past a stop and then back to it: the station you board at must be no further from
+            // the destination than the point you've walked to (with a little slack for the station entrance).
+            if fraction > 0, let board = j.legs.first(where: { !$0.isWalking })?.coordinates.first,
+               board.distance(to: to.coordinate) > point.distance(to: to.coordinate) + 250 { continue }
             var plan = makePlan(kind: .mixed, journey: j, deadline: deadline)
             if fraction > 0 {
                 // Prepend (or merge into the first walk) the stretch you walk from home to the sample point.
@@ -183,8 +187,9 @@ struct Planner {
                     first.path = slice + first.path
                     plan.steps[0] = first
                 } else {
-                    plan.steps.insert(Step(kind: .walk, title: "Walk", detail: Self.km(meters), lineName: nil, color: Theme.walk,
-                                           start: leave, end: j.start, meters: meters, path: slice, to: j.legs.first?.fromName.isEmpty == false ? j.legs.first!.fromName : "your stop"), at: 0)
+                    let stop = j.legs.first?.fromName.isEmpty == false ? j.legs.first!.fromName : "your stop"
+                    plan.steps.insert(Step(kind: .walk, title: "Walk to \(stop)", detail: Self.km(meters), lineName: nil, color: Theme.walk,
+                                           start: leave, end: j.start, meters: meters, path: slice, to: stop), at: 0)
                 }
                 plan.steps[0].detail = Self.km(plan.steps[0].meters)
             }
