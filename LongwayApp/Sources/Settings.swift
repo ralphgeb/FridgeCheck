@@ -91,7 +91,7 @@ struct SettingsView: View {
                                 .font(.caption).foregroundStyle(Theme.muted)
                         }
                     }
-                    Text("Finds the way that walks the most and still gets you there on time. London only for now. Journey times from Transport for London; maps by Google.")
+                    Text("Finds the way that walks the most and still gets you there on time. Works wherever there are public timetables. Journeys and walking routes from Transitous (open data); maps by Google.")
                         .font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                 }
                 Color.clear.frame(height: tabBarSpace)

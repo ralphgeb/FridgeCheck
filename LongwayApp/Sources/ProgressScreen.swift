@@ -68,7 +68,7 @@ struct ProgressScreen: View {
                 HStack {
                     BigNumber(value: "0", unit: unit, size: 64, color: Theme.faint)
                     Spacer()
-                    FootTrail(color: Theme.faint, animate: false).frame(width: 100, height: 120)
+                    Pip(mood: .sleepy).frame(width: 110, height: 110)
                 }
                 LandmarkProgress(meters: 0)
             }
@@ -86,7 +86,7 @@ struct ProgressScreen: View {
                         Text(lastWeekLine).font(.system(size: 15)).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
-                    FootTrail(animate: false).frame(width: 100, height: 120).offset(y: -4)
+                    Pip(mood: .walking).frame(width: 104, height: 104).offset(y: -4)
                 }
             }
             .padding(22)

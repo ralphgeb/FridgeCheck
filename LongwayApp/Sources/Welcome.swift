@@ -46,7 +46,8 @@ struct Welcome: View {
             ZStack {
                 Circle().fill(RadialGradient(colors: [Theme.sun.opacity(0.35), .clear], center: .center, startRadius: 10, endRadius: 190))
                     .frame(width: 360, height: 360)
-                FootTrail().frame(width: 250, height: 260)
+                FootTrail().frame(width: 250, height: 260).opacity(0.55)
+                Pip(mood: .walking).frame(width: 150, height: 150).offset(y: 30)
             }
             Text("Amble").font(Theme.display(54, .heavy)).foregroundStyle(Theme.ink).padding(.top, 4)
             Text("Walk more on the way.\nStill arrive on time.")
@@ -54,16 +55,16 @@ struct Welcome: View {
                 .multilineTextAlignment(.center).padding(.top, 6)
             Spacer()
             primary("Get started") { step = 1 }
-            Text("London only for now").font(.footnote).foregroundStyle(Theme.faint).padding(.top, 12).padding(.bottom, 8)
+            Text("Works in cities all over the world").font(.footnote).foregroundStyle(Theme.faint).padding(.top, 12).padding(.bottom, 8)
         }
         .padding(.horizontal, 24)
     }
 
     private var howItWorks: some View {
-        page(title: "The long way,\nright on time", subtitle: "Amble finds how much of your trip you can walk, then hops you on the Tube or a bus for the rest.") {
+        page(title: "The long way,\nright on time", subtitle: "Amble finds how much of your trip you can walk, then hops you on a train, tram or bus for the rest.") {
             VStack(spacing: 12) {
                 point("clock.fill", "Say where and by when", "King's Cross, by 9:00.")
-                point("figure.walk", "Walk as much as fits", "Amble checks live TfL times so you're never late.")
+                point("figure.walk", "Walk as much as fits", "Amble checks the timetables so you're never late.")
                 point("chart.bar.fill", "Watch it add up", "Steps, calories, and how far your long ways take you.")
             }
         } next: { step = 2 }
@@ -95,8 +96,11 @@ struct Welcome: View {
              nextTitle: "Allow location") {
             ZStack {
                 RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.card)
-                Image(systemName: "location.fill").font(.system(size: 54, weight: .bold)).foregroundStyle(Theme.walk)
-                    .frame(width: 120, height: 120).background(Theme.walkSoft, in: Circle())
+                HStack(spacing: 18) {
+                    Pip(mood: .happy).frame(width: 110, height: 110)
+                    Image(systemName: "location.fill").font(.system(size: 40, weight: .bold)).foregroundStyle(Theme.walk)
+                        .frame(width: 84, height: 84).background(Theme.walkSoft, in: Circle())
+                }
             }
             .frame(height: 220)
         } next: {
@@ -126,12 +130,7 @@ struct Welcome: View {
     }
 
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 18, weight: .bold, design: .rounded))
-                .frame(maxWidth: .infinity).frame(height: 58)
-                .background(Theme.sunset, in: Capsule()).foregroundStyle(.white)
-                .shadow(color: Theme.walk.opacity(0.3), radius: 12, y: 5)
-        }
+        Button(title, action: action).buttonStyle(ChunkyButtonStyle())
     }
 
     private func point(_ icon: String, _ title: String, _ detail: String) -> some View {
@@ -144,7 +143,7 @@ struct Welcome: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(14).background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(14).chunky(Theme.card, radius: 22)
     }
 
     private func choice(on: Bool, title: String, detail: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -160,8 +159,7 @@ struct Welcome: View {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.walk : Theme.faint)
             }
             .padding(14)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(on ? Theme.walk : .clear, lineWidth: 2))
+            .chunky(on ? Theme.walkSoft : Theme.card, edge: on ? Theme.walk : Theme.edge, radius: 22)
         }
         .buttonStyle(.plain)
     }

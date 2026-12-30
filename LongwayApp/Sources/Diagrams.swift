@@ -36,7 +36,7 @@ struct JourneyCompare: View {
     var rows: [Row] {
         var r = [Row(icon: "car.fill", title: "By car", total: carMinutes, walk: 0, steps: 0, highlight: false)]
         if let f = fastest {
-            r.append(Row(icon: "tram.fill", title: "Fastest", total: f.totalMinutes, walk: f.walkMinutes, steps: Health.steps(f.walkMeters), highlight: false))
+            r.append(Row(icon: "tram.fill", title: "Quickest", total: f.totalMinutes, walk: f.walkMinutes, steps: Health.steps(f.walkMeters), highlight: false))
         }
         r.append(Row(icon: "figure.walk", title: "Amble", total: plan.totalMinutes, walk: plan.walkMinutes, steps: Health.steps(plan.walkMeters), highlight: true))
         return r
@@ -45,36 +45,53 @@ struct JourneyCompare: View {
     var body: some View {
         let top = Double(rows.map(\.total).max() ?? 1)
         VStack(alignment: .leading, spacing: 12) {
-            Eyebrow("Same trip, three ways")
+            HStack {
+                Eyebrow("Same trip, three ways")
+                Spacer()
+                legend(Theme.walk, "walking")
+                legend(Self.ride, "riding")
+            }
             ForEach(rows) { row in
                 HStack(spacing: 10) {
-                    Image(systemName: row.icon).font(.system(size: 14, weight: .semibold))
-                        .frame(width: 30, height: 30)
-                        .background(row.highlight ? Theme.walk : Theme.card, in: Circle())
+                    Image(systemName: row.icon).font(.system(size: 14, weight: .bold))
+                        .frame(width: 34, height: 34)
+                        .background(row.highlight ? Theme.walk : Theme.paper, in: Circle())
                         .foregroundStyle(row.highlight ? .white : Theme.ink)
                     VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(row.title).font(.subheadline.weight(row.highlight ? .bold : .semibold))
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(row.title).font(.system(size: 15, weight: row.highlight ? .heavy : .bold, design: .rounded))
                             Spacer()
-                            Text(row.steps > 0 ? "\(row.steps.formatted()) steps" : "no walking")
-                                .font(.caption.weight(.semibold)).foregroundStyle(row.highlight ? Theme.walk : Theme.muted)
+                            Text(minutesText(row.total)).font(.system(size: 15, weight: .heavy, design: .rounded).monospacedDigit())
                         }
                         GeometryReader { g in
-                            let w = g.size.width * Double(row.total) / top
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Theme.ink.opacity(row.highlight ? 0.85 : 0.18)).frame(width: max(8, w))
-                                Capsule().fill(Theme.walk).frame(width: row.total > 0 ? max(row.walk > 0 ? 8 : 0, w * Double(row.walk) / Double(row.total)) : 0)
+                            let w = max(14, g.size.width * Double(row.total) / top)
+                            let walkW = row.total > 0 ? w * Double(row.walk) / Double(row.total) : 0
+                            HStack(spacing: 2) {
+                                if row.walk > 0 { RoundedRectangle(cornerRadius: 5).fill(Theme.walk).frame(width: max(6, walkW)) }
+                                if row.walk < row.total {
+                                    RoundedRectangle(cornerRadius: 5).fill(row.icon == "car.fill" ? Self.car : Self.ride)
+                                        .frame(width: max(6, w - walkW - 2))
+                                }
                             }
                         }
-                        .frame(height: 10)
-                        Text(row.icon == "car.fill" ? "≈ \(minutesText(row.total)), sitting in traffic"
-                             : "\(minutesText(row.total)) · \(minutesText(row.walk)) on foot")
-                            .font(.caption).foregroundStyle(Theme.muted)
+                        .frame(height: 12)
+                        Text(row.icon == "car.fill" ? "No walking, about \(minutesText(row.total)) in traffic"
+                             : "\(minutesText(row.walk)) walking · \(row.steps.formatted()) steps")
+                            .font(.caption.weight(.medium)).foregroundStyle(row.highlight ? Theme.walkDeep : Theme.muted)
                     }
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    static let ride = Color(hex: 0x3D6FD8), car = Color(hex: 0x9AA3AE)
+
+    private func legend(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 3).fill(c).frame(width: 10, height: 10)
+            Text(t).font(.caption2.weight(.bold)).foregroundStyle(Theme.muted)
+        }
     }
 }
 

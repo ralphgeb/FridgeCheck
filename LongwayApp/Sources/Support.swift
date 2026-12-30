@@ -4,7 +4,8 @@ import MapKit   // only for address search suggestions; the map itself is Google
 
 /// Longway's look: soft warm-grey pages, big white cards, friendly rounded numbers, and one warm colour for walking.
 enum Theme {
-    static let paper = Color(hex: 0xF3F1EE)      // page background
+    static let paper = Color(hex: 0xFAF6EF)      // page background: warm cream
+    static let edge = Color(hex: 0xEAE2D6)       // card borders and their chunky bottom edge
     static let card = Color.white                // cards and panels
     static let bg = paper
     static let ink = Color(hex: 0x17191A)
@@ -22,52 +23,81 @@ enum Theme {
     static let butter = Color(hex: 0xFBF1DA)
     static let accent = ink
 
-    static let sunset = LinearGradient(colors: [sun, walk], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Flat orange (kept as a gradient type so it can stand in anywhere a fill style goes).
+    static let sunset = LinearGradient(colors: [walk, walk], startPoint: .top, endPoint: .bottom)
 
     /// Big friendly numbers and titles.
     static func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .rounded) }
     static func label(_ size: CGFloat = 12) -> Font { .system(size: size, weight: .medium) }
 
-    /// TfL's official line colours.
-    static func lineColor(lineId: String, mode: String) -> Color {
-        let hex: UInt32
-        switch lineId {
-        case "bakerloo": hex = 0xB36305
-        case "central": hex = 0xE32017
-        case "circle": hex = 0xFFD300
-        case "district": hex = 0x00782A
-        case "hammersmith-city": hex = 0xF3A9BB
-        case "jubilee": hex = 0xA0A5A9
-        case "metropolitan": hex = 0x9B0056
-        case "northern": hex = 0x000000
-        case "piccadilly": hex = 0x003688
-        case "victoria": hex = 0x0098D4
-        case "waterloo-city": hex = 0x95CDBA
-        case "elizabeth": hex = 0x6950A1
-        case "dlr": hex = 0x00A4A7
-        default:
-            switch mode {
-            case "bus": hex = 0xDC241F
-            case "overground": hex = 0xEE7C0E
-            case "elizabeth-line": hex = 0x6950A1
-            case "dlr": hex = 0x00A4A7
-            case "tram": hex = 0x84B817
-            default: hex = 0x5A6470
-            }
+    /// A colour for a line when the timetable doesn't give one: London's official colours by name, else one per mode.
+    static func lineColor(name: String, mode: String) -> Color {
+        let london: [String: UInt32] = [
+            "bakerloo": 0xB36305, "central": 0xE32017, "circle": 0xFFD300, "district": 0x00782A, "hammersmith & city": 0xF3A9BB,
+            "jubilee": 0xA0A5A9, "metropolitan": 0x9B0056, "northern": 0x000000, "piccadilly": 0x003688, "victoria": 0x0098D4,
+            "waterloo & city": 0x95CDBA, "elizabeth": 0x6950A1, "elizabeth line": 0x6950A1, "dlr": 0x00A4A7,
+        ]
+        if let hex = london[name.lowercased()] { return Color(hex: hex) }
+        switch mode {
+        case "BUS", "COACH": return Color(hex: 0xDC241F)
+        case "TRAM": return Color(hex: 0x84B817)
+        case "SUBWAY", "METRO": return Color(hex: 0x2B5BD7)
+        case "FERRY": return Color(hex: 0x1C9AD6)
+        default: return Color(hex: 0x5A6470)
         }
-        return Color(hex: hex)
     }
 }
 
-/// Small uppercase label, Longway's section marker.
+/// A small section title in plain sentence case.
 struct Eyebrow: View {
     let text: String
     var color: Color = Theme.muted
     init(_ text: String, color: Color = Theme.muted) { self.text = text; self.color = color }
-    var body: some View { Text(text.uppercased()).font(Theme.label()).tracking(0.6).foregroundStyle(color) }
+    var body: some View { Text(text).font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(color) }
 }
 
-/// A white card with big soft corners, the building block of every non-map page.
+/// The chunky look: a flat fill, a 2 pt border and a solid edge underneath, like something you could press.
+struct Chunky: ViewModifier {
+    var fill: Color = Theme.card
+    var edge: Color = Theme.edge
+    var radius: CGFloat = 24
+    var depth: CGFloat = 4
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(edge, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(edge).offset(y: depth))
+            .padding(.bottom, depth)
+    }
+}
+extension View {
+    func chunky(_ fill: Color = Theme.card, edge: Color = Theme.edge, radius: CGFloat = 24, depth: CGFloat = 4) -> some View {
+        modifier(Chunky(fill: fill, edge: edge, radius: radius, depth: depth))
+    }
+}
+
+/// Big pressable buttons: a flat colour with a darker edge below that disappears as you press it down.
+struct ChunkyButtonStyle: ButtonStyle {
+    var fill: Color = Theme.walk
+    var edge: Color = Theme.walkDeep
+    var text: Color = .white
+    var radius: CGFloat = 18
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed
+        configuration.label
+            .font(.system(size: 18, weight: .heavy, design: .rounded))
+            .foregroundStyle(text)
+            .frame(maxWidth: .infinity).frame(height: 56)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
+            .offset(y: down ? 4 : 0)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(edge).offset(y: 4))
+            .padding(.bottom, 4)
+            .animation(.snappy(duration: 0.12), value: down)
+            .sensoryFeedback(.impact(weight: .light), trigger: down)
+    }
+}
+
+/// A white card with a chunky edge, the building block of every non-map page.
 struct Card<Content: View>: View {
     var padding: CGFloat = 22
     var fill: Color = Theme.card
@@ -76,8 +106,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(fill, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .shadow(color: .black.opacity(0.035), radius: 14, y: 4)
+            .chunky(fill, radius: 28)
     }
 }
 
@@ -105,7 +134,6 @@ extension Color {
 extension Date {
     var hm: String {
         let f = DateFormatter()
-        f.timeZone = TfL.london
         f.dateFormat = "HH:mm"
         return f.string(from: self)
     }
@@ -119,7 +147,9 @@ func minutesText(_ m: Int) -> String {
 
 @MainActor
 final class LocationService: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published var location: CLLocation?
+    @Published var location: CLLocation? { didSet { if let c = location?.coordinate { Self.last = c } } }
+    /// Where you were last seen, for nearby search results.
+    nonisolated(unsafe) static var last: CLLocationCoordinate2D?
     @Published var authorized = false
     private let manager = CLLocationManager()
     private var once: [(CLLocation?) -> Void] = []
@@ -165,19 +195,17 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     }
 }
 
-// MARK: - Address search (suggestions limited to Greater London)
+// MARK: - Address search (anywhere; nearby results first once we know where you are)
 
 @MainActor
 final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDelegate {
     @Published var results: [MKLocalSearchCompletion] = []
     private let completer = MKLocalSearchCompleter()
-    static let london = MKCoordinateRegion(center: .init(latitude: 51.507, longitude: -0.1278),
-                                           span: .init(latitudeDelta: 0.5, longitudeDelta: 0.8))
 
     override init() {
         super.init()
         completer.delegate = self
-        completer.region = Self.london
+        if let here = LocationService.last { completer.region = MKCoordinateRegion(center: here, latitudinalMeters: 60_000, longitudinalMeters: 60_000) }
         completer.resultTypes = [.address, .pointOfInterest]
     }
 
@@ -187,7 +215,7 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
 
     func resolve(_ c: MKLocalSearchCompletion) async -> Place? {
         let req = MKLocalSearch.Request(completion: c)
-        req.region = Self.london
+        if let here = LocationService.last { req.region = MKCoordinateRegion(center: here, latitudinalMeters: 60_000, longitudinalMeters: 60_000) }
         guard let item = try? await MKLocalSearch(request: req).start().mapItems.first else { return nil }
         return Place(name: c.title, coordinate: item.placemark.coordinate)
     }

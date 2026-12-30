@@ -91,6 +91,7 @@ struct PanelFooter: View {
             } label: {
                 bigLabel(icon: "figure.walk", text: "Find my walk", trailing: nil)
             }
+            .buttonStyle(ChunkyButtonStyle())
             .disabled(model.to == nil)
             .opacity(model.to == nil ? 0.45 : 1)
         case .planning:
@@ -101,13 +102,11 @@ struct PanelFooter: View {
                     bigLabel(icon: "figure.walk", text: "Start walking",
                              trailing: plan.leaveBy.timeIntervalSinceNow < 60 ? "Leave now" : "Leave \(plan.leaveBy.hm)")
                 }
+                .buttonStyle(ChunkyButtonStyle())
             }
         case .live:
-            Button { model.stopWalking() } label: {
-                Text("End walk").font(.system(size: 17, weight: .bold, design: .rounded))
-                    .frame(maxWidth: .infinity).frame(height: 56)
-                    .background(Theme.paper, in: Capsule()).foregroundStyle(Theme.ink)
-            }
+            Button("End walk") { model.stopWalking() }
+                .buttonStyle(ChunkyButtonStyle(fill: Theme.card, edge: Theme.edge, text: Theme.ink))
         }
     }
 
@@ -115,13 +114,10 @@ struct PanelFooter: View {
         HStack(spacing: 10) {
             Image(systemName: icon)
             Text(text)
-            if let trailing { Spacer(); Text(trailing).opacity(0.9) }
+            if let trailing { Spacer(); Text(trailing).font(.system(size: 16, weight: .bold, design: .rounded)).opacity(0.9) }
         }
-        .font(.system(size: 18, weight: .bold, design: .rounded))
+        .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, alignment: trailing == nil ? .center : .leading)
-        .padding(.horizontal, 22).frame(height: 58)
-        .background(Theme.sunset, in: Capsule()).foregroundStyle(.white)
-        .shadow(color: Theme.walk.opacity(0.3), radius: 12, y: 5)
     }
 }
 
@@ -160,7 +156,7 @@ struct PlannerForm: View {
                 .accessibilityLabel("Swap start and destination")
                 .opacity(model.to == nil ? 0 : 1)
             }
-            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .chunky(Theme.paper, radius: 22, depth: 3)
 
             let saved = [("Home", "house.fill"), ("Work", "briefcase.fill")].compactMap { n, i in Prefs.saved(n.lowercased()).map { (n, i, $0) } }
             if !saved.isEmpty {
@@ -202,7 +198,7 @@ struct PlannerForm: View {
                 }
             }
             .padding(16)
-            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .chunky(Theme.paper, radius: 22, depth: 3)
 
             if let e = model.error {
                 Label(e, systemImage: "exclamationmark.circle.fill").font(.footnote).foregroundStyle(Theme.walkDeep)
@@ -286,7 +282,7 @@ struct SearchSheet: View {
                                 row(title: n, subtitle: p.name, icon: icon, tint: Theme.ink) { pick(p) }
                             }
                         }
-                        ForEach(Self.ideas, id: \.0) { name, lat, lon in
+                        ForEach(Self.nearbyIdeas, id: \.0) { name, lat, lon in
                             row(title: name, subtitle: "Popular in London", icon: "star.fill", tint: Theme.sun) {
                                 pick(Place(name: name, coordinate: .init(latitude: lat, longitude: lon)))
                             }
@@ -312,6 +308,13 @@ struct SearchSheet: View {
         ("King's Cross", 51.5320, -0.1233), ("Borough Market", 51.5055, -0.0910), ("Hyde Park Corner", 51.5027, -0.1527),
         ("Shoreditch High Street", 51.5233, -0.0754), ("Covent Garden", 51.5117, -0.1240),
     ]
+
+    /// A few well-known places, shown only when you're in London (they're the sample city).
+    static var nearbyIdeas: [(String, Double, Double)] {
+        guard let here = LocationService.last,
+              here.distance(to: .init(latitude: 51.507, longitude: -0.1278)) < 40_000 else { return [] }
+        return ideas
+    }
 
     private func pick(_ p: Place) {
         if let onPick { onPick(p) }
@@ -349,7 +352,7 @@ struct PlanningView: View {
     ]
     var body: some View {
         VStack(spacing: 16) {
-            FootTrail().frame(width: 150, height: 130)
+            Pip(mood: .walking).frame(width: 120, height: 120)
             VStack(spacing: 6) {
                 Text("Finding your walk").font(Theme.display(24, .bold))
                 Text("The most walking that still gets you there by \(model.deadline.hm).")
@@ -408,48 +411,40 @@ struct ResultView: View {
                         Timeline(plan: plan)
                     }
                 }
-                Text("Live times from TfL. Amble keeps \(Prefs.spareMinutes) minutes spare in case a bus runs late.")
+                Text("Times from public timetables (Transitous). Amble keeps \(Prefs.spareMinutes) minutes spare in case a bus runs late.")
                     .font(.caption).foregroundStyle(Theme.muted).padding(.horizontal, 4)
             }
         }
     }
 }
 
-/// Each way to make the trip as a row: how long you walk, how long you ride, when you arrive, and a bar showing the mix.
-/// The quickest way is always the last row, so you can see what walking adds.
+/// Each way to make the trip as a card: what it's called, when you arrive, and a labelled bar of the trip itself
+/// (orange for walking, each ride in its line's colour). The quickest way is always the last card.
 struct RouteChoices: View {
     let choices: [Plan]
     @Binding var selected: Int
     var body: some View {
-        let span = max(1, choices.map { $0.arrival.timeIntervalSince(choices.map(\.leaveBy).min() ?? $0.leaveBy) }.max() ?? 1)
-        let start = choices.map(\.leaveBy).min() ?? Date()
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             ForEach(choices.indices, id: \.self) { i in
                 let p = choices[i], on = i == selected
                 Button { withAnimation(.snappy) { selected = i } } label: {
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(title(p, i)).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+                            Text(title(p, i)).font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(Theme.ink)
                             Spacer()
-                            Text("Arrive \(p.arrival.hm)").font(.system(size: 14, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                            Text("Arrive \(p.arrival.hm)").font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(on ? Theme.walkDeep : Theme.muted)
                         }
-                        JourneyStrip(plan: p, start: start, span: span).frame(height: 12)
-                        HStack(spacing: 14) {
-                            Label("\(p.walkMinutes) min walk", systemImage: "figure.walk").foregroundStyle(Theme.walkDeep)
-                            if let ride = p.hopOn {
-                                Label("\(p.rideMinutes) min · \(ride.lineName ?? ride.title)", systemImage: ride.title.hasPrefix("Bus") ? "bus.fill" : "tram.fill")
-                                    .foregroundStyle(Theme.muted).lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .font(.system(size: 13, weight: .semibold))
+                        JourneyStrip(plan: p).frame(height: 28)
+                        Text("\(minutesText(p.walkMinutes)) walking · leave \(p.leaveBy.timeIntervalSinceNow < 60 ? "now" : p.leaveBy.hm)")
+                            .font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(Theme.muted)
                     }
                     .padding(14)
-                    .background(on ? Theme.walkSoft.opacity(0.7) : Theme.paper, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? Theme.walk : .clear, lineWidth: 2))
+                    .chunky(on ? Theme.walkSoft : Theme.card, edge: on ? Theme.walk : Theme.edge, radius: 20)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -464,33 +459,62 @@ struct RouteChoices: View {
     }
 }
 
-/// A journey as a bar on a shared clock: walking in warm orange, rides in their line colour, waits left empty.
+/// One trip as a bar from leaving to arriving. Each piece is labelled: a walker and its minutes for walks,
+/// the line's name for rides (in the line's own colour). Waiting at a stop is counted into the ride that follows.
 struct JourneyStrip: View {
     let plan: Plan
-    let start: Date
-    let span: TimeInterval
     var body: some View {
+        let pieces = Self.pieces(plan)
+        let total = max(1, pieces.reduce(0) { $0 + $1.seconds })
         GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.ink.opacity(0.05))
-                ForEach(plan.steps) { s in
-                    let x = CGFloat(s.start.timeIntervalSince(start) / span) * g.size.width
-                    let w = max(6, CGFloat(s.end.timeIntervalSince(s.start) / span) * g.size.width - 2)
-                    Capsule().fill(s.kind == .walk ? AnyShapeStyle(Theme.sunset) : AnyShapeStyle(s.color))
-                        .frame(width: w).offset(x: x)
+            let gap: CGFloat = 3
+            let usable = g.size.width - gap * CGFloat(max(0, pieces.count - 1))
+            HStack(spacing: gap) {
+                ForEach(pieces.indices, id: \.self) { i in
+                    let p = pieces[i]
+                    let w = max(22, usable * CGFloat(p.seconds / total))
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.walk ? Theme.walk : p.color)
+                        Group {
+                            if p.walk {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "figure.walk").font(.system(size: 11, weight: .heavy))
+                                    if w > 54 { Text("\(p.minutes)'").font(.system(size: 12, weight: .heavy, design: .rounded)) }
+                                }
+                            } else {
+                                Text(w > 46 ? p.label : String(p.label.prefix(3))).font(.system(size: 11, weight: .heavy, design: .rounded)).lineLimit(1)
+                            }
+                        }
+                        .foregroundStyle(.white).padding(.horizontal, 4)
+                    }
+                    .frame(width: w)
                 }
             }
         }
         .accessibilityHidden(true)
     }
+
+    struct Piece { var walk: Bool; var seconds: Double; var color: Color; var label: String; var minutes: Int }
+
+    static func pieces(_ plan: Plan) -> [Piece] {
+        var out: [Piece] = []
+        var cursor = plan.leaveBy
+        for s in plan.steps {
+            let secs = max(60, s.end.timeIntervalSince(s.kind == .ride ? cursor : s.start))
+            out.append(Piece(walk: s.kind == .walk, seconds: secs, color: s.color, label: s.lineName ?? s.title,
+                             minutes: max(1, Int((s.end.timeIntervalSince(s.start) / 60).rounded()))))
+            cursor = s.end
+        }
+        return out
+    }
 }
 
-/// A soft grey block inside the white panel.
+/// A block inside the white panel, with the chunky edge.
 struct Tile<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .chunky(Theme.card, radius: 22)
     }
 }
 
@@ -512,27 +536,22 @@ struct Hero: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 BigNumber(value: "\(plan.walkMinutes)", unit: "min", size: 58, color: Theme.walk)
-                Text("on foot").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.walkDeep)
+                Text("on foot").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Theme.walkDeep)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Arrive").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                     Text(plan.arrival.hm).font(Theme.display(24, .heavy)).monospacedDigit()
                 }
             }
-            Text(ResultView.cheer(plan, fastest)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-            Text(sentence).font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            Text(sentence).font(.system(size: 15, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true)
+            Says(mood: plan.kind == .fastest ? .happy : .cheer, text: ResultView.cheer(plan, fastest), size: 52).padding(.top, 6)
         }
         .padding(18)
-        .background(
-            LinearGradient(colors: [Theme.walkSoft, Theme.butter.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .chunky(Theme.walkSoft, edge: Color(hex: 0xF6C9B5), radius: 26)
     }
     private var sentence: String {
-        let early = plan.spareMinutes > 0 ? ", \(plan.spareMinutes) min early" : ""
-        if let hop = plan.hopOnPlace, let ride = plan.hopOn {
-            return "Walk to \(hop), then \(minutesText(plan.rideMinutes)) on the \(ride.title). Leave \(plan.leaveBy.hm)\(early)."
-        }
-        return "Leave \(plan.leaveBy.hm) and walk the whole way\(early)."
+        plan.summary + (plan.spareMinutes > 0 ? " You'll be \(plan.spareMinutes) min early." : "")
     }
 }
 
@@ -559,7 +578,7 @@ struct HealthRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .chunky(Theme.card, radius: 18, depth: 3)
     }
 }
 

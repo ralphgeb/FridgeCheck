@@ -106,8 +106,8 @@ enum Demo {
         let from = Place(name: "Clapham Common", coordinate: c(51.4618, -0.1384))
         let to = Place(name: "King's Cross", coordinate: c(51.5320, -0.1233))
         let walk = Theme.walk
-        let northern = Theme.lineColor(lineId: "northern", mode: "tube")
-        let victoria = Theme.lineColor(lineId: "victoria", mode: "tube")
+        let northern = Theme.lineColor(name: "Northern", mode: "SUBWAY")
+        let victoria = Theme.lineColor(name: "Victoria", mode: "SUBWAY")
 
         let claphamRoad = [c(51.4618, -0.1384), c(51.4636, -0.1340), c(51.4650, -0.1300), c(51.4688, -0.1262), c(51.4723, -0.1228),
                            c(51.4770, -0.1180), c(51.4819, -0.1126), c(51.4852, -0.1090), c(51.4884, -0.1053)]

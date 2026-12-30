@@ -61,6 +61,7 @@ struct Root: View {
         .background(Theme.paper.ignoresSafeArea())
         .overlay { if !seenIntro { Welcome().transition(.opacity) } }
         .animation(.easeInOut(duration: 0.3), value: seenIntro)
+        .fontDesign(.rounded)
         .preferredColorScheme(.light)
     }
 
@@ -100,7 +101,7 @@ struct TabBar: View {
                     .foregroundStyle(on ? Theme.walk : Theme.ink)
                     .frame(maxWidth: .infinity).frame(height: 58)
                     .background {
-                        if on { Capsule().fill(Theme.ink.opacity(0.07)).matchedGeometryEffect(id: "tab", in: ns) }
+                        if on { Capsule().fill(Theme.walkSoft).matchedGeometryEffect(id: "tab", in: ns) }
                     }
                     .contentShape(Capsule())
                 }
@@ -109,9 +110,7 @@ struct TabBar: View {
             }
         }
         .padding(5)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 0.8))
-        .shadow(color: .black.opacity(0.10), radius: 20, y: 8)
+        .chunky(Theme.card, radius: 34, depth: 4)
     }
 }
 

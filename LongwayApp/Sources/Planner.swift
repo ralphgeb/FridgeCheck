@@ -55,7 +55,7 @@ struct Plan: Identifiable {
 struct PlanResult {
     var options: [Plan]        // most walking first
     var fastest: Plan?         // what a normal journey planner would give you
-    var walkAllMinutes: Int?   // walking the whole way, if TfL could route it
+    var walkAllMinutes: Int?   // walking the whole way, if a walking route was found
     var tooLate: Bool          // even the fastest route misses the deadline
 }
 
@@ -65,7 +65,7 @@ struct PlanResult {
 ///
 /// 1. Walking the whole way fits? Then that's the answer.
 /// 2. Otherwise, sample points along the walking route (0 %, 10 % … 90 % of the way). For each point,
-///    ask TfL for the latest transport that still arrives on time from there. A point works if you
+///    ask the journey planner for the latest transport that still arrives on time from there. A point works if you
 ///    can walk to it before that transport leaves. Keep the ones that walk the most.
 /// 3. Look a little further past the best point, to squeeze out the last few minutes of walking.
 struct Planner {
@@ -76,23 +76,23 @@ struct Planner {
         let target = deadline.addingTimeInterval(-buffer)
         progress(0.05)
 
-        async let walkReq = try? TfL.journeys(from: from.coordinate, to: to.coordinate, at: now, timeIs: .departing, modes: "walking")
-        async let fastReq = try? TfL.journeys(from: from.coordinate, to: to.coordinate, at: now, timeIs: .departing, modes: TfL.transitModes)
-        let (walkJs, fastJs) = await (walkReq, fastReq)
+        async let walkReq = Transit.walk(from: from.coordinate, to: to.coordinate)
+        async let fastReq = try? Transit.journeys(from: from.coordinate, to: to.coordinate, at: now, arriveBy: false)
+        let (walkJ, fastJs) = await (walkReq, fastReq)
         progress(0.2)
 
-        let fastest = fastJs?.min(by: { $0.arrivalDateTime < $1.arrivalDateTime }).map { makePlan(kind: .fastest, journey: $0, deadline: deadline) }
+        let fastest = fastJs?.min(by: { $0.end < $1.end }).map { makePlan(kind: .fastest, journey: $0, deadline: deadline) }
 
         // The walking route we'll sample along.
         var walkPath: [CLLocationCoordinate2D] = [from.coordinate, to.coordinate]
         var walkSeconds = Self.estimateWalkSeconds(from.coordinate, to.coordinate)
         var walkMeters = from.coordinate.distance(to: to.coordinate) * 1.25
-        if let w = walkJs?.min(by: { $0.duration < $1.duration }) {
-            let pts = w.legs.flatMap { $0.path?.coordinates ?? [] }
+        if let w = walkJ {
+            let pts = w.legs.flatMap(\.coordinates)
             if pts.count >= 2 { walkPath = pts }
-            walkSeconds = TimeInterval(w.duration * 60)
             walkMeters = w.legs.compactMap(\.distance).reduce(0, +)
             if walkMeters == 0 { walkMeters = Self.length(walkPath) }
+            walkSeconds = walkMeters / Prefs.pace.metersPerSecond       // at your own pace
         }
         let walkAllMinutes = Int((walkSeconds / 60).rounded())
 
@@ -167,11 +167,11 @@ struct Planner {
         let total = cumulative.last ?? 0
         let (point, slice) = Self.point(at: fraction * total, path: path, cumulative: cumulative)
         let walkFirst = walkSeconds * fraction
-        guard let js = try? await TfL.journeys(from: point, to: to.coordinate, at: target, timeIs: .arriving, modes: TfL.transitModes)
+        guard let js = try? await Transit.journeys(from: point, to: to.coordinate, at: target, arriveBy: true)
         else { return nil }
         var best: Plan?
-        for j in js where j.arrivalDateTime <= target && j.legs.contains(where: { !$0.isWalking }) {
-            let leave = j.startDateTime.addingTimeInterval(-walkFirst)
+        for j in js where j.end <= target.addingTimeInterval(30) && j.legs.contains(where: { !$0.isWalking }) {
+            let leave = j.start.addingTimeInterval(-walkFirst)
             guard leave >= now.addingTimeInterval(-60) else { continue }
             var plan = makePlan(kind: .mixed, journey: j, deadline: deadline)
             if fraction > 0 {
@@ -184,7 +184,7 @@ struct Planner {
                     plan.steps[0] = first
                 } else {
                     plan.steps.insert(Step(kind: .walk, title: "Walk", detail: Self.km(meters), lineName: nil, color: Theme.walk,
-                                           start: leave, end: j.startDateTime, meters: meters, path: slice, to: "your stop"), at: 0)
+                                           start: leave, end: j.start, meters: meters, path: slice, to: j.legs.first?.fromName.isEmpty == false ? j.legs.first!.fromName : "your stop"), at: 0)
                 }
                 plan.steps[0].detail = Self.km(plan.steps[0].meters)
             }
@@ -194,31 +194,31 @@ struct Planner {
         return best
     }
 
-    private func makePlan(kind: Plan.Kind, journey j: TfL.Journey, deadline: Date) -> Plan {
+    private func makePlan(kind: Plan.Kind, journey j: Transit.Journey, deadline: Date) -> Plan {
         var steps: [Step] = []
-        for leg in j.legs {
-            let toName = Self.clean(leg.arrivalPoint.commonName) ?? "your stop"
-            let path = leg.path?.coordinates ?? [leg.departurePoint.coordinate, leg.arrivalPoint.coordinate].compactMap { $0 }
+        for (n, leg) in j.legs.enumerated() {
+            let isLast = n == j.legs.count - 1
+            let toName = leg.toName.isEmpty ? (isLast ? "the end" : "your stop") : leg.toName
+            let path = leg.coordinates
             if leg.isWalking {
                 let meters = leg.distance ?? Self.length(path)
+                if meters < 30 && leg.end.timeIntervalSince(leg.start) < 120, steps.last?.kind == .ride { continue }   // a change on the same platform
                 if var last = steps.last, last.kind == .walk {          // merge back-to-back walks
-                    last.end = leg.arrivalTime; last.meters += meters; last.path += path; last.to = toName
+                    last.end = leg.end; last.meters += meters; last.path += path; last.to = toName
                     last.title = "Walk to \(toName)"; last.detail = Self.km(last.meters)
                     steps[steps.count - 1] = last
                 } else {
                     steps.append(Step(kind: .walk, title: "Walk to \(toName)", detail: Self.km(meters), lineName: nil, color: Theme.walk,
-                                      start: leg.departureTime, end: leg.arrivalTime, meters: meters, path: path, to: toName))
+                                      start: leg.start, end: leg.end, meters: meters, path: path, to: toName))
                 }
             } else {
-                let route = leg.routeOptions?.first
-                let lineId = route?.lineIdentifier?.id ?? leg.mode.id
-                let name = route?.name ?? leg.mode.id.capitalized
-                let stops = max(0, (leg.path?.stopPoints?.count ?? 1) - 1)
-                let (title, short) = Self.lineTitle(mode: leg.mode.id, name: name)
+                let name = leg.name ?? leg.mode.capitalized
+                let (title, short) = Self.lineTitle(mode: leg.mode, name: name)
+                let from = leg.fromName
                 steps.append(Step(kind: .ride, title: title,
-                                  detail: "\(Self.clean(leg.departurePoint.commonName) ?? "") → \(toName)" + (stops > 0 ? " · \(stops) stop\(stops == 1 ? "" : "s")" : ""),
-                                  lineName: short, color: Theme.lineColor(lineId: lineId, mode: leg.mode.id),
-                                  start: leg.departureTime, end: leg.arrivalTime, meters: 0, path: path, to: toName))
+                                  detail: (from.isEmpty ? "" : "\(from) → ") + toName + (leg.stops > 1 ? " · \(leg.stops) stops" : ""),
+                                  lineName: short, color: leg.color ?? Theme.lineColor(name: name, mode: leg.mode),
+                                  start: leg.start, end: leg.end, meters: 0, path: path, to: toName))
             }
         }
         return Plan(kind: kind, steps: steps, deadline: deadline)
@@ -226,16 +226,14 @@ struct Planner {
 
     // MARK: Street-following walks
 
-    /// Makes every walk on the map follow the streets. Any walk drawn with long straight jumps (TfL sometimes gives only
-    /// its two ends, and the walk to a hop-on point can come from a coarse route) is asked again from TfL as a walking route.
+    /// Makes every walk on the map follow the streets. Any walk drawn with long straight jumps is asked again as a walking route.
     static func streetPaths(_ plan: Plan) async -> Plan {
         var out = plan
         await withTaskGroup(of: (Int, [CLLocationCoordinate2D]?).self) { group in
             for (i, step) in plan.steps.enumerated() where step.kind == .walk && step.meters > 120 && needsStreets(step.path) {
                 guard let a = step.path.first, let b = step.path.last else { continue }
                 group.addTask {
-                    let js = try? await TfL.journeys(from: a, to: b, at: max(step.start, Date()), timeIs: .departing, modes: "walking")
-                    let pts = js?.min(by: { $0.duration < $1.duration })?.legs.flatMap { $0.path?.coordinates ?? [] }
+                    let pts = await Transit.walk(from: a, to: b)?.legs.flatMap(\.coordinates)
                     return (i, (pts?.count ?? 0) >= 3 ? [a] + pts! + [b] : nil)
                 }
             }
@@ -279,22 +277,16 @@ struct Planner {
         }
         return m < 950 ? "\(Int((m / 10).rounded()) * 10) m" : String(format: "%.1f km", m / 1000)
     }
-    static func clean(_ s: String?) -> String? {
-        guard let s, !s.isEmpty else { return nil }
-        return s.replacingOccurrences(of: " Underground Station", with: "")
-            .replacingOccurrences(of: " Rail Station", with: "")
-            .replacingOccurrences(of: " DLR Station", with: "")
-            .replacingOccurrences(of: " (London)", with: "")
-    }
+    /// A readable title and a short pill label for a ride, in any city.
     static func lineTitle(mode: String, name: String) -> (String, String) {
+        let short = name.count <= 4
         switch mode {
-        case "bus": return ("Bus \(name)", name)
-        case "tube": return ("\(name) line", name)
-        case "elizabeth-line": return ("Elizabeth line", "Elizabeth")
-        case "overground": return (name.contains("Overground") ? name : "\(name) line", name)
-        case "dlr": return ("DLR", "DLR")
-        case "national-rail": return ("Train · \(name)", "Rail")
-        case "tram": return ("Tram", "Tram")
+        case "BUS", "COACH": return ("Bus \(name)", name)
+        case "TRAM": return (short ? "Tram \(name)" : name, name)
+        case "SUBWAY", "METRO": return (short ? "Metro \(name)" : (name.lowercased().hasSuffix("line") ? name : "\(name) line"), name)
+        case "FERRY": return ("Ferry", short ? name : "Ferry")
+        case "RAIL", "REGIONAL_RAIL", "REGIONAL_FAST_RAIL", "HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL", "SUBURBAN":
+            return (short ? "Train \(name)" : name, short ? name : "Train")
         default: return (name, name)
         }
     }
@@ -304,4 +296,31 @@ extension CLLocationCoordinate2D {
     func distance(to o: CLLocationCoordinate2D) -> Double {
         CLLocation(latitude: latitude, longitude: longitude).distance(from: CLLocation(latitude: o.latitude, longitude: o.longitude))
     }
+}
+
+extension Plan {
+    var rides: [Step] { steps.filter { $0.kind == .ride } }
+
+    /// The whole trip in one sentence, in the same order as the map and the step list:
+    /// "Walk 39 min to Kennington, take the Northern line to King's Cross, then walk 3 min."
+    var summary: String {
+        var parts: [String] = []
+        for (i, s) in steps.enumerated() {
+            if s.kind == .walk {
+                let last = i == steps.count - 1
+                if last && i > 0 { parts.append("then walk \(minutesText(s.minutes)) to the end") }
+                else if steps.count == 1 { parts.append("Walk the whole way (\(minutesText(s.minutes)))") }
+                else { parts.append("Walk \(minutesText(s.minutes)) to \(s.to)") }
+            } else {
+                parts.append("take the \(s.title) to \(s.to)")
+            }
+        }
+        guard var text = parts.first else { return "" }
+        text = text.prefix(1).uppercased() + text.dropFirst()
+        for p in parts.dropFirst() { text += ", " + p }
+        return text + "."
+    }
+
+    /// Short names of every ride, for compact rows: "Piccadilly + District".
+    var rideNames: String { rides.map { $0.lineName ?? $0.title }.joined(separator: " + ") }
 }
