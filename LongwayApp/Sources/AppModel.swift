@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import CoreLocation
 
@@ -18,6 +19,11 @@ final class AppModel: ObservableObject {
     @Published var tab = 0                 // 0 Plan, 1 Walks, 2 Settings
 
     let location = LocationService()
+    /// Where you are now, published so the map can follow you while you walk.
+    @Published var here: CLLocationCoordinate2D?
+    /// The map follows you while walking, until you move it yourself.
+    @Published var following = true
+    private var hereSink: AnyCancellable?
     private var liveTimer: Timer?
 
     /// What you can pick from: the long ways (most walking first), then always the quickest way, for comparison.
@@ -84,6 +90,14 @@ final class AppModel: ObservableObject {
                                       extraMinutes: max(0, plan.walkMinutes - (result?.fastest?.walkMinutes ?? 0)),
                                       extraMeters: max(0, plan.walkMeters - (result?.fastest?.walkMeters ?? 0))))
         phase = .live
+        following = true
+        if hereSink == nil {
+            hereSink = location.$location.sink { [weak self] l in
+                guard let self, let c = l?.coordinate else { return }
+                self.here = c
+                if self.phase == .live { self.updateLive() }
+            }
+        }
         location.startTracking()
         updateLive()
         liveTimer?.invalidate()

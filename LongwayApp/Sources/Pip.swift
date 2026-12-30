@@ -101,7 +101,6 @@ struct PipDrawing {
         var shade = g
         shade.clip(to: body)
         shade.fill(Path(ellipseIn: r(40, 52, 70, 60)), with: .color(Self.furDeep.opacity(0.55)))
-        shade.fill(Path(ellipseIn: r(22, 30, 20, 12)), with: .color(Self.furLight.opacity(0.5)))
 
         // inner ears
         for (tipX, baseA, baseB) in [(25.0, 23.0, 35.0), (75.0, 77.0, 65.0)] {

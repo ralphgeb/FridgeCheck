@@ -4,6 +4,57 @@ import SwiftUI
 
 typealias Walker = Pip
 
+/// The welcome picture: Pip strolling over soft hills on a winding path towards a little flag, under a low sun.
+struct HillScene: View {
+    var body: some View {
+        ZStack {
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
+                func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xFCEBD5)))
+                // sun
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.6, y: h * 0.06, width: w * 0.26, height: w * 0.26)),
+                         with: .color(Color(hex: 0xFFD36E)))
+                // far hill
+                var far = Path()
+                far.move(to: p(0, 0.56))
+                far.addCurve(to: p(1, 0.48), control1: p(0.3, 0.36), control2: p(0.62, 0.34))
+                far.addLine(to: p(1, 1)); far.addLine(to: p(0, 1)); far.closeSubpath()
+                ctx.fill(far, with: .color(Color(hex: 0xCFE8C2)))
+                // near hill
+                var near = Path()
+                near.move(to: p(0, 0.74))
+                near.addCurve(to: p(1, 0.7), control1: p(0.35, 0.6), control2: p(0.7, 0.62))
+                near.addLine(to: p(1, 1)); near.addLine(to: p(0, 1)); near.closeSubpath()
+                ctx.fill(near, with: .color(Color(hex: 0xA9D79B)))
+                // the path: a cream ribbon that winds away and gets thinner with distance
+                var road = Path()
+                road.move(to: p(0.42, 1.0))
+                road.addCurve(to: p(0.5, 0.66), control1: p(0.3, 0.86), control2: p(0.68, 0.76))
+                road.addCurve(to: p(0.74, 0.42), control1: p(0.36, 0.58), control2: p(0.6, 0.46))
+                ctx.stroke(road, with: .color(Color(hex: 0xFFF4E2)), style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                ctx.stroke(road, with: .color(Color(hex: 0xF4E3C6)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 9]))
+                // flag at the end of the path
+                let fx = 0.74 * w, fy = 0.42 * h
+                ctx.fill(Path(roundedRect: CGRect(x: fx - 1.5, y: fy - 34, width: 3, height: 34), cornerRadius: 1.5), with: .color(Theme.ink))
+                var flag = Path()
+                flag.move(to: CGPoint(x: fx + 1, y: fy - 34)); flag.addLine(to: CGPoint(x: fx + 22, y: fy - 28)); flag.addLine(to: CGPoint(x: fx + 1, y: fy - 21))
+                flag.closeSubpath()
+                ctx.fill(flag, with: .color(Theme.walk))
+                // a couple of round trees
+                for (x, y, s) in [(0.14, 0.6, 1.0), (0.88, 0.6, 0.8), (0.24, 0.5, 0.6)] {
+                    let r = 16 * s
+                    ctx.fill(Path(roundedRect: CGRect(x: x * w - 2, y: y * h - 4, width: 4, height: 12 * s), cornerRadius: 2), with: .color(Color(hex: 0x8A6A52)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: x * w - r, y: y * h - 2 * r, width: 2 * r, height: 2 * r)), with: .color(Color(hex: 0x7FC07A)))
+                }
+            }
+            Pip(mood: .walking).frame(width: 130, height: 130).offset(x: -18, y: 62)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
 /// A short message next to a walker badge.
 struct Says: View {
     var mood: Walker.Mood = .happy

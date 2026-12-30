@@ -304,6 +304,12 @@ struct Planner {
 }
 
 extension CLLocationCoordinate2D {
+    /// Compass bearing towards another point, in degrees.
+    func bearing(to o: CLLocationCoordinate2D) -> Double {
+        let la1 = latitude * .pi / 180, la2 = o.latitude * .pi / 180, dl = (o.longitude - longitude) * .pi / 180
+        let y = sin(dl) * cos(la2), x = cos(la1) * sin(la2) - sin(la1) * cos(la2) * cos(dl)
+        return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+    }
     func distance(to o: CLLocationCoordinate2D) -> Double {
         CLLocation(latitude: latitude, longitude: longitude).distance(from: CLLocation(latitude: o.latitude, longitude: o.longitude))
     }

@@ -43,12 +43,7 @@ struct Welcome: View {
     private var landing: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 20)
-            ZStack {
-                Circle().fill(RadialGradient(colors: [Theme.sun.opacity(0.35), .clear], center: .center, startRadius: 10, endRadius: 190))
-                    .frame(width: 360, height: 360)
-                FootTrail().frame(width: 250, height: 260).opacity(0.55)
-                Pip(mood: .walking).frame(width: 150, height: 150).offset(y: 30)
-            }
+            HillScene().frame(height: 330).padding(.top, 8)
             Text("Amble").font(Theme.display(54, .heavy)).foregroundStyle(Theme.ink).padding(.top, 4)
             Text("Walk more on the way.\nStill arrive on time.")
                 .font(.system(size: 21, weight: .medium)).foregroundStyle(Theme.muted)

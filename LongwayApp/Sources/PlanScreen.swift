@@ -40,7 +40,21 @@ struct PlanScreen: View {
 
     private func map(insets: EdgeInsets) -> some View {
         RouteMap(plan: model.plan, from: model.useMyLocation && model.phase == .form ? nil : model.from, to: model.to,
-                 me: model.location.location?.coordinate, insets: insets, showMe: model.location.authorized)
+                 me: model.here ?? model.location.location?.coordinate, insets: insets, showMe: model.location.authorized,
+                 follow: model.phase == .live && model.following, onPan: { model.following = false })
+        .overlay(alignment: .topTrailing) {
+            if model.phase == .live && !model.following {
+                Button { withAnimation(.snappy) { model.following = true } } label: {
+                    Label("Follow me", systemImage: "location.north.line.fill")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .padding(.horizontal, 14).frame(height: 40)
+                        .chunky(Theme.card, radius: 20, depth: 3)
+                        .foregroundStyle(Theme.walkDeep)
+                }
+                .padding(.top, insets.top + 120).padding(.trailing, insets.trailing + 14)
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
     }
 
     @ViewBuilder private var banner: some View {

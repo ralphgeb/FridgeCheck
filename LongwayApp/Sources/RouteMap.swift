@@ -12,6 +12,10 @@ struct RouteMap: View {
     var insets: EdgeInsets
     /// Show the blue "you are here" dot (only once location is allowed, so the map never asks by itself).
     var showMe = false
+    /// While walking: keep the camera close on you, turned the way you're heading.
+    var follow = false
+    /// Called when you move the map yourself, which pauses following.
+    var onPan: () -> Void = {}
 
     static var hasGoogleKey: Bool {
         let k = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String ?? ""
@@ -20,7 +24,7 @@ struct RouteMap: View {
 
     var body: some View {
         if Self.hasGoogleKey {
-            GoogleRouteMap(plan: plan, from: from, to: to, insets: insets, showMe: showMe)
+            GoogleRouteMap(plan: plan, from: from, to: to, me: me, insets: insets, showMe: showMe, follow: follow, onPan: onPan)
         } else {
             DrawnRouteMap(plan: plan, from: from, to: to, me: me, insets: insets)
         }
@@ -33,8 +37,11 @@ struct GoogleRouteMap: UIViewRepresentable {
     var plan: Plan?
     var from: Place?
     var to: Place?
+    var me: CLLocationCoordinate2D?
     var insets: EdgeInsets
     var showMe: Bool
+    var follow: Bool
+    var onPan: () -> Void
 
     func makeUIView(context: Context) -> GMSMapView {
         let opts = GMSMapViewOptions()
@@ -46,7 +53,9 @@ struct GoogleRouteMap: UIViewRepresentable {
         map.settings.compassButton = false
         map.settings.myLocationButton = false
         map.settings.tiltGestures = false
+        map.settings.rotateGestures = false
         map.mapStyle = try? GMSMapStyle(jsonString: MapStyle.json)
+        map.delegate = context.coordinator
         return map
     }
 
@@ -61,7 +70,34 @@ struct GoogleRouteMap: UIViewRepresentable {
             context.coordinator.drawnKey = key
             draw(on: map)
         }
-        if changed || padChanged { frame(map, coordinator: context.coordinator) }
+        context.coordinator.onPan = onPan
+        if follow {
+            followMe(map, coordinator: context.coordinator)
+        } else {
+            if context.coordinator.following { context.coordinator.following = false; frame(map, coordinator: context.coordinator) }
+            else if changed || padChanged { frame(map, coordinator: context.coordinator) }
+        }
+    }
+
+    /// Close in on where you are (or the start of the walk, before there's a fix), heading up.
+    private func followMe(_ map: GMSMapView, coordinator: Coordinator) {
+        guard let target = me ?? plan?.steps.first?.path.first else { return }
+        let last = coordinator.lastFollow
+        if coordinator.following, let last, last.distance(to: target) < 3 { return }
+        var heading = map.camera.bearing
+        if let last, last.distance(to: target) > 4 { heading = last.bearing(to: target) }
+        else if let next = plan?.steps.first?.path.dropFirst().first, last == nil { heading = target.bearing(to: next) }
+        let first = !coordinator.following
+        coordinator.following = true
+        coordinator.lastFollow = target
+        let cam = GMSCameraPosition(target: target, zoom: 17.2, bearing: heading, viewingAngle: 35)
+        if first {
+            CATransaction.begin(); CATransaction.setAnimationDuration(1.2)
+            map.animate(to: cam)
+            CATransaction.commit()
+        } else {
+            map.animate(to: cam)
+        }
     }
 
     private func draw(on map: GMSMapView) {
@@ -75,9 +111,9 @@ struct GoogleRouteMap: UIViewRepresentable {
             }
             for step in plan.steps where step.kind == .walk && step.path.count > 1 {
                 let path = GMSMutablePath(); step.path.forEach { path.add($0) }
-                let glow = GMSPolyline(path: path); glow.strokeWidth = 14; glow.strokeColor = UIColor(Theme.walk).withAlphaComponent(0.18); glow.zIndex = 3; glow.map = map
-                let line = GMSPolyline(path: path); line.strokeWidth = 6; line.zIndex = 4
-                line.spans = [GMSStyleSpan(style: GMSStrokeStyle.gradient(from: UIColor(Theme.sun), to: UIColor(Theme.walk)))]
+                // a clean line with a thin white edge, so it reads from far away without blurring into a glow
+                let casing = GMSPolyline(path: path); casing.strokeWidth = 7.5; casing.strokeColor = .white; casing.zIndex = 3; casing.map = map
+                let line = GMSPolyline(path: path); line.strokeWidth = 4.5; line.strokeColor = UIColor(Theme.walk); line.zIndex = 4
                 line.map = map
             }
             if let hop = plan.hopOn, let c = hop.path.first {
@@ -134,7 +170,18 @@ struct GoogleRouteMap: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
-    final class Coordinator { var drawnKey = "" }
+    final class Coordinator: NSObject, GMSMapViewDelegate {
+        var drawnKey = ""
+        var following = false
+        var lastFollow: CLLocationCoordinate2D?
+        var onPan: () -> Void = {}
+        func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
+            guard gesture, following else { return }
+            following = false
+            lastFollow = nil
+            DispatchQueue.main.async { self.onPan() }
+        }
+    }
 }
 
 /// Google's map restyled: warm paper land, sage parks, quiet grey-blue water, thin white streets,
