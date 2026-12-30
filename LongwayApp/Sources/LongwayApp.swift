@@ -79,7 +79,9 @@ enum Demo {
             if let f = r.fastest { r.fastest = await Planner.streetPaths(f) }
             if model.result != nil { model.result = r }
         }
-        if args.contains("-demoLive") {
+        if args.contains("-demoFollow") {          // a real walk start, following the simulator's location
+            model.startWalking()
+        } else if args.contains("-demoLive") {
             model.phase = .live
             model.live = .init(aheadMinutes: 3, target: "Kennington", catchText: "Catch the Northern line at \(result.options[0].steps[1].start.hm)",
                                remainingMeters: 1240)
