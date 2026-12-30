@@ -1,0 +1,292 @@
+import SwiftUI
+
+/// Something flying from the pile (or the tray) to a basket or the tray.
+struct Flight: Identifiable, Equatable {
+    let id = UUID()
+    let kind: String
+    let from: CGPoint
+    let to: CGPoint
+    let fromSize: CGFloat
+    let toSize: CGFloat
+    let fromRotation: Double
+    var arrived = false
+}
+
+/// Floating words of praise and "+1"s.
+struct Pop: Identifiable, Equatable {
+    let id = UUID()
+    let text: String
+    let at: CGPoint
+    var big = false
+}
+
+@MainActor
+final class GameModel: ObservableObject {
+    enum State { case playing, won, lost, paused }
+
+    let level: Level
+    @Published var board: Board
+    @Published var state: State = .playing
+    @Published var flights: [Flight] = []
+    @Published var pops: [Pop] = []
+    @Published var basketBump = [0, 0, 0]
+    @Published var basketGen = [0, 0, 0]
+    @Published var hint: Int?
+    @Published var shakeTray = 0
+    @Published var extraSlotUsed = false
+    @Published var starsEarned = 0
+    @Published var reward = 0
+
+    // where things are on screen ("game" coordinate space), reported by the views
+    var pileOrigin: CGPoint = .zero
+    var pileScale: CGFloat = 1
+    var basketFrames: [CGRect] = Array(repeating: .zero, count: 3)
+    var trayFrames: [CGRect] = []
+
+    private var peakTray = 0
+    private var combo = 0
+    private var lastCorrect = Date.distantPast
+    private var lastTrayItem: Int?
+    private var idleTask: Task<Void, Never>?
+    let flightTime = 0.34
+
+    init(level: Level) {
+        self.level = level
+        board = Board(level)
+        Sticker.preload(Set(level.items.map(\.kind)).sorted())
+        scheduleHint()
+    }
+
+    // MARK: Coordinates
+
+    func screen(_ p: CGPoint) -> CGPoint { CGPoint(x: pileOrigin.x + p.x * pileScale, y: pileOrigin.y + p.y * pileScale) }
+    func reference(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - pileOrigin.x) / pileScale, y: (p.y - pileOrigin.y) / pileScale) }
+
+    func traySlotCenter(_ i: Int) -> CGPoint {
+        guard i < trayFrames.count else { return trayFrames.last.map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero }
+        let f = trayFrames[i]
+        return CGPoint(x: f.midX, y: f.midY)
+    }
+    var traySlotSize: CGFloat { (trayFrames.first?.width ?? 40) * 0.92 }
+
+    // MARK: Playing
+
+    func tap(at screenPoint: CGPoint) {
+        guard state == .playing else { return }
+        guard let i = board.hit(reference(screenPoint)) else { return }
+        pick(i)
+    }
+
+    private func pick(_ i: Int, fromMagnet: Bool = false) {
+        let item = board.items[i]
+        guard let dest = board.route(item.kind) else {
+            shakeTray += 1; Haptics.thud(); Sound.shared.play(.fail, volume: 0.3)
+            return
+        }
+        hint = nil
+        scheduleHint()
+        board.present[i] = false
+        Sound.shared.play(.pick)
+        Haptics.tap()
+        let from = screen(item.center)
+        let size = item.size * pileScale
+        switch dest {
+        case .basket(let s):
+            let now = Date()
+            combo = now.timeIntervalSince(lastCorrect) < 2.2 ? combo + 1 : 1
+            lastCorrect = now
+            fly(item.kind, from: from, size: size, rotation: item.rotation, to: basketCenter(s), toSize: 46) { [weak self] in
+                self?.landBasket(s)
+            }
+            if combo >= 3 && !fromMagnet { praise(combo) }
+        case .tray:
+            combo = 0
+            let slot = board.tray.count + board.trayIncoming - 1
+            fly(item.kind, from: from, size: size, rotation: item.rotation, to: traySlotCenter(slot), toSize: traySlotSize) { [weak self] in
+                guard let self else { return }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { self.board.land(inTray: i) }
+                self.lastTrayItem = i
+                self.peakTray = max(self.peakTray, self.board.tray.count)
+                Sound.shared.play(.tray)
+                Haptics.soft()
+                self.checkStuck()
+            }
+        }
+    }
+
+    private func basketCenter(_ s: Int) -> CGPoint {
+        let f = basketFrames[s]
+        return CGPoint(x: f.midX, y: f.minY + f.height * 0.38)
+    }
+
+    private func fly(_ kind: String, from: CGPoint, size: CGFloat, rotation: Double, to: CGPoint, toSize: CGFloat, done: @escaping () -> Void) {
+        let f = Flight(kind: kind, from: from, to: to, fromSize: size, toSize: toSize, fromRotation: rotation)
+        flights.append(f)
+        DispatchQueue.main.async {
+            withAnimation(.easeIn(duration: self.flightTime)) {
+                if let k = self.flights.firstIndex(where: { $0.id == f.id }) { self.flights[k].arrived = true }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + flightTime) {
+            self.flights.removeAll { $0.id == f.id }
+            done()
+        }
+    }
+
+    private func landBasket(_ s: Int) {
+        guard board.slots[s] != nil else { return }
+        let done = board.land(inBasket: s)
+        basketBump[s] += 1
+        Sound.shared.play(.basket(board.slots[s]?.have ?? 0))
+        Haptics.soft()
+        if done { closeBasket(s) }
+    }
+
+    private func closeBasket(_ s: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            Sound.shared.play(.basketDone)
+            Haptics.success()
+            let f = self.basketFrames[s]
+            self.pops.append(Pop(text: Self.praiseWords.randomElement()!, at: CGPoint(x: f.midX, y: f.maxY + 6)))
+            self.clearPops()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            var moving: [Int] = []
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) {
+                moving = self.board.replace(s)
+                self.basketGen[s] += 1
+            }
+            if self.board.slots[s] != nil { Sound.shared.play(.whoosh, volume: 0.6) }
+            // things waiting in the tray jump into the new basket
+            for (k, item) in moving.enumerated() {
+                let from = self.traySlotCenter(k)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.08) {
+                    self.fly(self.board.items[item].kind, from: from, size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 46) {
+                        self.landBasket(s)
+                    }
+                }
+            }
+            if self.board.cleared { self.win() } else { self.checkStuck() }
+        }
+    }
+
+    private func checkStuck() {
+        guard state == .playing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            guard self.state == .playing, self.board.stuck, self.flights.isEmpty else { return }
+            Sound.shared.play(.fail)
+            Haptics.fail()
+            withAnimation(.spring) { self.state = .lost }
+        }
+    }
+
+    private func win() {
+        guard state == .playing else { return }
+        starsEarned = peakTray <= 3 ? 3 : peakTray <= 5 ? 2 : 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            self.reward = Progress.shared.finish(level: self.level.index, stars: self.starsEarned)
+            Sound.shared.play(.win)
+            Haptics.success()
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { self.state = .won }
+        }
+    }
+
+    // MARK: Autoplay (screenshots and testing)
+
+    func autoplay(_ moves: Int, every: Double = 0.16) {
+        guard moves > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + every) {
+            guard self.state == .playing, let i = Solver.nextMove(self.board) else { return }
+            self.pick(i)
+            self.autoplay(moves - 1, every: every)
+        }
+    }
+
+    // MARK: Words of praise (Gulf and everyday Arabic)
+
+    static let praiseWords = ["كفو!", "رهيب!", "يا سلام!", "عاش!", "ممتاز!", "أسطوري!", "بطل!", "تمام!"]
+
+    private func praise(_ n: Int) {
+        let w = n >= 8 ? "أسطوري! ×\(ar(n))" : n >= 5 ? "رهيب! ×\(ar(n))" : "كومبو ×\(ar(n))"
+        let c = CGPoint(x: pileOrigin.x + Level.size.width * pileScale / 2, y: pileOrigin.y + 60)
+        pops.removeAll { $0.big }
+        pops.append(Pop(text: w, at: c, big: true))
+        clearPops()
+    }
+
+    private func clearPops() {
+        let ids = Set(pops.map(\.id))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { self.pops.removeAll { ids.contains($0.id) } }
+    }
+
+    // MARK: Hints: if you're stuck for a while, something you need gives a little wiggle
+
+    private func scheduleHint() {
+        idleTask?.cancel()
+        idleTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(9))
+            guard !Task.isCancelled, let self, self.state == .playing else { return }
+            let wanted = Set(self.board.slots.compactMap { $0.flatMap { $0.full || $0.closing ? nil : $0.spec.kind } })
+            let candidates = self.board.items.indices.filter { self.board.present[$0] && wanted.contains(self.board.items[$0].kind) && self.board.free($0) }
+            self.hint = candidates.max { self.board.items[$0].z < self.board.items[$1].z }
+        }
+    }
+
+    // MARK: Boosters
+
+    /// Put the last thing you parked in the tray back on the pile.
+    func useUndo() -> Bool {
+        guard state == .playing, let i = lastTrayItem, let k = board.tray.firstIndex(of: i) else { return false }
+        let from = traySlotCenter(k)
+        withAnimation(.spring(response: 0.3)) { board.tray.remove(at: k) }
+        board.items[i].z = (board.items.map(\.z).max() ?? 0) + 1
+        lastTrayItem = nil
+        Sound.shared.play(.whoosh)
+        let it = board.items[i]
+        fly(it.kind, from: from, size: traySlotSize, rotation: 0, to: screen(it.center), toSize: it.size * pileScale) {
+            withAnimation(.spring(response: 0.3)) { self.board.present[i] = true }
+        }
+        return true
+    }
+
+    /// Pulls what the most-finished basket still needs, even from deep in the pile.
+    func useMagnet() -> Bool {
+        guard state == .playing,
+              let s = board.slots.indices.filter({ board.slots[$0] != nil && !board.slots[$0]!.closing && !board.slots[$0]!.full })
+                .max(by: { board.slots[$0]!.have < board.slots[$1]!.have }) else { return false }
+        let b = board.slots[s]!
+        var left = b.spec.need - b.have - b.incoming
+        Sound.shared.play(.unlock)
+        // from the tray first
+        let inTray = board.tray.filter { board.items[$0].kind == b.spec.kind }.prefix(left)
+        for item in inTray {
+            let k = board.tray.firstIndex(of: item)!
+            let from = traySlotCenter(k)
+            withAnimation(.spring(response: 0.3)) { board.tray.remove(at: k) }
+            board.slots[s]!.incoming += 1
+            fly(b.spec.kind, from: from, size: traySlotSize, rotation: 0, to: basketCenter(s), toSize: 46) { self.landBasket(s) }
+            left -= 1
+        }
+        let fromPile = board.items.indices.filter { board.present[$0] && board.items[$0].kind == b.spec.kind }
+            .sorted { board.items[$0].z > board.items[$1].z }.prefix(left)
+        for (n, i) in fromPile.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(n) * 0.12) { self.pick(i, fromMagnet: true) }
+        }
+        return true
+    }
+
+    /// One more space in the tray for this level (the booster works once per level).
+    func useExtraSlot() -> Bool {
+        guard !extraSlotUsed, state == .playing else { return false }
+        extraSlotUsed = true
+        addSlot()
+        return true
+    }
+
+    /// Continue after the tray filled up: one more space and keep going.
+    func addSlot() {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { board.trayCap = min(10, board.trayCap + 1) }
+        Sound.shared.play(.unlock)
+        if state == .lost { withAnimation(.spring) { state = .playing } }
+    }
+}

@@ -1,0 +1,75 @@
+import SwiftUI
+
+@main
+struct LamlimApp: App {
+    var body: some Scene {
+        WindowGroup {
+            Root()
+                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.locale, Locale(identifier: "ar"))
+                .preferredColorScheme(.light)
+                .statusBarHidden()
+        }
+    }
+}
+
+struct Root: View {
+    enum Screen: Equatable { case home, game(Int, Int) }      // level, attempt (a new attempt rebuilds the game)
+    @State private var screen: Screen = .home
+    @State private var attempt = 0
+
+    var body: some View {
+        ZStack {
+            switch screen {
+            case .home:
+                HomeView(onPlay: { play($0) }).transition(.opacity)
+            case .game(let lv, let a):
+                GameScreen(model: Demo.model(for: lv), onHome: { go(.home) },
+                           onNext: { play(Progress.shared.level) }, onRetry: { play(lv) })
+                    .id("\(lv)-\(a)")
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+            }
+        }
+        .onAppear {
+            Sound.shared.start()
+            if let lv = Demo.startLevel { screen = .game(lv, 0) }
+        }
+    }
+
+    private func play(_ level: Int) {
+        attempt += 1
+        go(.game(level, attempt))
+    }
+    private func go(_ s: Screen) { withAnimation(.easeInOut(duration: 0.3)) { screen = s } }
+}
+
+/// Launch arguments for screenshots and testing:
+/// -level N (open level N, 1-based) · -autoplay K (play K moves) · -fill (play until one item is left)
+/// -win / -lose (show the end panels) · -reset (fresh progress) · -setLevel N (home shows level N)
+enum Demo {
+    static let args = ProcessInfo.processInfo.arguments
+    static func value(_ key: String) -> Int? {
+        guard let i = args.firstIndex(of: key), args.count > i + 1 else { return nil }
+        return Int(args[i + 1])
+    }
+    static var startLevel: Int? {
+        if args.contains("-reset") { Progress.shared.reset() }
+        if let n = value("-setLevel") { Progress.shared.level = n - 1 }
+        return value("-level").map { $0 - 1 }
+    }
+
+    @MainActor static func model(for level: Int) -> GameModel {
+        let m = GameModel(level: Level.make(level))
+        if let k = value("-autoplay") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { m.autoplay(k) } }
+        if args.contains("-win") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { m.autoplay(400, every: 0.05) }
+        }
+        if args.contains("-lose") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                m.board.trayCap = 3
+                m.autoplay(6)
+            }
+        }
+        return m
+    }
+}

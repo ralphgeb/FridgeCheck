@@ -70,17 +70,12 @@ struct Level {
         let hard = index % Rooms.levelsPerRoom == 4 && index > 3
         let tier = Double(index / (Rooms.levelsPerRoom * Rooms.all.count))
         let d = min(1, Double(index) * 0.03 + tier * 0.25 + (hard ? 0.12 : 0))
-        // How many tray slots a careful player should need: 2 early on, up to 5–6 later (the tray has 7).
-        let target = index < 3 ? 2 : min(hard ? 6 : 5, 2 + Int((d * 4).rounded()))
-        var best: (Level, Int)?
-        for attempt in 0..<40 {
+        let margin = index < 3 ? 3 : index < 10 ? 2 : 1
+        for attempt in 0..<30 {
             var rng = SplitMix(seed: UInt64(index) &* 7919 &+ UInt64(attempt) &* 104_729 &+ 17)
             let lv = build(index: index, room: room, hard: hard, d: d, rng: &rng)
-            guard let need = Solver.minTray(lv) else { continue }
-            if need == target { return lv }
-            if need <= target, best == nil || need > best!.1 { best = (lv, need) }
+            if Solver.solve(lv, trayCap: lv.trayCap - (hard ? 0 : margin)) { return lv }
         }
-        if let best { return best.0 }
         var rng = SplitMix(seed: UInt64(index))
         return build(index: index, room: room, hard: false, d: 0, rng: &rng)
     }
@@ -88,7 +83,7 @@ struct Level {
     private static func build(index: Int, room: Room, hard: Bool, d: Double, rng: inout SplitMix) -> Level {
         let kinds = room.items.shuffled(using: &rng)
         // Level 1 is a gentle 3×3; then more baskets and bigger orders, up to ~20 baskets and 90+ things.
-        let basketCount = index == 0 ? 3 : min(20, 4 + Int((d * 16).rounded()) + (hard ? 2 : 0))
+        let basketCount = index == 0 ? 3 : min(16, 4 + Int((d * 12).rounded()) + (hard ? 2 : 0))
         let minCopies = index < 2 ? 3 : 3 + Int((d * 1.5).rounded())
         let maxCopies = index < 2 ? 3 : 3 + Int((d * 3).rounded())
         var specs: [BasketSpec] = []
