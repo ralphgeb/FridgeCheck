@@ -11,8 +11,7 @@ import Foundation
             let lv = Level.make(i)
             let dt = Date().timeIntervalSince(t)
             worst = max(worst, dt)
-            var tight = 0
-            for cap in stride(from: 7, through: 2, by: -1) where Solver.solve(lv, trayCap: cap) { tight = cap }
+            let tight = Solver.minTray(lv) ?? -1
             print(String(format: "%3d %@ %@ baskets %2d items %3d size %3.0f  minTray %d  %.2fs", i + 1, lv.room.name, lv.hard ? "HARD" : "    ",
                          lv.baskets.count, lv.items.count, lv.items.first?.size ?? 0, tight, dt))
         }

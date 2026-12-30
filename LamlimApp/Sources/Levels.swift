@@ -69,30 +69,32 @@ struct Level {
         let room = Rooms.room(forLevel: index)
         let hard = index % Rooms.levelsPerRoom == 4 && index > 3
         let tier = Double(index / (Rooms.levelsPerRoom * Rooms.all.count))
-        var d = min(1, Double(index) * 0.035 + tier * 0.25) + (hard ? 0.15 : 0)
-        let margin = index < 3 ? 3 : index < 10 ? 2 : index < 25 ? 1 : 0
-        for attempt in 0..<60 {
+        let d = min(1, Double(index) * 0.03 + tier * 0.25 + (hard ? 0.12 : 0))
+        // How many tray slots a careful player should need: 2 early on, up to 5–6 later (the tray has 7).
+        let target = index < 3 ? 2 : min(hard ? 6 : 5, 2 + Int((d * 4).rounded()))
+        var best: (Level, Int)?
+        for attempt in 0..<40 {
             var rng = SplitMix(seed: UInt64(index) &* 7919 &+ UInt64(attempt) &* 104_729 &+ 17)
             let lv = build(index: index, room: room, hard: hard, d: d, rng: &rng)
-            if Solver.solve(lv, trayCap: lv.trayCap - (hard ? 0 : margin)) { return lv }
-            if attempt % 10 == 9 { d = max(0, d - 0.08) }      // too tangled: loosen and try again
+            guard let need = Solver.minTray(lv) else { continue }
+            if need == target { return lv }
+            if need <= target, best == nil || need > best!.1 { best = (lv, need) }
         }
+        if let best { return best.0 }
         var rng = SplitMix(seed: UInt64(index))
-        return build(index: index, room: room, hard: hard, d: 0, rng: &rng)
+        return build(index: index, room: room, hard: false, d: 0, rng: &rng)
     }
 
     private static func build(index: Int, room: Room, hard: Bool, d: Double, rng: inout SplitMix) -> Level {
         let kinds = room.items.shuffled(using: &rng)
-        let basketCount = min(kinds.count, 3 + Int((d * 7).rounded()))
-        let maxCopies = 3 + Int((d * 3).rounded())
+        // Level 1 is a gentle 3×3; then more baskets and bigger orders, up to ~20 baskets and 90+ things.
+        let basketCount = index == 0 ? 3 : min(20, 4 + Int((d * 16).rounded()) + (hard ? 2 : 0))
+        let minCopies = index < 2 ? 3 : 3 + Int((d * 1.5).rounded())
+        let maxCopies = index < 2 ? 3 : 3 + Int((d * 3).rounded())
         var specs: [BasketSpec] = []
         for i in 0..<basketCount {
-            let need = index == 0 ? 3 : Int.random(in: 3...max(3, maxCopies), using: &rng)
-            specs.append(BasketSpec(kind: kinds[i], need: need))
-        }
-        // Some baskets ask for the same thing twice later on: more of it in the pile, more to think about.
-        if d > 0.5, let again = specs.first, basketCount >= 6 {
-            specs.append(BasketSpec(kind: again.kind, need: 3))
+            // past the room's own items, baskets ask again for things already collected
+            specs.append(BasketSpec(kind: kinds[i % kinds.count], need: Int.random(in: minCopies...max(minCopies, maxCopies), using: &rng)))
         }
         // Items for later baskets tend to sit on top, so you have to dig (and park things in the tray).
         let inWay = 0.12 + 0.75 * d
@@ -105,7 +107,9 @@ struct Level {
         }
         let n = pieces.count
         let area = Level.size.width * Level.size.height
-        let size = min(112, max(72, (area * 1.55 / CGFloat(n)).squareRoot()))
+        // How many layers deep the pile is: a thin scatter at first, a proper heap later.
+        let layers = 1.3 + 1.6 * CGFloat(d)
+        let size = min(118, max(60, (area * layers / CGFloat(n)).squareRoot()))
         // spread over a jittered grid so there are no big empty holes
         let cols = max(3, Int((CGFloat(n) * Level.size.width / Level.size.height).squareRoot().rounded(.up)))
         let rows = Int((Double(n) / Double(cols)).rounded(.up))
@@ -238,6 +242,14 @@ struct Board {
 // MARK: - A simple player, used to make sure every level can be cleared
 
 enum Solver {
+    /// The smallest tray a greedy player needs to clear the level (nil if even 7 isn't enough).
+    static func minTray(_ level: Level) -> Int? {
+        guard solve(level, trayCap: level.trayCap) else { return nil }
+        var cap = level.trayCap
+        while cap > 1, solve(level, trayCap: cap - 1) { cap -= 1 }
+        return cap
+    }
+
     static func solve(_ level: Level, trayCap: Int) -> Bool {
         var b = Board(level)
         b.trayCap = trayCap
