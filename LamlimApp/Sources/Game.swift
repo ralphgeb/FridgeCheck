@@ -182,7 +182,7 @@ final class GameModel: ObservableObject {
 
     private func win() {
         guard state == .playing else { return }
-        starsEarned = peakTray <= 3 ? 3 : peakTray <= 5 ? 2 : 1
+        starsEarned = peakTray <= 4 ? 3 : peakTray <= 6 ? 2 : 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             self.reward = Progress.shared.finish(level: self.level.index, stars: self.starsEarned)
             Sound.shared.play(.win)
@@ -193,14 +193,29 @@ final class GameModel: ObservableObject {
 
     // MARK: Autoplay (screenshots and testing)
 
+    /// Plays good moves by "tapping" the item's centre on screen, which also checks the tap coordinates.
     func autoplay(_ moves: Int, every: Double = 0.16) {
         guard moves > 0 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + every) {
             guard self.state == .playing, let i = Solver.nextMove(self.board) else { return }
-            self.pick(i)
+            if self.board.hit(self.board.items[i].center) == i { self.tap(at: self.screen(self.board.items[i].center)) } else { self.pick(i) }
             self.autoplay(moves - 1, every: every)
         }
     }
+
+    /// Taps things nobody wants yet, to fill the tray (for the lose screenshot).
+    func blunder(_ moves: Int) {
+        guard moves > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            guard self.state == .playing else { return }
+            let wanted = Set(self.board.slots.compactMap { $0?.spec.kind })
+            guard let i = self.board.items.indices.first(where: { self.board.present[$0] && self.board.free($0) && !wanted.contains(self.board.items[$0].kind) }) else { return }
+            self.pick(i)
+            self.blunder(moves - 1)
+        }
+    }
+
+    var tutorial: Bool { level.index == 0 }
 
     // MARK: Words of praise (Gulf and everyday Arabic)
 
@@ -224,7 +239,7 @@ final class GameModel: ObservableObject {
     private func scheduleHint() {
         idleTask?.cancel()
         idleTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(9))
+            try? await Task.sleep(for: .seconds(self.tutorial ? 0.8 : 9))
             guard !Task.isCancelled, let self, self.state == .playing else { return }
             let wanted = Set(self.board.slots.compactMap { $0.flatMap { $0.full || $0.closing ? nil : $0.spec.kind } })
             let candidates = self.board.items.indices.filter { self.board.present[$0] && wanted.contains(self.board.items[$0].kind) && self.board.free($0) }

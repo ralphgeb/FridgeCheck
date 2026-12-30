@@ -66,8 +66,7 @@ enum Demo {
         }
         if args.contains("-lose") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                m.board.trayCap = 3
-                m.autoplay(6)
+                m.blunder(12)
             }
         }
         return m

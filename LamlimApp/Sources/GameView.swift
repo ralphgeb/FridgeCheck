@@ -23,6 +23,7 @@ struct GameScreen: View {
                         .padding(.horizontal, 8)
                     BoosterBar(model: model).padding(.horizontal, 22).padding(.bottom, max(4, g.safeAreaInsets.bottom > 0 ? 0 : 8))
                 }
+                if model.tutorial && model.state == .playing { TutorialLayer(model: model).allowsHitTesting(false) }
                 FlightsLayer(model: model).allowsHitTesting(false)
                 PopsLayer(model: model).allowsHitTesting(false)
                 overlay
@@ -272,6 +273,32 @@ struct PileSticker: View {
     }
 }
 
+// MARK: - Level 1: a pointing hand and one line of help
+
+struct TutorialLayer: View {
+    @ObservedObject var model: GameModel
+    @State private var press = false
+    var body: some View {
+        ZStack {
+            if let h = model.hint, model.board.present[h] {
+                let p = model.screen(model.board.items[h].center)
+                Text("👆").font(.system(size: 54))
+                    .scaleEffect(press ? 0.86 : 1)
+                    .position(x: p.x + 14, y: p.y + 42 + (press ? -6 : 0))
+                    .onAppear { withAnimation(.easeInOut(duration: 0.5).repeatForever()) { press = true } }
+            }
+            VStack {
+                Spacer()
+                Text(model.board.tray.isEmpty ? "اضغط على الأغراض اللي تطلبها السلال" : "انتبه! لو امتلت الصينية تخسر")
+                    .font(Theme.body(18, .heavy)).foregroundStyle(.white)
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Capsule().fill(Theme.night.opacity(0.85)))
+                    .padding(.bottom, 110)
+            }
+        }
+    }
+}
+
 // MARK: - Flying things and floating words
 
 struct FlightsLayer: View {
@@ -406,15 +433,17 @@ struct WinPanel: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea()
+            Color.black.opacity(0.55).ignoresSafeArea()
             Confetti(go: burst).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 14) {
                 StrokeText(text: "رتّبتها!", size: 60, fill: Theme.gold, width: 4)
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { i in
-                        Image(systemName: "star.fill").font(.system(size: i == 1 ? 62 : 48, weight: .black))
-                            .foregroundStyle(i < model.starsEarned && shown > i ? Theme.gold : .white.opacity(0.25))
-                            .shadow(color: Theme.night, radius: 0, x: 0, y: 4)
+                        ZStack {
+                            Image(systemName: "star.fill").font(.system(size: i == 1 ? 74 : 58, weight: .black)).foregroundStyle(Theme.night)
+                            Image(systemName: "star.fill").font(.system(size: i == 1 ? 60 : 46, weight: .black))
+                                .foregroundStyle(i < model.starsEarned && shown > i ? Theme.gold : Color(hex: 0x3B4A7A))
+                        }
                             .scaleEffect(shown > i ? 1 : 0.2)
                             .offset(y: i == 1 ? -14 : 0)
                     }
@@ -422,7 +451,14 @@ struct WinPanel: View {
                 .environment(\.layoutDirection, .leftToRight)
                 Panel {
                     VStack(spacing: 10) {
-                        Text(model.level.room.name).font(Theme.body(18, .heavy)).foregroundStyle(Theme.ink)
+                        Text("المستوى \(ar(model.level.index + 1)) · \(model.level.room.name)").font(Theme.body(18, .heavy)).foregroundStyle(Theme.ink)
+                        if model.level.index % Rooms.levelsPerRoom == Rooms.levelsPerRoom - 1 {
+                            let next = Rooms.room(forLevel: model.level.index + 1)
+                            HStack(spacing: 6) {
+                                Image(systemName: "lock.open.fill").foregroundStyle(Theme.goldDeep)
+                                Text("فتحت غرفة جديدة: \(next.name)").font(Theme.body(16, .heavy)).foregroundStyle(Theme.tealDeep)
+                            }
+                        }
                         HStack(spacing: 8) {
                             Text("+\(ar(model.reward))").font(Theme.display(36)).foregroundStyle(Theme.goldDeep)
                             CoinIcon().frame(width: 34, height: 34)
