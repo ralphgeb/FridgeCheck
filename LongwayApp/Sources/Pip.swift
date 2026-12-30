@@ -72,6 +72,16 @@ struct PipDrawing {
         g.fill(Path(ellipseIn: r(33, 85 - max(0, lift) * 3, 13, 7)), with: .color(Self.furDeep))
         g.fill(Path(ellipseIn: r(54, 85 - max(0, -lift) * 3, 13, 7)), with: .color(Self.furDeep))
 
+        // little paws peeking out from the sides (behind the body); up by the cheeks when cheering
+        for side in [-1.0, 1.0] {
+            let swing = walking ? side * sin(phase) * 3 : 0
+            let cx = 50 + side * (cheer ? 37 : 34), cy = cheer ? 44.0 : 66 + swing
+            var paw = g
+            paw.translateBy(x: cx * u, y: cy * u)
+            paw.rotate(by: .degrees(side * (cheer ? 35 : -20)))
+            paw.fill(Path(ellipseIn: r(-5, -7, 10, 14)), with: .color(Self.furDeep))
+        }
+
         // body + head: one bean with two ears, slightly wobbly sides
         var body = Path()
         body.move(to: p(50, 89))
@@ -91,7 +101,7 @@ struct PipDrawing {
         var shade = g
         shade.clip(to: body)
         shade.fill(Path(ellipseIn: r(40, 52, 70, 60)), with: .color(Self.furDeep.opacity(0.55)))
-        shade.fill(Path(ellipseIn: r(14, 16, 30, 24)), with: .color(Self.furLight.opacity(0.7)))
+        shade.fill(Path(ellipseIn: r(22, 30, 20, 12)), with: .color(Self.furLight.opacity(0.5)))
 
         // inner ears
         for (tipX, baseA, baseB) in [(25.0, 23.0, 35.0), (75.0, 77.0, 65.0)] {
@@ -108,8 +118,8 @@ struct PipDrawing {
         mask.move(to: p(17, 54))
         mask.addCurve(to: p(50, 55), control1: p(27, 45), control2: p(42, 45))
         mask.addCurve(to: p(83, 54), control1: p(58, 45), control2: p(73, 45))
-        mask.addCurve(to: p(50, 86), control1: p(82, 72), control2: p(68, 86))
-        mask.addCurve(to: p(17, 54), control1: p(32, 86), control2: p(18, 72))
+        mask.addCurve(to: p(50, 82), control1: p(78, 70), control2: p(64, 82))
+        mask.addCurve(to: p(17, 54), control1: p(36, 82), control2: p(22, 70))
         mask.closeSubpath()
         var maskCtx = g
         maskCtx.clip(to: body)
@@ -159,16 +169,6 @@ struct PipDrawing {
             m.move(to: p(44.5, 60)); m.addQuadCurve(to: p(50, 61), control: p(47, 63.5))
             m.addQuadCurve(to: p(55.5, 60), control: p(53, 63.5))
             g.stroke(m, with: .color(Self.ink), style: StrokeStyle(lineWidth: 2 * u, lineCap: .round, lineJoin: .round))
-        }
-
-        // little arms, raised when cheering
-        for side in [-1.0, 1.0] {
-            var arm = Path()
-            let sx = 50 + side * 25, sy = 66.0
-            arm.move(to: p(sx, sy))
-            let swing = walking ? side * sin(phase) * 3 : 0
-            arm.addLine(to: p(sx + side * 4, cheer ? sy - 14 : sy + 8 + swing))
-            g.stroke(arm, with: .color(Self.furDeep), style: StrokeStyle(lineWidth: 5.5 * u, lineCap: .round))
         }
 
         if sleepy {
