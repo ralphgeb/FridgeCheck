@@ -238,8 +238,9 @@ final class GameModel: ObservableObject {
 
     private func scheduleHint() {
         idleTask?.cancel()
+        let wait = tutorial ? 0.8 : 9
         idleTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(self.tutorial ? 0.8 : 9))
+            try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, let self, self.state == .playing else { return }
             let wanted = Set(self.board.slots.compactMap { $0.flatMap { $0.full || $0.closing ? nil : $0.spec.kind } })
             let candidates = self.board.items.indices.filter { self.board.present[$0] && wanted.contains(self.board.items[$0].kind) && self.board.free($0) }
