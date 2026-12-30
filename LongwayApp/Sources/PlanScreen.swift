@@ -127,10 +127,24 @@ struct PlannerForm: View {
     @EnvironmentObject var model: AppModel
     @State private var searching: SearchField?
 
+    /// Pip's line, by time of day.
+    static var greeting: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<11: return "Morning! Let's stretch those legs."
+        case 11..<17: return "Fancy a walk on the way?"
+        case 17..<22: return "Evening stroll, anyone?"
+        default: return "A quiet walk tonight?"
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Where to?").font(Theme.display(30, .heavy)).foregroundStyle(Theme.ink)
+            HStack(alignment: .center, spacing: 10) {
+                Pip(mood: .happy).frame(width: 50, height: 50)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Where to?").font(Theme.display(30, .heavy)).foregroundStyle(Theme.ink)
+                    Text(Self.greeting).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Theme.muted)
+                }
                 Spacer()
                 if WalkLog.shared.streak > 1 {
                     Label("\(WalkLog.shared.streak) days", systemImage: "flame.fill")

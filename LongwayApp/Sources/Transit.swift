@@ -30,6 +30,7 @@ enum Transit {
             .init(name: "arriveBy", value: arriveBy ? "true" : "false"),
             .init(name: "transitModes", value: transitModes),
             .init(name: "numItineraries", value: "5"),
+            .init(name: "language", value: Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "en"),
             .init(name: "maxPreTransitTime", value: "1200"),
             .init(name: "maxPostTransitTime", value: "1200"),
         ])
@@ -117,6 +118,7 @@ enum Transit {
     struct Leg {
         var mode: String            // WALK, BUS, SUBWAY, TRAM, RAIL…
         var name: String?           // "Northern", "4", "73"
+        var longName: String?       // "Tokyo Metro Marunouchi Line"
         var color: Color?
         var fromName: String
         var toName: String
@@ -129,7 +131,16 @@ enum Transit {
 
         init(_ l: Response.Leg) {
             mode = l.mode
-            name = l.displayName ?? l.routeShortName ?? l.routeLongName
+            let long = l.routeLongName?.isEmpty == false ? l.routeLongName : nil
+            var short = [l.displayName, l.routeShortName].compactMap { $0 }.first { !$0.isEmpty }
+            // Some timetables only have an internal number ("17977954"): use the long name, or where it's heading.
+            if let s = short, s.count >= 5, s.allSatisfy(\.isNumber) { short = nil }
+            var named = long
+            if short == nil, long == nil, let h = l.headsign, !h.isEmpty {
+                named = (l.mode == "BUS" ? "Bus" : "Train") + " towards " + Transit.clean(h)
+            }
+            name = short ?? named
+            longName = long ?? named
             color = l.routeColor.flatMap { UInt32($0, radix: 16) }.map { Color(hex: $0) }
             fromName = Transit.clean(l.from.name)
             toName = Transit.clean(l.to.name)
@@ -174,6 +185,7 @@ enum Transit {
             let routeShortName: String?
             let routeLongName: String?
             let displayName: String?
+            let headsign: String?
             let routeColor: String?
             let intermediateStops: [Place]?
         }

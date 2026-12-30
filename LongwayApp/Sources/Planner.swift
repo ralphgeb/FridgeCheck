@@ -218,7 +218,8 @@ struct Planner {
                 }
             } else {
                 let name = leg.name ?? leg.mode.capitalized
-                let (title, short) = Self.lineTitle(mode: leg.mode, name: name)
+                var (title, short) = Self.lineTitle(mode: leg.mode, name: name)
+                if let long = leg.longName, long.count <= 34, name.count <= 3 { title = long }   // "Tokyo Metro Marunouchi Line"
                 let from = leg.fromName
                 steps.append(Step(kind: .ride, title: title,
                                   detail: (from.isEmpty ? "" : "\(from) → ") + toName + (leg.stops > 1 ? " · \(leg.stops) stops" : ""),
