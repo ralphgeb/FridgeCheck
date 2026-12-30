@@ -214,6 +214,16 @@ struct Board {
         if let last = tray.lastIndex(where: { items[$0].kind == kind }) { tray.insert(item, at: last + 1) } else { tray.append(item) }
     }
 
+    /// If a basket now wants this tray item (a new basket can arrive while it's flying to the tray), take it out and reserve the space.
+    mutating func claim(_ item: Int) -> Int? {
+        guard let k = tray.firstIndex(of: item) else { return nil }
+        let kind = items[item].kind
+        guard let s = slots.indices.first(where: { slots[$0]?.spec.kind == kind && slots[$0]?.closing == false && slots[$0]?.full == false }) else { return nil }
+        tray.remove(at: k)
+        slots[s]!.incoming += 1
+        return s
+    }
+
     /// Swaps a filled basket for the next one and returns the tray items that now fly into it.
     mutating func replace(_ s: Int) -> [Int] {
         slots[s] = queue.isEmpty ? nil : Basket(spec: queue.removeFirst())

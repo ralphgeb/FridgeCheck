@@ -81,6 +81,7 @@ final class GameModel: ObservableObject {
         let item = board.items[i]
         guard let dest = board.route(item.kind) else {
             shakeTray += 1; Haptics.thud(); Sound.shared.play(.fail, volume: 0.3)
+            checkStuck()
             return
         }
         hint = nil
@@ -109,6 +110,15 @@ final class GameModel: ObservableObject {
                 self.peakTray = max(self.peakTray, self.board.tray.count)
                 Sound.shared.play(.tray)
                 Haptics.soft()
+                // a basket for it may have appeared while it was flying
+                if let k = self.board.tray.firstIndex(of: i) {
+                    var s: Int?
+                    withAnimation(.spring(response: 0.3)) { s = self.board.claim(i) }
+                    if let s {
+                        self.fly(item.kind, from: self.traySlotCenter(k), size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 46) { self.landBasket(s) }
+                        return
+                    }
+                }
                 self.checkStuck()
             }
         }
@@ -139,7 +149,7 @@ final class GameModel: ObservableObject {
         basketBump[s] += 1
         Sound.shared.play(.basket(board.slots[s]?.have ?? 0))
         Haptics.soft()
-        if done { closeBasket(s) }
+        if done { closeBasket(s) } else { checkStuck() }
     }
 
     private func closeBasket(_ s: Int) {
