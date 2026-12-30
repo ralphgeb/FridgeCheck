@@ -365,7 +365,7 @@ struct InsightCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ZStack {
-                if article.art == "trail" { FootTrail(animate: false) }
+                if article.art == "trail" { HillScene() }
                 else if article.art == "walker" { Walker(mood: .cheer).padding(18) }
                 else { LandmarkArt(id: article.art) }
             }
@@ -396,7 +396,7 @@ struct ArticleView: View {
                     .accessibilityLabel("Close")
                 }
                 ZStack {
-                    if article.art == "trail" { FootTrail(animate: false) }
+                    if article.art == "trail" { HillScene() }
                     else if article.art == "walker" { Walker(mood: .cheer).padding(18) }
                     else { LandmarkArt(id: article.art) }
                 }

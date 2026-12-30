@@ -19,8 +19,12 @@ Owner: Ralph. Lives in the FridgeCheck repo on branch `claude/loving-carson-pfwq
   Address search uses Apple's MKLocalSearchCompleter (free), biased to where you are.
 - **Look**: warm cream pages, rounded type everywhere, "chunky" cards and buttons (flat fill, 2 pt border, solid edge below that
   presses down: `.chunky()`, `ChunkyButtonStyle` in `Support.swift`), flat orange `Theme.walk` for anything on foot.
-  Mascot **Pip** (`Art.swift`): a simple round orange with big eyes, a leaf and stubby legs, moods happy/cheer/walking/sleepy.
-  Ralph found the earlier detailed fox tacky; keep Pip simple and gentle. `FootTrail` draws footsteps.
+  Mascot **Pip** (`Pip.swift`): a fox simplified to one soft bean shape (two ears, cream mask, small dark eyes, tail),
+  three oranges + cream, no outlines; moods happy/cheer/walking/sleepy. Ralph found the detailed fox tacky and the round
+  orange "too many eyes"; keep Pip this simple. Preview without the app: `tools/pip_preview.swift` (command inside).
+  Welcome picture is `HillScene` (Art.swift); Ralph didn't like the footsteps there.
+- **Map**: walks are a plain orange line with a thin white edge (no glow). While walking the map follows you close up
+  (zoom 17, heading up, tilted); moving the map pauses it and shows "Follow me". `-demoFollow` starts a real walk to test it.
   Route bars (`JourneyStrip`) are labelled pieces of the trip, no empty grey track.
   Landmark drawings in `Landmarks.swift`. Inspired by health apps like Gentler Streak, never copied.
 - **Layout** (`Root.swift`, same rule as Jero and Scout): phone = floating pill tab bar; window that isn't phone-shaped
@@ -31,7 +35,7 @@ Owner: Ralph. Lives in the FridgeCheck repo on branch `claude/loving-carson-pfwq
   point sizes inside an iPhone simulator). Locally on the Mac: `tools/shots.sh [names]`.
   Launch arguments: `-demo`, `-demoForm`, `-demoLive`, `-demoPlanning`, `-demoWalks`, `-tab N`, `-scrollResult`,
   `-scrollProgress`, `-liveTest [minutes]` (real journey; add `-liveCity paris|nyc|tokyo|berlin`), `-intro N` (welcome page N), `-demoSearch`.
-- **Upload from the Mac**: `tools/upload.sh <build>` (last uploaded: 312). Team 6VSC2LH9Q7.
+- **Upload from the Mac**: `tools/upload.sh <build>` (last uploaded: 313). Team 6VSC2LH9Q7.
 - Icon: drawn by `tools/make_icon.swift` (white walking figure on the sunset gradient) before every build; the PNG is git-ignored.
 - First launch shows `Welcome.swift` (landing + pace, step goal, location). Search opens full screen (`SearchSheet`), so the keyboard never hides it.
 - Results always list the quickest way last (`AppModel.choices`), and every walk is redrawn along streets (`Planner.streetPaths`).
