@@ -133,6 +133,7 @@ enum Transit {
             mode = l.mode
             let long = l.routeLongName?.isEmpty == false ? l.routeLongName : nil
             var short = [l.displayName, l.routeShortName].compactMap { $0 }.first { !$0.isEmpty }
+                .map { ($0.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? $0).replacingOccurrences(of: #"\s*\(.*\)$"#, with: "", options: .regularExpression) }
             // Some timetables only have an internal number ("17977954"): use the long name, or where it's heading.
             if let s = short, s.count >= 5, s.allSatisfy(\.isNumber) { short = nil }
             var named = long
@@ -157,6 +158,7 @@ enum Transit {
     /// "Clapham Common Underground Station" → "Clapham Common"; START/END → nothing.
     static func clean(_ s: String?) -> String {
         guard var s, !s.isEmpty, s != "START", s != "END" else { return "" }
+        s = s.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? s     // "都０１" → "都01"
         for suffix in [" Underground Station", " Rail Station", " DLR Station", " Station"] where s.hasSuffix(suffix) {
             s = String(s.dropLast(suffix.count))
         }
