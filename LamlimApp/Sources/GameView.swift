@@ -113,7 +113,6 @@ struct BasketView: View {
                             .padding(.bottom, 8)
                     } else {
                         StrokeText(text: "\(ar(b.have))/\(ar(b.spec.need))", size: 24, width: 2.5).padding(.bottom, 10)
-                            .environment(\.layoutDirection, .leftToRight)
                     }
                 }
             } else {

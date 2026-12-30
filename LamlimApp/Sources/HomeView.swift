@@ -82,7 +82,7 @@ struct HomeView: View {
                             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { gift = n }
                         } else { Haptics.fail() }
                     }
-                    HomeTile(emoji: "🔥", title: "سلسلة \(ar(max(progress.streak, 0))) يوم", badge: false) {}
+                    HomeTile(emoji: "🔥", title: progress.streak > 0 ? "سلسلة \(ar(progress.streak)) يوم" : "ابدأ سلسلة", badge: false) {}
                     HomeTile(emoji: "🏠", title: "الغرف \(ar(min(progress.level / Rooms.levelsPerRoom + 1, Rooms.all.count)))/\(ar(Rooms.all.count))", badge: false) {}
                 }
                 .padding(.horizontal, 18)
