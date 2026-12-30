@@ -192,7 +192,7 @@ final class GameModel: ObservableObject {
 
     private func win() {
         guard state == .playing else { return }
-        starsEarned = peakTray <= 4 ? 3 : peakTray <= 6 ? 2 : 1
+        starsEarned = peakTray <= 5 ? 3 : peakTray <= 6 ? 2 : 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             self.reward = Progress.shared.finish(level: self.level.index, stars: self.starsEarned)
             Sound.shared.play(.win)

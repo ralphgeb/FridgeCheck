@@ -41,8 +41,14 @@ final class Sound {
         if musicOn { startMusic() }
     }
 
+    /// The engine stops after a phone call or another app takes the audio; start it again before playing.
+    private func ready() -> Bool {
+        if !engine.isRunning { try? AVAudioSession.sharedInstance().setActive(true); try? engine.start() }
+        return engine.isRunning
+    }
+
     func play(_ e: Effect, volume: Float = 1) {
-        guard started, effectsOn else { return }
+        guard started, effectsOn, ready() else { return }
         let buf: AVAudioPCMBuffer
         if let b = cache[e] { buf = b } else { buf = make(e); cache[e] = buf }
         let p = players[next % (players.count - 2)]     // the last two players are for music
@@ -62,7 +68,7 @@ final class Sound {
 
     private var melody = 3
     private func musicTick() {
-        guard musicOn else { return }
+        guard musicOn, ready() else { return }
         musicStep += 1
         let p = players[players.count - 1 - (musicStep % 2)]
         // a soft bass note on each bar, a wandering melody note most beats, rests in between
