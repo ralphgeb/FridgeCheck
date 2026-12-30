@@ -26,7 +26,7 @@ struct PlanScreen: View {
                         .ignoresSafeArea(edges: .top)
                         .overlay(alignment: .top) { banner }
                     panel(bottom: tabBarSpace + g.safeAreaInsets.bottom + (tabBarSpace > 0 ? 8 : 4))
-                        .frame(maxHeight: g.size.height * (model.phase == .form ? 0.62 : 0.66) + g.safeAreaInsets.bottom)
+                        .frame(maxHeight: g.size.height * (model.phase == .form ? 0.62 : model.phase == .live ? 0.42 : 0.66) + g.safeAreaInsets.bottom)
                         .fixedSize(horizontal: false, vertical: true)
                         .background(Theme.card)
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous))
@@ -74,7 +74,8 @@ struct PlanScreen: View {
                         switch model.phase {
                         case .form: PlannerForm()
                         case .planning: PlanningView()
-                        case .result, .live: ResultView()
+                        case .result: ResultView()
+                        case .live: LiveSteps()
                         }
                     }
                     .padding(.horizontal, 20).padding(.bottom, 12)
@@ -684,6 +685,24 @@ struct TooLateCard: View {
 
 // MARK: - Live banner
 
+/// While walking the panel shrinks to just the steps, so most of the screen is the map following you.
+struct LiveSteps: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        if let plan = model.plan {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("On your way").font(Theme.display(22, .heavy)).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Text("Arrive \(plan.arrival.hm)").font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Theme.walkDeep)
+                }
+                Timeline(plan: plan)
+            }
+        }
+    }
+}
+
 struct LiveBanner: View {
     let live: AppModel.LiveStatus
     @EnvironmentObject var model: AppModel
@@ -712,7 +731,6 @@ struct LiveBanner: View {
             }
         }
         .padding(10).padding(.trailing, 4)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .shadow(color: .black.opacity(0.10), radius: 16, y: 6)
+        .chunky(Theme.card, radius: 26, depth: 4)
     }
 }
