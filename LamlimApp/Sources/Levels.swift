@@ -371,6 +371,48 @@ enum Solver {
     }
 }
 
+// MARK: - Playing levels through without the screen (to check they can be won)
+
+enum LevelCheck {
+    /// Plays a level with the Solver. Returns (won, items, moves, most things the tray held).
+    @MainActor static func play(_ n: Int) -> (Bool, Int, Int, Int) {
+        let m = GameModel(level: Level.make(n))
+        var b = m.board
+        var moves = 0, peak = 0
+        func into(_ s: Int) {
+            if b.land(inBasket: s) {
+                for item in b.replace(s) { _ = item; into(s) }
+            }
+        }
+        while moves < 3000 {
+            if b.cleared { return (true, b.items.count, moves, peak) }
+            guard let i = Solver.nextMove(b) else { break }
+            moves += 1
+            guard let d = b.route(b.items[i].kind) else { break }
+            b.present[i] = false
+            switch d {
+            case .basket(let s): into(s)
+            case .tray:
+                b.land(inTray: i)
+                if let s = b.claim(i) { into(s) }
+            }
+            peak = max(peak, b.tray.count)
+            if b.stuck { break }
+        }
+        return (false, b.items.count, moves, peak)
+    }
+
+    @MainActor static func run(_ from: Int, _ to: Int) {
+        var lost: [Int] = []
+        for n in from...to {
+            let (won, items, moves, peak) = play(n - 1)
+            print("LEVEL \(n) items=\(items) won=\(won) moves=\(moves) peakTray=\(peak)")
+            if !won { lost.append(n) }
+        }
+        print("LOST \(lost)")
+    }
+}
+
 // MARK: - Seeded randomness (the same level every time)
 
 struct SplitMix: RandomNumberGenerator {
