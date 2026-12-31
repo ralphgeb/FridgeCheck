@@ -131,12 +131,33 @@ struct SettingsSheet: View {
     @AppStorage("soundOff") private var soundOff = false
     @AppStorage("musicOff") private var musicOff = false
     @AppStorage("hapticsOff") private var hapticsOff = false
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmRestart = false
+    /// TestFlight (and simulator) builds only: never shown in the App Store version.
+    private var isTestBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
     var body: some View {
         VStack(spacing: 16) {
             StrokeText(text: "الإعدادات", size: 40).padding(.top, 20)
             Toggle("الأصوات", isOn: Binding(get: { !soundOff }, set: { soundOff = !$0 }))
             Toggle("الموسيقى", isOn: Binding(get: { !musicOff }, set: { musicOff = !$0; if $0 { Sound.shared.startMusic() } else { Sound.shared.stopMusic() } }))
             Toggle("الاهتزاز", isOn: Binding(get: { !hapticsOff }, set: { hapticsOff = !$0 }))
+            if isTestBuild {
+                Button { confirmRestart = true } label: {
+                    Label("ابدأ من المستوى ١ (تست فلايت)", systemImage: "arrow.counterclockwise")
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(Theme.teal.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                }
+                .confirmationDialog("يرجع كل شي من الصفر: المستويات والعملات والمساعدات", isPresented: $confirmRestart, titleVisibility: .visible) {
+                    Button("ابدأ من جديد", role: .destructive) { Progress.shared.reset(); dismiss() }
+                    Button("إلغاء", role: .cancel) {}
+                }
+            }
             Spacer()
             Text("لملم · نسخة تجريبية").font(Theme.body(13)).foregroundStyle(.secondary)
         }

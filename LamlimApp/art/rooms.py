@@ -1071,3 +1071,6 @@ if __name__ == '__main__':
         im, meta = render(rid)
         im.resize((VIEW_W, VIEW_H)).save(f'/tmp/claude-0/s/405854078159/scratchpad/room_{rid}.png')
         print(rid, len(meta['surfaces']), 'surfaces')
+    # Ralph's painted rooms replace the drawn pictures (the spots above still fit them)
+    import painted
+    painted.rooms()

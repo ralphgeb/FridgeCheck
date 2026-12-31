@@ -113,6 +113,17 @@ def cut(path, logos=()):
     return items
 
 
+def rooms():
+    """Ralph's painted rooms replace the drawn ones (same layout, so the spots still fit)."""
+    for r in ('living', 'brother', 'sister'):
+        src = os.path.join(HERE, 'sheets', f'room_{r}.jpg')
+        dst = os.path.join(OUT, f'room_{r}.jpg')
+        if os.path.exists(src):
+            size = Image.open(dst).size if os.path.exists(dst) else (2280, 2556)
+            Image.open(src).convert('RGB').resize(size, Image.LANCZOS).save(dst, quality=90)
+            print('room', r, size)
+
+
 def main():
     path = os.path.join(OUT, 'items.json')
     manifest = json.load(open(path))
@@ -143,3 +154,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    rooms()
