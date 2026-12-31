@@ -14,7 +14,7 @@ struct Room: Identifiable {
 enum Rooms {
     static let all: [Room] = [
         Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
-             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings"]),
+             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap"]),
         Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
              cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"]),
         Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
@@ -71,7 +71,7 @@ struct Level {
         let d = index == 0 ? 0 : index + 10
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = min(room.cats.count, d == 0 ? 2 : min(3 + d / 3, 9) + (hard ? 1 : 0))
+        let nCats = min(room.cats.count, d == 0 ? 2 : 8 + d / 10 + (hard ? 1 : 0))
         let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
@@ -172,7 +172,7 @@ struct Level {
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            if let (p, si) = openPlace(art, w.0, overlap: 0.3) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.45) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             } else {
                 left.append(w)
@@ -203,7 +203,7 @@ struct Level {
                 }
             }
             // tucked in among the others, overlapping a neighbour a little so one hides part of the other
-            if let (p, si) = openPlace(art, w.0, overlap: 0.7) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.85) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             }
             // otherwise it's left out: a tidy-looking room beats a crammed one (its box only asks for what's there)
