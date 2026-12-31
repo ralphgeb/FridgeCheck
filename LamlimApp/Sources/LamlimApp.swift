@@ -61,6 +61,7 @@ enum Demo {
     @MainActor static func model(for level: Int) -> GameModel {
         let m = GameModel(level: Level.make(level))
         if let k = value("-autoplay") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { m.autoplay(k) } }
+        if args.contains("-blocked") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { m.demoBlocked() } }
         if args.contains("-win") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { m.autoplay(400, every: 0.05) }
         }

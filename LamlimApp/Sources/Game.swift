@@ -144,7 +144,7 @@ final class GameModel: ObservableObject {
     }
 
     /// Something else is lying on it: a sad face, a little shake and a note.
-    private func blockedTap(_ i: Int) {
+    func blockedTap(_ i: Int) {
         Haptics.thud()
         Sound.shared.play(.fail, volume: 0.25)
         let note = BlockedNote(item: i)
@@ -300,6 +300,15 @@ final class GameModel: ObservableObject {
             self.pick(i)
             self.blunder(moves - 1)
         }
+    }
+
+    /// For screenshots: tap something that has other things on it.
+    func demoBlocked() {
+        let onScreen = board.items.indices.filter { i in
+            let c = screenCenter(i)
+            return board.present[i] && !board.free(i) && c.x > 40 && c.x < 360
+        }
+        if let i = onScreen.last { blockedTap(i) }
     }
 
     var tutorial: Bool { level.index == 0 }

@@ -48,9 +48,19 @@ struct RoomLayer: View {
             let info = model.roomInfo
             let k = g.size.height / info.h
             let img = ArtStore.shared.room(model.level.room.art).0
+            ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 ZStack(alignment: .topLeading) {
                     Image(uiImage: img).resizable().frame(width: info.w * k, height: info.h * k)
+                    // markers for the look-around at the start of a new room
+                    HStack(spacing: 0) {
+                        Color.clear.frame(width: 1, height: 1).id("L")
+                        Spacer(minLength: 0)
+                        Color.clear.frame(width: 1, height: 1).id("C")
+                        Spacer(minLength: 0)
+                        Color.clear.frame(width: 1, height: 1).id("R")
+                    }
+                    .frame(width: info.w * k, height: 1)
                     ForEach(model.board.items) { it in
                         if model.board.present[it.id] {
                             let f = model.frame(it.id)
@@ -76,6 +86,17 @@ struct RoomLayer: View {
             }
             .defaultScrollAnchor(.center)
             .scrollBounceBehavior(.basedOnSize)
+            .onAppear {
+                // the first level in a room slides across it once, so you know there's more to either side
+                guard model.level.index % Rooms.levelsPerRoom == 0 else { return }
+                let steps: [(Double, String, Double)] = [(0.5, "L", 0.7), (1.35, "R", 1.1), (2.6, "C", 0.7)]
+                for (at, id, d) in steps {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + at) {
+                        withAnimation(.easeInOut(duration: d)) { proxy.scrollTo(id, anchor: id == "L" ? .leading : id == "R" ? .trailing : .center) }
+                    }
+                }
+            }
+            }
         }
         .environment(\.layoutDirection, .leftToRight)
     }
