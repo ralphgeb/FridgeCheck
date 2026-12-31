@@ -20,8 +20,8 @@ SHEETS = {
                          ('pilea', 26), ('cactus', 22), ('pothos', 30), ('rubber', 32), ('anthurium', 30)], False, ()),
     'toys': ('toy', [('chick', 24), ('stego', 32), ('trike', 32), ('bunny', 30), ('bear', 30),
                      ('fox', 28), ('whale', 30), ('kitten', 26), ('penguin', 26), ('sheep', 28)], False, ()),
-    'tech': ('electronics', [('tablet', 25), ('laptop', 32), ('console', 36, 'games'), ('tower', 30, 'games'), ('phone', 15),
-                             ('headphones', 20), ('pad', 17, 'games'), ('switch', 24, 'games'), ('watch', 10.5), ('earbuds', 10.5)], False,
+    'tech': ('electronics', [('tablet', 25), ('laptop', 32), ('console', 27, 'games'), ('tower', 22, 'games'), ('phone', 15),
+                             ('headphones', 20), ('pad', 17, 'games'), ('switch', 21, 'games'), ('watch', 10.5), ('earbuds', 10.5)], False,
              [(1277, 211, 1306, 254), (1726, 264, 1760, 298), (806, 1098, 844, 1131)]),
     'clocks': ('clock', [('wood', 14), ('alarm', 16), ('carriage', 18), ('cat', 14), ('mantel', 20),
                          ('round', 14), ('tv', 16), ('porcelain', 18), ('brass', 16), ('cuckoo', 20)], False, ()),
@@ -95,7 +95,7 @@ def main():
     path = os.path.join(OUT, 'items.json')
     manifest = json.load(open(path))
     # the painted ones replace the drawn ones, in every category they cover
-    cats = {c for d, names, _, _ in SHEETS.values() for c in [d] + [n[2] for n in names if len(n) > 2]}
+    cats = {d for d, _, _, _ in SHEETS.values()}   # 'games' keeps its drawn consoles too, so there are enough designs
     for iid in [i for i, m in manifest.items() if m['cat'] in cats]:
         manifest.pop(iid)
         f = os.path.join(OUT, f'i_{iid}.png')
