@@ -175,6 +175,7 @@ struct TopBar: View {
             VStack(spacing: 2) {
                 Text("المستوى \(ar(model.level.index + 1))")
                     .font(Theme.body(15, .heavy)).foregroundStyle(.white)
+                    .lineLimit(1).fixedSize()
                     .padding(.horizontal, 10).padding(.vertical, 3)
                     .background(Capsule().fill(Color.black.opacity(0.42)))
                 if model.level.hard {

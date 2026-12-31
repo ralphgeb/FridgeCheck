@@ -24,7 +24,7 @@ enum Rooms {
         Room(id: 4, name: "المطبخ", subtitle: "زليج ودلّة وريحة قهوة", art: "kitchen",
              cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers"]),
         Room(id: 5, name: "الحوش", subtitle: "نافورة ونخلة ولعب برّا", art: "courtyard",
-             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "slippers", "packs", "clothes"]),
+             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics"]),
     ]
     static let levelsPerRoom = 5
     static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
