@@ -1070,6 +1070,405 @@ def sister(r):
     r.block(220, 252, 100, 132, 36)
 
 
+
+# ================= THREE MORE ROOMS: the diwan, the kitchen, the courtyard =================
+
+def sadu_band(a, pts_fn, length, height, cols=('#2a211d', '#f6ecd8', '#e8b04a', '#b8322f')):
+    """Sadu triangles along a strip (drawn through `pts_fn(u, v)` → picture point)."""
+    a.poly([pts_fn(0, 0), pts_fn(length, 0), pts_fn(length, height), pts_fn(0, height)], cols[0], None)
+    u, flip, k = 0, False, 0
+    step = height * 1.1
+    while u < length - step:
+        c = cols[1 + k % 3]
+        if flip:
+            a.poly([pts_fn(u, height * 0.15), pts_fn(u + step, height * 0.15), pts_fn(u + step / 2, height * 0.85)], c, None)
+        else:
+            a.poly([pts_fn(u, height * 0.85), pts_fn(u + step, height * 0.85), pts_fn(u + step / 2, height * 0.15)], c, None)
+        u += step
+        flip = not flip
+        k += 1
+
+
+def jalsa_y(r, x0, y0, y1, D=56, col='#8e2f3a', back='#c9483f'):
+    """Gulf floor seating along the left wall: a low base, a thick seat cushion with a Sadu band, cushions against the wall.
+    Returns the seat height."""
+    a = r.a
+    L = y1 - y0
+    contact(r, x0, y0, D, L, 0.24)
+    a.box(x0, y0, 0, D, L, 9, '#6b4a2a')
+    a.rbox(x0, y0, 9, D, L, 13, col, r=5)
+    sadu_band(a, lambda u, v: P(x0 + D + 0.2, y0 + 4 + u, 11 + v), L - 8, 7)
+    n = max(2, int(L / 56))
+    cw = L / n
+    for k in range(n):
+        a.rbox(x0 + 1, y0 + k * cw + 1.5, 22, 15, cw - 3, 36, back, r=7)
+        c = P(x0 + 16, y0 + k * cw + cw / 2, 40)
+        a.ellipse(c[0], c[1], 1.4, 1.2, shade(back, 0.7), None)
+        a.line3([(x0 + 15.5, y0 + k * cw + 6, 54), (x0 + 15.5, y0 + k * cw + cw * 0.5, 55)], '#ffffff', 1.6, 0.3)
+    return 22
+
+
+def jalsa_x(r, x0, x1, y0, D=56, col='#8e2f3a', back='#c9483f', arm=True):
+    """The same seating along the right wall, with a round armrest (masnad) at the open end."""
+    a = r.a
+    L = x1 - x0
+    contact(r, x0, y0, L, D, 0.24)
+    a.box(x0, y0, 0, L, D, 9, '#6b4a2a')
+    a.rbox(x0, y0, 9, L, D, 13, col, r=5)
+    sadu_band(a, lambda u, v: P(x0 + 4 + u, y0 + D + 0.2, 11 + v), L - 8, 7)
+    n = max(2, int(L / 56))
+    cw = L / n
+    for k in range(n):
+        puffy(a, x0 + k * cw + 1, y0 + 16, 21, cw - 2, 38, back, 12)
+    if arm:
+        a.rbox(x1 - 16, y0 + 4, 22, 15, D - 6, 16, shade(col, 1.15), r=7)
+        for k in range(3):
+            a.line3([(x1 - 15 + k * 6, y0 + D - 2, 24), (x1 - 15 + k * 6, y0 + D - 2, 37)], '#e8b04a', 1.2, 0.8)
+    return 22
+
+
+def brass_tray_table(r, cx, cy, rad=30, h=30):
+    """A big round brass tray on a low folding wooden stand, engraved with a star."""
+    a = r.a
+    contact(r, cx - rad, cy - rad, 2 * rad, 2 * rad, 0.22, 2)
+    for dx, dy in ((-rad * 0.55, -rad * 0.2), (rad * 0.55, -rad * 0.2), (-rad * 0.2, rad * 0.55), (rad * 0.4, rad * 0.45)):
+        a.box(cx + dx - 2, cy + dy - 2, 0, 4, 4, h - 3, '#7a4a28')
+    a.cyl(cx, cy, h - 3, rad, 3, '#c9902a', top='#e8b84a')
+    gid = a.uid('rg')
+    a.defs.append(f'<radialGradient id="{gid}" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#fff0b0"/>'
+                  f'<stop offset="0.5" stop-color="#e8b84a"/><stop offset="1" stop-color="#b8801c"/></radialGradient>')
+    a.disc(cx, cy, h, rad - 1, f'url(#{gid})', '#8a5a10')
+    a.disc(cx, cy, h + 0.05, rad * 0.78, 'none', '#a8721a', 0.6)
+    pts = []
+    for k in range(16):
+        q = rad * (0.42 if k % 2 == 0 else 0.3)
+        t = math.radians(k * 22.5)
+        pts.append(P(cx + q * math.cos(t), cy + q * math.sin(t), h + 0.1))
+    a.poly(pts, 'none', '#a8721a', 0.8)
+    for k in range(12):
+        t = math.radians(k * 30)
+        p = P(cx + rad * 0.62 * math.cos(t), cy + rad * 0.62 * math.sin(t), h + 0.1)
+        a.ellipse(p[0], p[1], 1.3, 0.7, '#a8721a', None)
+    return h
+
+
+def dallah(a, x, y, z, s=1.0, col='#d9a43a'):
+    """A Gulf coffee pot: a wide base, a narrow waist, a domed lid with a finial and a long beak spout."""
+    a.cyl(x, y, z, 7 * s, 2 * s, shade(col, 0.85))
+    a.cone_cyl(x, y, z + 2 * s, 7 * s, 4 * s, 8 * s, col)
+    a.cone_cyl(x, y, z + 10 * s, 4 * s, 2.6 * s, 4 * s, col)
+    a.cone_cyl(x, y, z + 14 * s, 2.6 * s, 4.6 * s, 4 * s, col)
+    a.cone_cyl(x, y, z + 18 * s, 4.6 * s, 1 * s, 4 * s, shade(col, 1.08))
+    tip = P(x, y, z + 23.5 * s)
+    a.ellipse(tip[0], tip[1], 1.4 * s, 1.6 * s, shade(col, 1.15), ink(col))
+    b = P(x + 4 * s, y + 4 * s, z + 6 * s)
+    a.path(f'M{b[0]:.1f},{b[1]:.1f} Q{b[0] + 10 * s:.1f},{b[1] - 4 * s:.1f} {b[0] + 13 * s:.1f},{b[1] - 15 * s:.1f}', 'none', ink(col), 3.2 * s)
+    a.path(f'M{b[0]:.1f},{b[1]:.1f} Q{b[0] + 10 * s:.1f},{b[1] - 4 * s:.1f} {b[0] + 13 * s:.1f},{b[1] - 15 * s:.1f}', 'none', col, 2 * s)
+    h = P(x - 4 * s, y - 4 * s, z + 16 * s)
+    a.path(f'M{h[0]:.1f},{h[1]:.1f} q-6,2 -5,9 q1,5 4,6', 'none', ink(col), 1.6 * s)
+
+
+def finjan(a, x, y, z):
+    a.cone_cyl(x, y, z, 2.2, 3.2, 3.6, '#ffffff', top='#7a4a28')
+    p = P(x, y, z + 1.8)
+    a.line([(p[0] - 2.4, p[1]), (p[0] + 2.4, p[1])], '#2c6f8f', 0.8)
+
+
+def calligraphy(r, wall, u0, z0, w=70, h=34):
+    """A framed panel with a flowing gold brush line (not real words: a decorative swirl)."""
+    def d(s):
+        s.poly([(0, 0), (w, 0), (w, h), (0, h)], '#1f3b5c', None)
+        s.path(f'M{w * 0.1},{h * 0.7} C{w * 0.25},{h * 0.15} {w * 0.35},{h * 0.95} {w * 0.5},{h * 0.45} '
+               f'S{w * 0.75},{h * 0.2} {w * 0.88},{h * 0.62}', 'none', '#e8c06a', 2.6)
+        s.path(f'M{w * 0.3},{h * 0.3} q4,-6 9,-2 M{w * 0.62},{h * 0.72} q5,3 10,-1', 'none', '#e8c06a', 1.6)
+        for x, y in ((w * 0.2, h * 0.25), (w * 0.7, h * 0.3), (w * 0.45, h * 0.8)):
+            s.ellipse(x, y, 1.6, 1.6, '#e8c06a', None)
+    frame_pic(r, wall, u0, z0, w, h, d, border='#c99a3a')
+
+
+def coffee_corner(r, x0, y0, w=40, d=36, h=58):
+    """A small carved wooden cabinet by the wall with the dallah and little cups on it."""
+    a = r.a
+    contact(r, x0, y0, w, d, 0.22)
+    a.box(x0, y0, 4, w, d, h - 4, '#8a5326')
+    for lx, ly in ((x0 + 2, y0 + d - 5),):
+        a.box(lx, ly, 0, 4, 4, 4, '#6b3a18')
+    a.box(x0 + w - 6, y0 + d - 5, 0, 4, 4, 4, '#6b3a18')
+    # two carved doors
+    for k in range(2):
+        xa = x0 + 3 + k * (w - 6) / 2
+        xb = xa + (w - 6) / 2 - 1.5
+        a.face([(xa, y0 + d + 0.05, 10), (xb, y0 + d + 0.05, 10), (xb, y0 + d + 0.05, h - 6), (xa, y0 + d + 0.05, h - 6)], '#a8693a')
+        c = P((xa + xb) / 2, y0 + d + 0.1, (h + 4) / 2)
+        pts = []
+        for q in range(16):
+            rr = 5.5 if q % 2 == 0 else 3.4
+            t = math.radians(q * 22.5)
+            pts.append((c[0] + rr * math.cos(t) * 0.9, c[1] + rr * math.sin(t)))
+        a.poly(pts, '#e8c06a', '#6b3a18', 0.5)
+    a.box(x0 - 1.5, y0 - 1, h, w + 3, d + 2, 3, '#6b3a18')
+    return h + 3
+
+
+def ceiling_lantern(r, x, y, z, col='#c99a3a'):
+    a = r.a
+    top = P(x, y, WALL_H)
+    p = P(x, y, z)
+    a.line([top, (p[0], p[1] - 22)], '#5a4030', 0.7)
+    a.path(f'M{p[0] - 7},{p[1] - 22} L{p[0] + 7},{p[1] - 22} L{p[0] + 10},{p[1] - 12} L{p[0] + 8},{p[1]} L{p[0] - 8},{p[1]} L{p[0] - 10},{p[1] - 12} Z', col, ink(col))
+    a.path(f'M{p[0] - 5},{p[1] - 18} L{p[0] + 5},{p[1] - 18} L{p[0] + 6},{p[1] - 3} L{p[0] - 6},{p[1] - 3} Z', '#ffe7a0', None, op=0.9)
+    a.ellipse(p[0], p[1] - 10, 16, 16, '#ffe7a0', None, op=0.18)
+    a.path(f'M{p[0] - 4},{p[1] - 22} L{p[0]},{p[1] - 28} L{p[0] + 4},{p[1] - 22}', col, ink(col))
+
+
+@room('diwan')
+def diwan(r):
+    """The diwan: Gulf floor seating round two walls, a brass tray table on a Persian rug, the coffee corner."""
+    a = r.a
+    plain_shell(r, '#ecd3ad', '#f3e0c0', lambda: tiles(r, base='#efe0c4', line='#d6bf98', star='#2c6f8f'))
+    arch_window(r, 'right', 96, 104, 80, 100)
+    mashrabiya_panel(r, 'left', 96, 112, 64, 92)
+    calligraphy(r, 'right', 196, 150, 66, 32)
+    lantern_wall(r, 'right', 66, 150)
+    lantern_wall(r, 'left', 186, 150)
+    star_art(r, 'left', 40, 150, 34, '#8e2f3a', '#e0b049')
+    persian_rug(r, 84, 92, 170, 150, main='#233a5e', border='#8e2f3a', field='#e0b049')
+    seat_l = jalsa_y(r, 0, 0, 232, 56)
+    seat_r = jalsa_x(r, 56, 184, 0, 56)
+    tray_h = brass_tray_table(r, 166, 160, 32, 28)
+    top = coffee_corner(r, 190, 4, 40, 36, 58)
+    dallah(a, 200, 18, top, 1.0)
+    for k in range(3):
+        finjan(a, 216 + k * 5, 22 + (k % 2) * 4, top)
+    plant(r, 250, 40, pot='#2c6f8f', s=0.9)
+
+    r.spot('seatL', 22, 50, 8, 222, seat_l, 'y', 1, 1.2)
+    r.spot('seatR', 70, 168, 22, 50, seat_r, 'x', 1, 1.0)
+    r.spot('tray', 148, 184, 142, 178, tray_h, 'x', 1, 0.7)
+    r.spot('corner', 196, 228, 28, 38, top, 'x', 1, 0.3, small=True)
+    r.spot('rug', 94, 246, 200, 236, 0.4, 'x', 1, 1.2)
+    r.spot('rugL', 92, 128, 100, 196, 0.4, 'y', 1, 0.8)
+    r.spot('floorL', 60, 92, 240, 292, 0, 'y', 1, 1.0)
+    r.spot('floorR', 206, 262, 70, 140, 0, 'x', 1, 1.0)
+    r.block(0, 56, 0, 232, 58)
+    r.block(56, 184, 0, 56, 58)
+    r.block(134, 198, 128, 192, tray_h)
+    r.block(190, 230, 4, 40, top + 26)
+    r.block(238, 262, 28, 52, 60)
+
+
+def counter_run(r, x0, x1, y0=0, d=56, h=88, col='#2c6f8f', top='#f2ece2'):
+    """Kitchen cupboards along the right wall with a stone top, a sink and a two-burner hob."""
+    a = r.a
+    L = x1 - x0
+    contact(r, x0, y0, L, d, 0.24)
+    a.box(x0, y0, 0, L, d - 2, 8, shade(col, 0.6))
+    a.box(x0, y0, 8, L, d, h - 12, col)
+    n = int(L / 42)
+    dw = L / n
+    for k in range(n):
+        xa, xb = x0 + k * dw + 2, x0 + (k + 1) * dw - 2
+        a.face([(xa, y0 + d + 0.05, 12), (xb, y0 + d + 0.05, 12), (xb, y0 + d + 0.05, h - 8), (xa, y0 + d + 0.05, h - 8)], shade(col, 1.08))
+        a.face([(xa + 4, y0 + d + 0.1, 18), (xb - 4, y0 + d + 0.1, 18), (xb - 4, y0 + d + 0.1, h - 14), (xa + 4, y0 + d + 0.1, h - 14)], shade(col, 0.95))
+        p = P((xa + xb) / 2, y0 + d + 0.2, h - 18)
+        a.ellipse(p[0], p[1], 3.4, 1.4, '#e0b049', ink('#e0b049'))
+    a.box(x0 - 1, y0, h - 4, L + 2, d + 2, 4, top)
+    return h
+
+
+@room('kitchen')
+def kitchen(r):
+    """The kitchen: zellige tiles over the counter, a tall fridge, open shelves, a carved table in the middle."""
+    a = r.a
+    plain_shell(r, '#f6ead6', '#f8eedd', lambda: tiles(r, base='#eef2f3', line='#c9d6dc', star='#2c6f8f'))
+
+    def splash(s):
+        w, h = 236, 56
+        s.poly([(0, 0), (w, 0), (w, h), (0, h)], '#f4f8f9', None)
+        t = 14
+        for i in range(int(w / t) + 1):
+            for j in range(int(h / t) + 1):
+                x, y = i * t, j * t
+                c = '#2c6f8f' if (i + j) % 2 == 0 else '#3fa3a0'
+                s.poly([(x + t / 2, y + 1.5), (x + t - 1.5, y + t / 2), (x + t / 2, y + t - 1.5), (x + 1.5, y + t / 2)], c, None, op=0.9)
+                s.ellipse(x, y, 1.6, 1.6, '#e0b049', None)
+        s.poly([(0, 0), (w, 0), (w, h), (0, h)], 'none', '#c9d6dc', 1)
+    on_wall(a, 'right', 62, 88 + 56, splash)
+    arch_window(r, 'left', 120, 118, 70, 84, frame='#ffffff', lattice='#2c6f8f')
+
+    def jars(x, y, z):
+        for k, (c, hh) in enumerate((('#e8c06a', 14), ('#d9774b', 11), ('#2c6f8f', 16), ('#f2ece2', 12), ('#3fa3a0', 13))):
+            a.cyl(x + 8 + k * 16, y, z, 5, hh, c, top=shade(c, 1.2))
+            a.cyl(x + 8 + k * 16, y, z + hh, 3.4, 2.5, '#8a5326')
+    wall_shelf(r, 'right', 120, 170, 120, jars)
+    lantern_wall(r, 'right', 40, 160)
+    # fridge at the back of the left wall
+    contact(r, 0, 4, 58, 64, 0.26)
+    a.rbox(0, 4, 0, 58, 64, 176, '#9fd3cf', r=8)
+    a.face([(58.05, 10, 112), (58.05, 64, 112), (58.05, 64, 113.2), (58.05, 10, 113.2)], '#6fa8a4', None)
+    for z0, z1 in ((120, 150), (40, 100)):
+        a.box(58, 56, z0, 3, 3, z1 - z0, '#d9d2c8')
+    calligraphy(r, 'left', 196, 150, 60, 30)
+    h = counter_run(r, 70, 300, 0, 56, 88)
+    # sink and hob on the counter top
+    a.face([(80, 10, h + 0.1), (118, 10, h + 0.1), (118, 42, h + 0.1), (80, 42, h + 0.1)], '#c9d0d4', '#8a959a', 0.8)
+    a.face([(84, 14, h + 0.15), (114, 14, h + 0.15), (114, 38, h + 0.15), (84, 38, h + 0.15)], '#9aa6ab', None)
+    a.cyl(99, 6, h, 2, 16, '#c9d0d4')
+    for cx in (196, 218):
+        a.disc(cx, 24, h + 0.2, 8, '#2b2e38', '#111')
+        a.disc(cx, 24, h + 0.3, 4, '#555b66', None)
+    dallah(a, 176, 14, h, 0.9, '#c98a4e')
+    # open shelves along the left wall
+    cub = cabinet_x(r, 0, 100, 40, 116, 86, col='#f4ede2', trim='#2c6f8f', inner='#e6dccb')
+    tb = coffee_table(r, 120, 140, 96, 60, 70, top='#c98a4e', inlay='#f2d38a')
+    st1 = stool_wood(r, 136, 222, 15, 42, seat='#2c6f8f')
+    st2 = stool_wood(r, 196, 222, 15, 42, seat='#d9774b')
+
+    r.spot('counterA', 124, 166, 12, 48, h, 'x', 1, 0.7)
+    r.spot('counterB', 184, 220, 38, 50, h, 'x', 1, 0.4)
+    r.spot('shelf', 8, 32, 106, 212, 89, 'y', 1, 0.9)
+    cubby_spots(r, 'cubby', cub, 'x', 40)
+    r.spot('table', 126, 210, 146, 194, tb, 'x', 1, 1.3)
+    r.spot('stool1', 126, 146, 212, 232, st1, 'x', 1, 0.2, small=True)
+    r.spot('stool2', 186, 206, 212, 232, st2, 'x', 1, 0.2, small=True)
+    r.spot('floorL', 50, 112, 226, 292, 0, 'y', 1, 1.0)
+    r.spot('floorR', 222, 270, 70, 150, 0, 'x', 1, 1.0)
+    r.spot('floorM', 120, 216, 112, 132, 0, 'x', 1, 0.6)
+    r.block(0, 58, 4, 68, 176)
+    r.block(70, 300, 0, 56, 88)
+    r.block(0, 40, 100, 216, 89)
+    r.block(120, 216, 140, 200, 70)
+    r.block(121, 151, 207, 237, 44)
+    r.block(181, 211, 207, 237, 44)
+
+
+def fountain(r, cx, cy, rad=40, h=24):
+    """A round tiled fountain: a blue-and-white basin, water, a little bowl spilling over on a column."""
+    a = r.a
+    contact(r, cx - rad, cy - rad, 2 * rad, 2 * rad, 0.24, 3)
+    a.cyl(cx, cy, 0, rad, h, '#2c6f8f', top='#f2ece2')
+    base = P(cx, cy, h * 0.5)
+    rx = rad * math.sqrt(2) * C
+    for k in range(-6, 7):
+        x = base[0] + k * rx / 7
+        a.ellipse(x, base[1] + 2, 2.6, 2.6, '#f2ece2', None, op=0.85)
+    a.disc(cx, cy, h + 0.1, rad - 5, '#7fc7e0', '#2c6f8f', 0.8)
+    a.disc(cx - 6, cy - 6, h + 0.2, rad * 0.4, '#bfe8f4', None, op=0.6)
+    a.cyl(cx, cy, h, 5, 30, '#f2ece2')
+    a.cone_cyl(cx, cy, h + 30, 6, 13, 6, '#2c6f8f', top='#7fc7e0')
+    top = P(cx, cy, h + 36)
+    for dx in (-10, -4, 4, 10):
+        a.path(f'M{top[0] + dx * 0.6:.1f},{top[1]:.1f} Q{top[0] + dx * 1.6:.1f},{top[1] + 4:.1f} {top[0] + dx * 1.9:.1f},{top[1] + 34:.1f}', 'none', '#bfe8f4', 1.4, 0.8)
+    return h
+
+
+def door_arch(r, wall, u0, w=70, h=150, col='#7a4a28'):
+    """A carved wooden double door under a pointed arch, studded with brass."""
+    def d(s):
+        ah = w * 0.5
+        s.path(f'M{-8},{h} L{-8},{ah} Q{-8},{-10 - ah * 0.2} {w / 2},{-14 - ah * 0.1} Q{w + 8},{-10 - ah * 0.2} {w + 8},{ah} L{w + 8},{h} Z', '#e8d2a8', ink('#e8d2a8'))
+        inner = f'M0,{h} L0,{ah} Q0,{-ah * 0.2} {w / 2},{-4 - ah * 0.1} Q{w},{-ah * 0.2} {w},{ah} L{w},{h} Z'
+        g = s.grad([(0, shade(col, 1.15)), (1, shade(col, 0.85))], 0, 0, 0, 1)
+        s.path(inner, g, ink(col))
+        s.line([(w / 2, 0), (w / 2, h)], shade(col, 0.6), 1.4)
+        for side in (0, 1):
+            x0 = 6 + side * (w / 2)
+            for j, (y0, y1) in enumerate(((ah + 6, ah + 46), (ah + 54, h - 8))):
+                s.poly([(x0, y0), (x0 + w / 2 - 12, y0), (x0 + w / 2 - 12, y1), (x0, y1)], shade(col, 0.9), shade(col, 0.6), 0.8)
+            for y in range(int(ah + 4), int(h - 4), 12):
+                for x in (x0 - 2, x0 + w / 2 - 10):
+                    s.ellipse(x, y, 1.4, 1.4, '#e8c06a', ink('#e8c06a'), 0.4)
+        s.ellipse(w / 2 - 5, h * 0.62, 2.6, 2.6, '#e8c06a', ink('#e8c06a'))
+        s.ellipse(w / 2 + 5, h * 0.62, 2.6, 2.6, '#e8c06a', ink('#e8c06a'))
+    on_wall(r.a, wall, u0, h, d)
+
+
+def bougainvillea(r, wall, span, z):
+    a = r.a
+    rnd = random.Random(7)
+    for k in range(70):
+        u = span[0] + (span[1] - span[0]) * rnd.random()
+        zz = z - rnd.random() * 26 * (0.4 + 0.6 * math.sin(math.pi * (u - span[0]) / (span[1] - span[0])))
+        p = P(0.6, u, zz) if wall == 'left' else P(u, 0.6, zz)
+        if k % 3 == 0:
+            a.ellipse(p[0], p[1], 5, 3.4, '#4f9a3a', None, op=0.9)
+        else:
+            c = rnd.choice(['#e94e9b', '#d63384', '#f27bb7'])
+            a.ellipse(p[0], p[1], 3.2, 2.6, c, ink(c), 0.3)
+
+
+def bench_x(r, x0, x1, y0=4, d=44, h=42, col='#8a5326', cushion='#2c6f8f'):
+    a = r.a
+    L = x1 - x0
+    contact(r, x0, y0, L, d, 0.24)
+    for lx in (x0 + 3, x1 - 8):
+        a.box(lx, y0 + 3, 0, 5, d - 6, h - 4, shade(col, 0.9))
+    a.box(x0, y0, h - 6, L, d, 4, col)
+    a.rbox(x0 + 2, y0 + 2, h - 2, L - 4, d - 4, 7, cushion, r=4)
+    sadu_band(a, lambda u, v: P(x0 + 6 + u, y0 + d - 1.8, h + v - 1), L - 12, 5)
+    for k in range(2):
+        puffy(a, x0 + 10 + k * (L - 60), y0 + 14, h + 4, 40, 30, ['#e8b04a', '#b8322f'][k], 10)
+    return h + 5
+
+
+@room('courtyard')
+def courtyard(r):
+    """The courtyard (الحوش): terracotta star tiles, a tiled fountain, a studded door, bougainvillea, a palm, a bench."""
+    a = r.a
+    plain_shell(r, '#e9cfa2', '#efd9b0', lambda: tiles(r, base='#e2b085', line='#c48a5e', star='#2c6f8f', s=36), skirting='#d9b98a')
+    door_arch(r, 'left', 120, 72, 150)
+    bougainvillea(r, 'right', (20, 300), 230)
+    bougainvillea(r, 'left', (10, 110), 220)
+    lantern_wall(r, 'left', 104, 150)
+    lantern_wall(r, 'left', 206, 150)
+    mashrabiya_panel(r, 'right', 40, 120, 56, 80)
+    # a palm in a big pot in the far corner
+    a.cone_cyl(26, 26, 0, 18, 22, 34, '#c9744a', top='#5a3a22')
+    trunk = [P(26 + k * 0.8, 26, 34 + k * 10) for k in range(10)]
+    for k in range(9):
+        p0, p1 = trunk[k], trunk[k + 1]
+        a.path(f'M{p0[0] - 6:.1f},{p0[1]:.1f} L{p1[0] - 5:.1f},{p1[1]:.1f} L{p1[0] + 5:.1f},{p1[1]:.1f} L{p0[0] + 6:.1f},{p0[1]:.1f} Z', '#9a6a3a', '#5a3a1a', 0.6)
+        a.path(f'M{p0[0] - 6:.1f},{p0[1]:.1f} Q{p0[0]:.1f},{p0[1] - 5:.1f} {p0[0] + 6:.1f},{p0[1]:.1f}', 'none', '#5a3a1a', 1)
+    tx, ty = trunk[-1]
+    for ang in (-170, -145, -120, -95, -70, -45, -20, 5, 175, 150):
+        t = math.radians(ang)
+        ex, ey = tx + math.cos(t) * 62, ty + math.sin(t) * 26 + 30
+        mx, my = tx + math.cos(t) * 34, ty + math.sin(t) * 34 - 10
+        a.path(f'M{tx:.1f},{ty:.1f} Q{mx:.1f},{my:.1f} {ex:.1f},{ey:.1f}', 'none', '#2f6f2c', 8)
+        a.path(f'M{tx:.1f},{ty:.1f} Q{mx:.1f},{my:.1f} {ex:.1f},{ey:.1f}', 'none', '#5cb04a', 5)
+        for q in range(1, 7):
+            u = q / 7
+            bx = (1 - u) ** 2 * tx + 2 * (1 - u) * u * mx + u * u * ex
+            by = (1 - u) ** 2 * ty + 2 * (1 - u) * u * my + u * u * ey
+            a.line([(bx, by), (bx + math.cos(t + 1.2) * 9, by + 8)], '#3f8a3a', 2.2)
+            a.line([(bx, by), (bx + math.cos(t - 1.2) * 9, by + 8)], '#4f9a3a', 2.2)
+    for dx in (-5, 0, 5):
+        a.ellipse(tx + dx, ty + 6, 3.4, 3.4, '#c98a2a', ink('#c98a2a'))
+    persian_rug(r, 70, 200, 120, 90, main='#b8322f', border='#2a211d', field='#e8b04a')
+    seat = bench_x(r, 150, 244, 4, 44, 42)
+    fh = fountain(r, 120, 120, 40, 24)
+    plant(r, 244, 150, pot='#2c6f8f', s=1.0)
+    for k, (x, y, c) in enumerate(((210, 220, '#e8b04a'), (250, 210, '#b8322f'))):
+        floor_cushion(r, x, y, c, 38)
+    th = brass_tray_table(r, 128, 248, 20, 22)
+    dallah(a, 122, 244, th, 0.8)
+    finjan(a, 136, 252, th)
+
+    r.spot('bench', 156, 236, 18, 44, seat, 'x', 1, 1.0)
+    r.spot('rim', 92, 150, 156, 162, fh, 'x', 1, 0.5)
+    r.spot('rugA', 76, 102, 206, 286, 0.4, 'y', 1, 0.7)
+    r.spot('rugB', 154, 186, 206, 286, 0.4, 'y', 1, 0.7)
+    r.spot('cushions', 212, 286, 214, 246, 11, 'x', 1, 0.5)
+    r.spot('floorL', 40, 70, 160, 290, 0, 'y', 1, 1.0)
+    r.spot('floorR', 196, 262, 66, 140, 0, 'x', 1, 1.0)
+    r.spot('floorM', 70, 190, 170, 196, 0, 'x', 1, 0.8)
+    r.block(150, 244, 4, 48, seat)
+    r.block(108, 148, 228, 268, th + 20)
+    r.block(80, 160, 80, 160, fh + 36)
+    r.block(8, 44, 8, 44, 34)
+    r.block(232, 256, 138, 162, 60)
+
+
 def render(rid):
     r = Room()
     ROOMS[rid](r)
