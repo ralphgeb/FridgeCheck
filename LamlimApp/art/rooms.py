@@ -32,6 +32,11 @@ class Room:
         self.a = Art()
         self.a.lw = LW
         self.surfaces = []
+        self.blocks = []
+
+    def block(self, x0, x1, y0, y1, top):
+        """Solid furniture: nothing may be left behind or under it where it would hide (the room is one flat picture)."""
+        self.blocks.append({'x0': x0, 'x1': x1, 'y0': y0, 'y1': y1, 'top': top})
 
     def spot(self, name, x0, x1, y0, y1, z, axis='x', rows=1, w=1.0, max_w=0, max_h=0, small=False):
         """A place things can be left: a strip (or a few rows) on a surface, lined up along one wall's direction.
@@ -963,6 +968,14 @@ def living(r):
     r.spot('floorL', 30, 96, 186, 270, 0, 'y', 1, 1.2)
     r.spot('floorR', 224, 300, 40, 132, 0, 'x', 1, 1.2)
     r.spot('pouf', 228, 244, 142, 158, 36, 'x', 1, 0.2, small=True)
+    r.block(44, 220, 6, 96, seat_z)              # the sofa: seat block, back, arms
+    r.block(44, 220, 6, 26, 95)
+    r.block(44, 44 + arm_w, 6, 96, arm_z)
+    r.block(220 - arm_w, 220, 6, 96, arm_z)
+    r.block(0, 42, 104, 216, 77)
+    r.block(104, 194, 128, 186, 42)
+    r.block(218, 254, 132, 168, 36)
+    r.block(4, 36, 6, 38, 130)
 
 
 @room('brother')
@@ -1000,6 +1013,10 @@ def brother(r):
     r.spot('bedside', 110, 200, 104, 116, 0, 'x', 1, 0.6)
     r.spot('floorR', 204, 300, 50, 120, 0, 'x', 1, 1.2)
     r.spot('floorL', 36, 104, 196, 280, 0, 'y', 1, 1.2)
+    r.block(0, 196, 4, 102, 48)
+    r.block(0, 12, 4, 102, 92)
+    r.block(0, 62, 110, 222, 75)
+    r.block(75, 109, 129, 163, 46)
 
 
 def monitor_x(r, x0, y0, z, w=48, h=30):
@@ -1047,6 +1064,10 @@ def sister(r):
     r.spot('floorR', 252, 300, 40, 150, 0, 'y', 1, 0.8)
     r.spot('floorL', 20, 116, 204, 290, 0, 'x', 1, 1.2)
     r.spot('pouf', 230, 242, 110, 122, 36, 'x', 1, 0.2, small=True)
+    r.block(0, 98, 0, 196, 48)
+    r.block(0, 98, 0, 10, 92)
+    r.block(112, 212, 0, 46, 76)
+    r.block(220, 252, 100, 132, 36)
 
 
 def render(rid):
@@ -1059,7 +1080,7 @@ def render(rid):
     im = Image.open(io.BytesIO(bytes(data))).convert('RGB')
     os.makedirs(OUT, exist_ok=True)
     im.save(os.path.join(OUT, f'room_{rid}.jpg'), quality=93)
-    meta = {'itemScale': ITEM_SCALE, 'w': VIEW_W, 'h': VIEW_H, 'zoom': ZOOM, 'vx': VIEW_X, 'vy': VIEW_Y, 'surfaces': r.surfaces}
+    meta = {'itemScale': ITEM_SCALE, 'w': VIEW_W, 'h': VIEW_H, 'zoom': ZOOM, 'vx': VIEW_X, 'vy': VIEW_Y, 'surfaces': r.surfaces, 'blocks': r.blocks}
     with open(os.path.join(OUT, f'room_{rid}.json'), 'w') as f:
         json.dump(meta, f, indent=0)
     return im, meta

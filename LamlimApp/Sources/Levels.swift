@@ -129,6 +129,41 @@ struct Level {
             for (n, si) in usable.enumerated() { t -= area[n]; if t <= 0 { return si } }
             return usable.last ?? 0
         }
+        // would this thing, standing here, show on top of furniture that is really in front of it (or over it)?
+        func cross(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
+        func hull(_ pts: [CGPoint]) -> [CGPoint] {
+            let ps = pts.sorted { $0.x == $1.x ? $0.y < $1.y : $0.x < $1.x }
+            var lo: [CGPoint] = [], up: [CGPoint] = []
+            for p in ps { while lo.count >= 2 && cross(lo[lo.count - 2], lo[lo.count - 1], p) <= 0 { lo.removeLast() }; lo.append(p) }
+            for p in ps.reversed() { while up.count >= 2 && cross(up[up.count - 2], up[up.count - 1], p) <= 0 { up.removeLast() }; up.append(p) }
+            return Array(lo.dropLast() + up.dropLast())
+        }
+        let blockHulls = info.blocks.map { b -> [CGPoint] in
+            var pts: [CGPoint] = []
+            for x in [b.x0, b.x1] { for y in [b.y0, b.y1] { for z in [0, b.top] { pts.append(info.picture(x: x, y: y, z: z)) } } }
+            return hull(pts)
+        }
+        func inside(_ p: CGPoint, _ h: [CGPoint]) -> Bool {
+            guard h.count >= 3 else { return false }
+            for i in h.indices where cross(h[i], h[(i + 1) % h.count], p) < 0 { return false }
+            return true
+        }
+        func hidden(_ p: P3, _ art: ItemArt, cubby: Bool) -> Bool {
+            if cubby { return false }
+            let q = picture(p), z = info.zoom * k
+            let w = art.size.width * z, h = art.size.height * z
+            let left = q.x - art.anchor.x * z, top = q.y - art.anchor.y * z
+            for (i, b) in info.blocks.enumerated() {
+                // only furniture this thing is behind or under, and not the furniture it is standing on
+                guard p.z < b.top - 1, p.x < b.x1, p.y < b.y1 else { continue }
+                var hits = 0
+                for fx in [0.2, 0.5, 0.8] as [CGFloat] { for fy in [0.2, 0.5, 0.85] as [CGFloat] {
+                    if inside(CGPoint(x: left + w * fx, y: top + h * fy), blockHulls[i]) { hits += 1 }
+                } }
+                if hits >= 2 { return true }
+            }
+            return false
+        }
         // the most open place for this thing; nil if it would overlap its neighbours by more than `overlap` (0...1 of its size)
         func openPlace(_ art: ItemArt, _ kind: String, overlap: CGFloat) -> (P3, Int)? {
             let r = radius(art)
@@ -143,7 +178,7 @@ struct Level {
                 let m: CGFloat = S.small || S.maxW > 0 ? 0 : min(r * 0.5, 6)
                 let p = P3(x: S.x0 + m + rand() * max(0, S.x1 - S.x0 - 2 * m),
                            y: S.y0 + m + rand() * max(0, S.y1 - S.y0 - 2 * m), z: S.z)
-                guard inBand(p, art) else { continue }
+                guard inBand(p, art), !hidden(p, art, cubby: S.maxW > 0) else { continue }
                 var gap = CGFloat.infinity      // room left before touching the nearest neighbour, as a share of this thing's size
                 for q in placed where q.level == 0 && abs(q.p.z - p.z) < 15 {
                     let d = hypot(q.p.x - p.x, q.p.y - p.y) - (r + radius(store.item(q.art)))

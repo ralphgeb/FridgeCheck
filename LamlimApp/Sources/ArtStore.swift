@@ -71,13 +71,17 @@ struct Surface: Decodable {
     }
 }
 
+/// Solid furniture (world box): nothing may be left behind or under it, where the flat room picture would show it on top.
+struct Block: Decodable { let x0, x1, y0, y1, top: CGFloat }
+
 /// A room picture and the flat surfaces in it that things can rest on.
 struct RoomArtInfo: Decodable {
     let w, h, zoom, vx, vy: CGFloat
     var itemScale: CGFloat = 1.6        // items show this much larger than life
     let surfaces: [Surface]
+    var blocks: [Block] = []
 
-    enum CodingKeys: String, CodingKey { case w, h, zoom, vx, vy, itemScale, surfaces }
+    enum CodingKeys: String, CodingKey { case w, h, zoom, vx, vy, itemScale, surfaces, blocks }
     init(w: CGFloat, h: CGFloat, zoom: CGFloat, vx: CGFloat, vy: CGFloat, surfaces: [Surface]) {
         self.w = w; self.h = h; self.zoom = zoom; self.vx = vx; self.vy = vy; self.surfaces = surfaces
     }
@@ -88,6 +92,7 @@ struct RoomArtInfo: Decodable {
         vx = try c.decode(CGFloat.self, forKey: .vx); vy = try c.decode(CGFloat.self, forKey: .vy)
         itemScale = try c.decodeIfPresent(CGFloat.self, forKey: .itemScale) ?? 1.6
         surfaces = try c.decode([Surface].self, forKey: .surfaces)
+        blocks = try c.decodeIfPresent([Block].self, forKey: .blocks) ?? []
     }
 
     /// Where a world point (room units) lands on the picture, in picture points.
