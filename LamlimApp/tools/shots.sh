@@ -44,7 +44,7 @@ for n in $NAMES; do
   W=${WAIT[$n]:-4}
   # the first level in each room slides across the room first
   [[ $n == level<-> ]] && (( (${n#level} - 1) % 5 == 0 )) && W=5.5
-  sleep $W
+  sleep $(( W * ${SLOW:-1} ))
   xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
   echo "shot $n"
 done

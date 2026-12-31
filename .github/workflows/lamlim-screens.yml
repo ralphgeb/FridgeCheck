@@ -53,7 +53,8 @@ jobs:
       - name: Photograph
         run: |
           N=""; for i in $(seq 1 30); do N="$N level$i"; done
-          zsh tools/shots.sh $N home rescue store unlocked
+          # the CI simulator is much slower than a Mac: wait longer for each screen
+          SLOW=4 zsh tools/shots.sh $N home rescue store unlocked
 
       - name: Contact sheets
         run: |
