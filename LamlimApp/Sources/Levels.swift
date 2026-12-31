@@ -72,7 +72,7 @@ struct Level {
         let nCats = min(room.cats.count, index == 0 ? 3 : min(3 + index / 4, 7))
         var cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         // after the first level, always something soft and flat for the mess to pile up on
-        let soft = Set(["blanket", "clothes", "book", "cushion", "scarf"])
+        let soft = Set(["blanket", "clothes", "tees", "book", "cushion", "scarf"])
         if index > 0, !cats.contains(where: soft.contains), let s = room.cats.first(where: soft.contains) { cats[cats.count - 1] = s }
         var perCat = Dictionary(uniqueKeysWithValues: cats.map { ($0, 1) })
         for _ in 0..<max(0, nBoxes - cats.count) { perCat[cats[Int(rng.next() % UInt64(cats.count))], default: 1] += 1 }
