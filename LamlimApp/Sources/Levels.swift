@@ -494,8 +494,13 @@ enum LevelCheck {
     @MainActor static func run(_ from: Int, _ to: Int) {
         var lost: [Int] = []
         for n in from...to {
-            let (won, items, moves, peak) = play(Level.make(n - 1))
-            print("LEVEL \(n) items=\(items) won=\(won) moves=\(moves) peakTray=\(peak)")
+            let l = Level.make(n - 1)
+            let (won, items, moves, peak) = play(l)
+            let bl = Blockers.compute(l.items, ArtStore.shared.room(l.room.art).1)
+            let buried = bl.filter { !$0.isEmpty }.count
+            let first = Set(l.baskets.prefix(2).map(\.kind))
+            let freeWanted = l.items.indices.filter { first.contains(l.items[$0].kind) && bl[$0].isEmpty }.count
+            print("LEVEL \(n) items=\(items) won=\(won) moves=\(moves) peakTray=\(peak) buried=\(buried) freeWanted=\(freeWanted) baskets=\(l.baskets.map { "\($0.kind):\($0.need)" })")
             if !won { lost.append(n) }
         }
         print("LOST \(lost)")
