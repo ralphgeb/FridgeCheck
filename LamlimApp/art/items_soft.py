@@ -543,3 +543,89 @@ def _(a):
         s.poly([(-8.8, 3), (8.8, 3), (8.6, 5.4), (-8.6, 5.4)], '#ffd23f', None, op=0.9)
         s.path('M-6,-11 Q-7.4,-3 -6.2,5', 'none', '#ffffff', 1.4, 0.35)
     a.group(bag, 'matrix(0.94 0.34 -0.34 0.94 0 -2)')
+
+
+# ================= CAPS (three-quarter view, peak to one side) =================
+
+def cap(a, col, brim=None, logo=None, flip=False, button=None):
+    brim = brim or col
+
+    def draw(s):
+        s.shadow(14, 3.6, 1.5, 0.6, 0.18)
+        # the peak, sticking out toward the viewer's right
+        pk = 'M3,-2.6 Q11,-6.4 17.4,-2.8 Q17.6,1.4 10,2.2 Q4,2 2,-0.4 Z'
+        s.path(pk, s.grad([(0, shade(brim, 1.15)), (1, shade(brim, 0.82))], 0, 0, 1, 1), ink(brim))
+        s.path('M4,-0.6 Q10,1.2 16.6,-1.6', 'none', shade(brim, 0.72), 0.5)
+        s.path('M6,-3.4 Q11,-5.2 15.4,-3.4', 'none', '#ffffff', 0.7, 0.45)
+        # the crown
+        crown = 'M-12.4,-0.6 Q-13.4,-14 -2.4,-16.2 Q9.4,-17 10.6,-3.6 Q8.6,0.8 -1.6,1 Q-10,1.2 -12.4,-0.6 Z'
+        gid = s.uid('rg')
+        s.defs.append(f'<radialGradient id="{gid}" cx="0.35" cy="0.25" r="0.9"><stop offset="0" stop-color="{shade(col, 1.3)}"/>'
+                      f'<stop offset="0.55" stop-color="{col}"/><stop offset="1" stop-color="{shade(col, 0.72)}"/></radialGradient>')
+        s.path(crown, f'url(#{gid})', ink(col))
+        s.clip_open(crown)
+        for d in ('M-1.8,-16 Q-7.6,-9 -6.6,1', 'M-1.8,-16 Q3.6,-9 4.6,0.6', 'M-1.8,-16 Q-12,-10 -12.6,-2'):
+            s.path(d, 'none', shade(col, 0.72), 0.55)
+        s.path('M-12.6,-1.6 Q-1,0.6 10.6,-3.8', 'none', shade(col, 0.66), 1.2)
+        if logo:
+            logo(s)
+        s.path('M-9.6,-9.4 Q-7,-14.2 -2,-15', 'none', '#ffffff', 1.1, 0.4)
+        s.clip_close()
+        for (x, y) in ((-8.4, -9.6), (2.6, -11)):
+            s.ellipse(x, y, 0.55, 0.4, shade(col, 0.55), None)
+        b = button or col
+        s.ellipse(-1.8, -16.2, 1.5, 0.8, shade(b, 0.95), ink(b), 0.5)
+    a.group(draw, 'matrix(-1 0 0 1 0 0)' if flip else 'matrix(1 0 0 1 0 0)')
+
+
+@item('cap', 'cap_red')
+def _(a):
+    def logo(s):
+        s.ellipse(-1.4, -7.6, 3.2, 3.2, '#ffffff', ink('#ffffff'), 0.4)
+        s.path('M-3,-7.6 L-1.4,-9.4 L0.2,-7.6 L-1.4,-5.8 Z', '#d8332e', None)
+    cap(a, '#d8332e', logo=logo)
+
+
+@item('cap', 'cap_navy')
+def _(a):
+    def logo(s):
+        s.path('M-3.4,-10 L0.6,-10 L-1.6,-4.6', 'none', '#f6c33a', 1.3)
+    cap(a, '#22336e', brim='#f4f2ee', logo=logo, flip=True)
+
+
+@item('cap', 'cap_black')
+def _(a):
+    def logo(s):
+        s.path('M-4,-6 L-1.4,-9.6 L1.2,-6', 'none', '#3fd08a', 1.2)
+    cap(a, '#2a2b31', logo=logo)
+
+
+@item('cap', 'cap_green')
+def _(a):
+    def logo(s):
+        for k in range(5):
+            t = math.radians(k * 72 - 90)
+            s.ellipse(-1.6 + math.cos(t) * 2.2, -8 + math.sin(t) * 2.2, 0.7, 0.7, '#ffd23f', None)
+    cap(a, '#2f9a5e', brim='#ffd23f', logo=logo, flip=True, button='#ffd23f')
+
+
+# a phone lying face down: its case, camera bump and a sticker
+@item('phone', 'phone_flip')
+def _(a):
+    col = '#9ad7f0'
+
+    def d(s, under):
+        body = 'M-4,-8.4 Q-4,-9 -3.2,-9 L3.2,-9 Q4,-9 4,-8.2 L4,8.2 Q4,9 3.2,9 L-3.2,9 Q-4,9 -4,8.2 Z'
+        if under:
+            s.path(body, shade(col, 0.6), None)
+            return
+        s.path(body, fill_grad(s, col), ink(col))
+        s.path('M-3.4,-8.4 L-0.4,-8.4 Q0,-8.4 0,-8 L0,-4.4 Q0,-4 -0.4,-4 L-3,-4 Q-3.4,-4 -3.4,-4.4 Z', '#2a2b31', None)
+        for (x, y) in ((-2.4, -7.4), (-1.1, -7.4), (-2.4, -5.2)):
+            s.ellipse(x, y, 0.55, 0.55, '#5a6a8a', '#11131a', 0.3)
+        s.ellipse(0, 2.6, 2.4, 2.4, '#ffd23f', ink('#ffd23f'), 0.4)
+        s.path('M-1,2.2 Q0,1.4 1,2.2', 'none', '#3a2a22', 0.4)
+        s.ellipse(-0.8, 3.2, 0.3, 0.3, '#3a2a22', None)
+        s.ellipse(0.8, 3.2, 0.3, 0.3, '#3a2a22', None)
+        s.path('M-3.6,-2 L-3.6,7', 'none', '#ffffff', 0.6, 0.5)
+    lying(a, -30, d, (9, 4.5), 1.0)

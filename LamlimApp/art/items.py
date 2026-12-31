@@ -276,24 +276,6 @@ def _(a):
         a.ellipse(c[0], c[1], 1, 0.6, '#ffffff', None, op=0.6)
 
 
-@item('phone', 'phone_flip')
-def _(a):
-    case = '#c9ced8'
-    a.shadow(12, 6)
-    t = T(-7, -9, 0, 15)
-
-    def at(u, v, z):
-        x, y = t(u, v); return (x, y - z)
-    base = rounded_rect(0, 0, 14, 16, 5, 6)
-    bot = [at(u, v, 0) for u, v in base]
-    top = [at(u, v, 3.2) for u, v in base]
-    a.poly(convex_hull(bot + top), shade(case, 0.78), ink(case))
-    a.poly(top, case, ink(case))
-    c = at(7, 6, 3.3)
-    a.ellipse(c[0], c[1], 3.6, 2.2, '#20242e', ink('#20242e'), 0.8)
-    a.line([at(1.5, 12.5, 3.3), at(12.5, 12.5, 3.3)], shade(case, 0.7), 0.8)
-
-
 # ================= BALLS =================
 
 def ball_base(a, r, col):
@@ -399,43 +381,6 @@ def _(a):
     cx, cy = P(0, 0, 14)
     for k, dx in enumerate((-1.5, 1.5)):
         a.path(f'M{cx + dx:.1f},{cy - 1:.1f} q-3,-5 0,-9 q3,-4 0,-8', 'none', '#c9c4d6', 1.3, 0.75)
-
-
-# ================= CAPS =================
-
-def cap(a, col, rot, brim=None, logo=None):
-    brim = brim or shade(col, 0.9)
-    a.shadow(13, 5)
-    tb = T(0, 0, 0.5, rot)
-    bp = [(9 * math.cos(math.radians(t)) * 0.9, 6 + 7 * math.sin(math.radians(t))) for t in range(-10, 191, 10)]
-    a.poly(mapped(tb, bp), brim, ink(col))
-    cx, cy = P(0, 0, 0)
-    a.path(f'M{cx - 10:.1f},{cy:.1f} C{cx - 10:.1f},{cy - 16:.1f} {cx + 10:.1f},{cy - 16:.1f} {cx + 10:.1f},{cy:.1f} '
-           f'A10,4.5 0 0 1 {cx - 10:.1f},{cy:.1f} Z', col, ink(col))
-    a.path(f'M{cx:.1f},{cy - 12:.1f} C{cx - 2:.1f},{cy - 6:.1f} {cx - 2:.1f},{cy - 2:.1f} {cx - 1:.1f},{cy + 3.5:.1f}', 'none', shade(col, 0.75), 0.8)
-    a.ellipse(cx, cy - 12, 1.6, 1, shade(col, 0.8), None)
-    if logo:
-        logo(a, cx, cy)
-
-
-@item('cap', 'cap_red')
-def _(a):
-    cap(a, '#d9403a', 200, logo=lambda a, x, y: a.ellipse(x - 4.5, y - 5.5, 2.4, 2.4, '#ffffff', None))
-
-
-@item('cap', 'cap_navy')
-def _(a):
-    cap(a, '#22346b', 160, brim='#f4efe6', logo=lambda a, x, y: a.raw(f'<text x="{x - 4:.1f}" y="{y - 3.6:.1f}" font-family="DejaVu Sans" font-weight="bold" font-size="5" fill="#ffd23f" text-anchor="middle">7</text>'))
-
-
-@item('cap', 'cap_black')
-def _(a):
-    cap(a, '#2a2a30', 230, brim='#2a2a30', logo=lambda a, x, y: a.line([(x - 7, y - 4), (x - 2, y - 7)], '#3fd18c', 1.6))
-
-
-@item('cap', 'cap_green')
-def _(a):
-    cap(a, '#3e9a5a', 180, brim='#ffd23f')
 
 
 # ================= SNACKS =================

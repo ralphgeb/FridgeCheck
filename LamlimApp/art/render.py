@@ -22,7 +22,7 @@ SIZE = {
     'lipstick': 9, 'nail': 8, 'teddy': 27, 'bag': 26, 'candle': 11, 'hair': 11, 'sheila': 34,
 }
 OVERRIDE = {
-    'ball_tennis': 9, 'clock_digital': 15, 'phone_flip': 11, 'glasses_case': 16, 'snack_chips': 22, 'snack_juice': 13,
+    'ball_tennis': 9, 'clock_digital': 15, 'phone_flip': 11, 'glasses_case': 16, 'snack_chips': 19, 'snack_juice': 13,
     'snack_can': 12, 'snack_popcorn': 16, 'candle_tea': 7, 'candle_lantern': 20, 'lip_gloss': 9, 'teddy_camel': 28,
     'perfume_dukhoon': 16, 'shirt_thobe': 38,
 }
