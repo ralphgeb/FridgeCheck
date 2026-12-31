@@ -78,13 +78,11 @@ struct AdOverlay: View {
     }
 }
 
-/// The little "watch an ad" badge used on locked things.
+/// The little "watch an ad" badge used on locked things: a glossy TV with a play sign.
 struct AdBadge: View {
     var size: CGFloat = 22
     var body: some View {
-        Image(systemName: "play.fill").font(.system(size: size * 0.45, weight: .black)).foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(Color(hex: 0x2F7BEA)))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(Theme.night, lineWidth: 1.5))
+        Image(uiImage: UIImage(named: "adbadge.png") ?? UIImage()).resizable().scaledToFit()
+            .frame(width: size * 1.25, height: size * 1.15)
     }
 }

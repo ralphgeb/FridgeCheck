@@ -82,10 +82,13 @@ struct GameButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity).frame(height: height)
             .background(
                 RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
+                    .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(LinearGradient(colors: [.white.opacity(0.32), .clear, .black.opacity(0.14)], startPoint: .top, endPoint: .bottom)))
                     .overlay(alignment: .top) {
-                        RoundedRectangle(cornerRadius: radius - 6, style: .continuous).fill(.white.opacity(0.25))
-                            .frame(height: height * 0.32).padding(.horizontal, 10).padding(.top, 5)
+                        Capsule().fill(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom))
+                            .frame(height: height * 0.3).padding(.horizontal, 14).padding(.top, 5)
                     }
+                    .overlay(RoundedRectangle(cornerRadius: radius - 3, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 2).padding(3))
             )
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.night.opacity(0.85), lineWidth: 3))
             .offset(y: down ? 5 : 0)
@@ -95,6 +98,7 @@ struct GameButtonStyle: ButtonStyle {
                     .offset(y: 6)
             )
             .padding(.bottom, 6)
+            .shadow(color: .black.opacity(0.3), radius: 5, y: 5)
             .scaleEffect(down ? 0.97 : 1)
             .animation(.spring(response: 0.18, dampingFraction: 0.6), value: down)
             .onChange(of: down) { _, d in if d { Sound.shared.play(.click) ; Haptics.tap() } }
@@ -147,7 +151,10 @@ struct Panel<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(LinearGradient(colors: [.white.opacity(0.45), .clear, .black.opacity(0.06)], startPoint: .top, endPoint: .bottom)))
+                .overlay(RoundedRectangle(cornerRadius: radius - 4, style: .continuous).strokeBorder(.white.opacity(0.7), lineWidth: 2.5).padding(4)))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.night, lineWidth: 3))
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(edge)
                 .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.night, lineWidth: 3))
@@ -180,14 +187,60 @@ struct CoinPill: View {
 
 struct CoinIcon: View {
     var body: some View {
-        ZStack {
-            Circle().fill(Theme.goldDeep)
-            Circle().fill(Theme.gold).padding(3)
-            GeometryReader { g in
-                StarPattern.star(center: CGPoint(x: g.size.width / 2, y: g.size.height / 2), r: g.size.width * 0.24)
-                    .fill(Color(hex: 0xFFE7A0))
-            }
-            Circle().strokeBorder(Theme.night, lineWidth: 2)
-        }
+        Image(uiImage: UIImage(named: "coin.png") ?? UIImage()).resizable().scaledToFit()
+            .scaleEffect(1.12)
+            .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1.5)
+    }
+}
+
+/// A ribbon banner with notched ends, for panel titles.
+struct Ribbon: View {
+    let text: String
+    var size: CGFloat = 34
+    var fill: [Color] = [Color(hex: 0xFF6B5E), Color(hex: 0xD8352C)]
+    var body: some View {
+        StrokeText(text: text, size: size, fill: .white, stroke: Color(hex: 0x6E140F), width: 3.5)
+            .padding(.horizontal, 44).padding(.top, 6).padding(.bottom, 12)
+            .background(
+                ZStack {
+                    RibbonShape().fill(Color(hex: 0x8E1C16)).offset(y: 6)
+                    RibbonShape().fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom))
+                    RibbonShape().fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
+                    RibbonShape().stroke(Theme.night, lineWidth: 3)
+                }
+            )
+            .shadow(color: .black.opacity(0.3), radius: 4, y: 4)
+    }
+}
+
+struct RibbonShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let n: CGFloat = 18
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY + 4))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY + 4))
+        p.addLine(to: CGPoint(x: r.maxX - n, y: r.midY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY), control: CGPoint(x: r.midX, y: r.maxY - 10))
+        p.addLine(to: CGPoint(x: r.minX + n, y: r.midY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A round glossy button (close, back).
+struct RoundGlossy: View {
+    let icon: String
+    var colors: [Color] = [Color(hex: 0xFF7A6E), Color(hex: 0xD8352C)]
+    var size: CGFloat = 44
+    var body: some View {
+        Image(systemName: icon).font(.system(size: size * 0.4, weight: .black)).foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.35), radius: 0, y: 1.5)
+            .frame(width: size, height: size)
+            .background(Circle().fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)))
+            .overlay(alignment: .top) { Ellipse().fill(.white.opacity(0.4)).frame(width: size * 0.6, height: size * 0.28).padding(.top, size * 0.08) }
+            .overlay(Circle().strokeBorder(Theme.night, lineWidth: 2.5))
+            .background(Circle().fill(Theme.night).offset(y: 3))
+            .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
     }
 }

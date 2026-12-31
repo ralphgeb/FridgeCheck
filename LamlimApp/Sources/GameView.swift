@@ -732,109 +732,176 @@ struct LosePanel: View {
     }
 }
 
-/// The tray filled up: before losing, send a few things back to the room and keep going
+/// The tray filled up: before losing, send a few things back to where they were lying and keep going
 /// (one for watching an ad, three for coins). Hold anywhere to peek at the room.
 struct RescuePanel: View {
     @ObservedObject var model: GameModel
     @ObservedObject var progress = Progress.shared
     @State private var peek = false
     @State private var appear = false
+    @State private var bob = false
 
     var body: some View {
         let tray = model.board.tray
         ZStack {
-            Color.black.opacity(peek ? 0 : 0.6).ignoresSafeArea()
+            Color.black.opacity(peek ? 0 : 0.62).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onLongPressGesture(minimumDuration: 0.15, maximumDistance: 60, pressing: { p in withAnimation(.easeOut(duration: 0.15)) { peek = p } }, perform: {})
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 HStack {
-                    Button { model.giveUp() } label: {
-                        Image(systemName: "xmark").font(.system(size: 18, weight: .black)).foregroundStyle(.white)
-                            .frame(width: 42, height: 42).background(Circle().fill(Theme.red)).overlay(Circle().strokeBorder(Theme.night, lineWidth: 2.5))
-                    }.buttonStyle(.plain)
+                    Button { model.giveUp() } label: { RoundGlossy(icon: "xmark") }.buttonStyle(.plain)
                     Spacer()
                     Button { withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } } label: { CoinPill(coins: progress.coins, plus: true) }
                         .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 16)
-                Spacer()
-                StrokeText(text: "الصينية امتلت!", size: 50, fill: .white, stroke: Theme.redDeep, width: 4)
-                    .scaleEffect(appear ? 1 : 0.5)
-                // what's in the tray, and where it goes: back into the room
-                VStack(spacing: 6) {
-                    HStack(spacing: 4) {
-                        ForEach(Array(tray.enumerated()), id: \.1) { k, i in
-                            Image(uiImage: ArtStore.shared.item(model.board.items[i].art).image).resizable().scaledToFit()
-                                .padding(3).frame(width: 40, height: 40)
-                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex: 0xF4DAD6)))
-                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(k >= tray.count - 3 ? Theme.goldDeep : Color(hex: 0xD9B3AE), lineWidth: k >= tray.count - 3 ? 2.5 : 1.5))
+                Spacer(minLength: 0)
+                // the card: the tray, an arrow, and the room the things go back to
+                VStack(spacing: 0) {
+                    Ribbon(text: "الصينية امتلت!").zIndex(1).padding(.bottom, -14)
+                    Panel(fill: Color(hex: 0xFFF3DC), edge: Color(hex: 0xE2B77A)) {
+                        VStack(spacing: 8) {
+                            Text("رجّع أغراض لمكانها في الغرفة وكمّل اللعب").font(Theme.body(15, .heavy)).foregroundStyle(Theme.ink.opacity(0.8))
+                                .padding(.top, 20)
+                            HStack(spacing: 5) {
+                                ForEach(Array(tray.enumerated()), id: \.1) { k, i in
+                                    RescueSlot(art: model.board.items[i].art, picked: k >= tray.count - 3)
+                                }
+                            }
+                            .environment(\.layoutDirection, .rightToLeft)
+                            .padding(7)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(LinearGradient(colors: [Color(hex: 0x3E8CF0), Color(hex: 0x1F5FC8)], startPoint: .top, endPoint: .bottom)))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
+                            GoldArrow().frame(width: 40, height: 44).offset(y: bob ? 4 : -2)
+                            RoomThumb(art: model.level.room.art)
                         }
+                        .padding(.horizontal, 14).padding(.bottom, 16)
                     }
-                    .environment(\.layoutDirection, .rightToLeft)
-                    .padding(6)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hex: 0xFFF7EC)))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0x1F66D1), lineWidth: 3))
-                    Image(systemName: "arrow.down").font(.system(size: 30, weight: .black)).foregroundStyle(Theme.gold)
-                        .shadow(color: .black.opacity(0.4), radius: 2)
-                    HStack(spacing: 8) {
-                        Image(systemName: "house.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
-                        Text("ترجع مكانها في الغرفة").font(Theme.body(17, .heavy)).foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 16).frame(height: 44)
-                    .background(Capsule().fill(Color(hex: 0xF08A24)))
-                    .overlay(Capsule().strokeBorder(Theme.night, lineWidth: 2.5))
+                    .background(StarPattern(color: Color(hex: 0xC98B3A).opacity(0.1), spacing: 40).clipShape(RoundedRectangle(cornerRadius: 26)))
                 }
-                VStack(spacing: 12) {
+                .frame(width: 330)
+                .scaleEffect(appear ? 1 : 0.6).opacity(appear ? 1 : 0)
+                VStack(spacing: 10) {
                     Button { model.rescueWithAd() } label: {
-                        RescueButtonLabel(title: "رجّع غرض واحد", fill: Color(hex: 0x2F7BEA), edge: Color(hex: 0x1C4FA8)) {
-                            AdBadge(size: 30)
+                        RescueButtonLabel(title: "رجّع غرض واحد") {
+                            Image(uiImage: UIImage(named: "adbadge.png") ?? UIImage()).resizable().scaledToFit().frame(width: 44)
                         }
-                    }.buttonStyle(.plain)
+                    }
+                    .buttonStyle(GameButtonStyle(fill: Color(hex: 0x2F7BEA), edge: Color(hex: 0x1A4AA6), height: 70))
                     Button {
                         if !model.rescueWithCoins() { Haptics.fail(); withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } }
                     } label: {
-                        RescueButtonLabel(title: "رجّع ٣ أغراض", fill: Theme.green, edge: Theme.greenDeep) {
-                            HStack(spacing: 3) {
-                                Text(ar(GameModel.rescueCoins)).font(Theme.body(18, .heavy)).foregroundStyle(.white)
-                                CoinIcon().frame(width: 24, height: 24)
+                        RescueButtonLabel(title: "رجّع ٣ أغراض") {
+                            VStack(spacing: -4) {
+                                Image(uiImage: UIImage(named: "coins0.png") ?? UIImage()).resizable().scaledToFit().frame(width: 46)
+                                Text(ar(GameModel.rescueCoins)).font(Theme.body(16, .heavy)).foregroundStyle(.white)
+                                    .shadow(color: Theme.night.opacity(0.6), radius: 0, y: 1.5)
                             }
-                            .environment(\.layoutDirection, .leftToRight)
                         }
-                    }.buttonStyle(.plain)
+                    }
+                    .buttonStyle(GameButtonStyle(fill: Color(hex: 0x52C234), edge: Color(hex: 0x2E8A1C), height: 70))
                 }
                 .frame(width: 310)
+                .padding(.top, 6)
                 HStack(spacing: 6) {
-                    Image(systemName: "hand.tap.fill").foregroundStyle(.white)
-                    Text("اضغط مطوّلاً لرؤية الغرفة").font(Theme.body(15, .heavy)).foregroundStyle(.white.opacity(0.9))
+                    Image(systemName: "hand.point.up.left.fill").foregroundStyle(.white)
+                    Text("اضغط مطوّلاً لرؤية الغرفة").font(Theme.body(15, .heavy)).foregroundStyle(.white.opacity(0.92))
                 }
-                .padding(.top, 4)
+                .padding(.horizontal, 14).padding(.vertical, 6)
+                .background(Capsule().fill(.black.opacity(0.3)))
                 .allowsHitTesting(false)
-                Spacer()
-                Spacer()
+                Spacer(minLength: 0)
+                Spacer(minLength: 0)
             }
             .opacity(peek ? 0 : 1)
         }
-        .onAppear { withAnimation(.spring(response: 0.4, dampingFraction: 0.55)) { appear = true } }
+        .onAppear {
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { appear = true }
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bob = true }
+        }
+    }
+}
+
+/// A tray space on the rescue card; the ones that go back glow gold.
+struct RescueSlot: View {
+    let art: String
+    let picked: Bool
+    var body: some View {
+        Image(uiImage: ArtStore.shared.item(art).image).resizable().scaledToFit()
+            .padding(4).frame(width: 38, height: 38)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(LinearGradient(colors: picked ? [Color(hex: 0xFFF6C8), Color(hex: 0xFFD45A)] : [Color(hex: 0xFFF7EE), Color(hex: 0xEFD9D2)], startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(picked ? Color(hex: 0xB86A06) : Color(hex: 0x9C8077), lineWidth: picked ? 2.5 : 1.5))
+            .shadow(color: picked ? Theme.gold.opacity(0.8) : .clear, radius: 4)
+    }
+}
+
+/// A chunky golden arrow.
+struct GoldArrow: View {
+    var body: some View {
+        ArrowShape()
+            .fill(LinearGradient(colors: [Color(hex: 0xFFF08A), Color(hex: 0xFFC233), Color(hex: 0xE08A0E)], startPoint: .top, endPoint: .bottom))
+            .overlay(ArrowShape().stroke(Color(hex: 0x6B3A04), style: StrokeStyle(lineWidth: 3, lineJoin: .round)))
+            .background(ArrowShape().fill(Color(hex: 0x6B3A04)).offset(y: 3))
+            .shadow(color: .black.opacity(0.25), radius: 2, y: 2)
+    }
+}
+
+struct ArrowShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width, h = r.height
+        p.move(to: CGPoint(x: w * 0.3, y: 0))
+        p.addLine(to: CGPoint(x: w * 0.7, y: 0))
+        p.addLine(to: CGPoint(x: w * 0.7, y: h * 0.5))
+        p.addLine(to: CGPoint(x: w, y: h * 0.5))
+        p.addLine(to: CGPoint(x: w * 0.5, y: h))
+        p.addLine(to: CGPoint(x: 0, y: h * 0.5))
+        p.addLine(to: CGPoint(x: w * 0.3, y: h * 0.5))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A little framed picture of the room, where the things go back to.
+struct RoomThumb: View {
+    let art: String
+    var body: some View {
+        Image(uiImage: ArtStore.shared.room(art).0).resizable().scaledToFill()
+            .frame(width: 190, height: 92).clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(LinearGradient(colors: [Color(hex: 0xD99A55), Color(hex: 0x8A4B22)], startPoint: .top, endPoint: .bottom), lineWidth: 6))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 5) {
+                    Image(systemName: "house.fill").font(.system(size: 12, weight: .black))
+                    Text("مكانها في الغرفة").font(Theme.body(13, .heavy))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 3)
+                .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFA43A), Color(hex: 0xE06A10)], startPoint: .top, endPoint: .bottom)))
+                .overlay(Capsule().strokeBorder(Theme.night, lineWidth: 2))
+                .offset(y: 10)
+            }
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 3)
+            .padding(.bottom, 8)
     }
 }
 
 struct RescueButtonLabel<Badge: View>: View {
     let title: String
-    let fill: Color, edge: Color
     @ViewBuilder let badge: () -> Badge
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             badge()
-            VStack(alignment: .leading, spacing: -2) {
-                Text(title).font(Theme.body(17, .heavy)).foregroundStyle(.white.opacity(0.9))
-                StrokeText(text: "واصل", size: 26)
+            VStack(alignment: .leading, spacing: -4) {
+                Text(title).font(Theme.body(16, .heavy)).foregroundStyle(.white)
+                    .shadow(color: Theme.night.opacity(0.6), radius: 0, y: 1.5)
+                StrokeText(text: "واصل", size: 28)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16).frame(height: 66)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(edge).offset(y: 4))
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(fill))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
+        .padding(.horizontal, 18)
     }
 }
 

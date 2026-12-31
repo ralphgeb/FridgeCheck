@@ -89,67 +89,62 @@ struct CoinStore: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { close() }
-            VStack(spacing: 12) {
-                HStack {
-                    CoinPill(coins: progress.coins)
-                    Spacer()
-                    Button(action: close) {
-                        Image(systemName: "xmark").font(.system(size: 17, weight: .black)).foregroundStyle(.white)
-                            .frame(width: 40, height: 40).background(Circle().fill(Theme.red)).overlay(Circle().strokeBorder(Theme.night, lineWidth: 2.5))
-                    }.buttonStyle(.plain)
-                }
-                StrokeText(text: "متجر العملات", size: 40, fill: Theme.gold, stroke: Color(hex: 0x8A3A10), width: 4)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(Array(Shop.packs.enumerated()), id: \.1.id) { i, p in
-                        PackCard(pack: p, size: i, price: shop.price(p), busy: shop.busy == p.id) { Task { await shop.buy(p) } }
-                    }
-                }
-                Button { shop.watchForCoins() } label: {
-                    HStack(spacing: 10) {
-                        AdBadge(size: 30)
-                        Text("شاهد إعلان").font(Theme.body(19, .heavy)).foregroundStyle(.white)
+            Color.black.opacity(0.6).ignoresSafeArea().onTapGesture { close() }
+            VStack(spacing: 0) {
+                Ribbon(text: "متجر العملات", fill: [Color(hex: 0xFFD34D), Color(hex: 0xE89A12)]).zIndex(2).padding(.bottom, -16)
+                VStack(spacing: 12) {
+                    HStack {
+                        Button(action: close) { RoundGlossy(icon: "xmark", size: 40) }.buttonStyle(.plain)
                         Spacer()
-                        Text("+\(ar(Shop.adCoins))").font(Theme.body(20, .heavy)).foregroundStyle(.white)
-                        CoinIcon().frame(width: 26, height: 26)
+                        CoinPill(coins: progress.coins)
                     }
-                    .padding(.horizontal, 14).frame(height: 54)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x2F7BEA)))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
-                }.buttonStyle(.plain)
-                if let m = shop.message {
-                    Text(m).font(Theme.body(15, .heavy)).foregroundStyle(.white)
-                        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { shop.message = nil } }
+                    .padding(.top, 14)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 12) {
+                        ForEach(Array(Shop.packs.enumerated()), id: \.1.id) { i, p in
+                            PackCard(pack: p, size: i, price: shop.price(p), busy: shop.busy == p.id) { Task { await shop.buy(p) } }
+                        }
+                    }
+                    Button { shop.watchForCoins() } label: {
+                        HStack(spacing: 10) {
+                            AdBadge(size: 34)
+                            VStack(alignment: .leading, spacing: -3) {
+                                Text("عملات مجانية").font(Theme.body(14, .heavy)).foregroundStyle(.white.opacity(0.9))
+                                StrokeText(text: "شاهد إعلان", size: 22)
+                            }
+                            Spacer()
+                            HStack(spacing: 3) {
+                                StrokeText(text: "+\(ar(Shop.adCoins))", size: 24, fill: Theme.gold, stroke: Theme.night, width: 2.5)
+                                CoinIcon().frame(width: 30, height: 30)
+                            }
+                            .environment(\.layoutDirection, .leftToRight)
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .buttonStyle(GameButtonStyle(fill: Color(hex: 0x2F7BEA), edge: Color(hex: 0x1A4AA6), height: 64))
+                    if let m = shop.message {
+                        Text(m).font(Theme.body(15, .heavy)).foregroundStyle(.white)
+                            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { shop.message = nil } }
+                    }
                 }
+                .padding(.horizontal, 14).padding(.bottom, 12)
+                .background(
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hex: 0x0F2C66)).offset(y: 7)
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(LinearGradient(colors: [Color(hex: 0x3D7FDB), Color(hex: 0x24529F), Color(hex: 0x1B3E86)], startPoint: .top, endPoint: .bottom))
+                        StarPattern(color: .white.opacity(0.07), spacing: 44).clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.3), lineWidth: 2).padding(4)
+                        RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Theme.night, lineWidth: 3)
+                    }
+                )
+                .shadow(color: .black.opacity(0.4), radius: 10, y: 8)
             }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(LinearGradient(colors: [Color(hex: 0x2B5FB8), Color(hex: 0x1B3E86)], startPoint: .top, endPoint: .bottom)))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.night, lineWidth: 3))
-            .overlay(StarPatternOverlay().clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)).allowsHitTesting(false))
             .padding(.horizontal, 14)
         }
         .task { await shop.load() }
     }
 
     private func close() { withAnimation(.spring(response: 0.3)) { shop.open = false } }
-}
-
-/// A faint eight-pointed star lattice, for an Arabic feel on the store panel.
-struct StarPatternOverlay: View {
-    var body: some View {
-        Canvas { c, size in
-            let s: CGFloat = 46
-            var y: CGFloat = 0
-            while y < size.height + s {
-                var x: CGFloat = (Int(y / s) % 2 == 0) ? 0 : s / 2
-                while x < size.width + s {
-                    c.stroke(StarPattern.star(center: CGPoint(x: x, y: y), r: 13), with: .color(.white.opacity(0.07)), lineWidth: 1.5)
-                    x += s
-                }
-                y += s * 0.9
-            }
-        }
-    }
 }
 
 struct PackCard: View {
@@ -161,69 +156,53 @@ struct PackCard: View {
 
     var body: some View {
         Button(action: buy) {
-            VStack(spacing: 4) {
-                ZStack(alignment: .top) {
-                    CoinHeap(size: size).frame(height: 78).padding(.top, 14)
-                    if let t = pack.tag {
-                        Text(t).font(Theme.body(12, .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 8).padding(.vertical, 1)
-                            .background(Capsule().fill(Theme.red)).overlay(Capsule().strokeBorder(Theme.night, lineWidth: 1.5))
-                    }
+            VStack(spacing: 2) {
+                ZStack {
+                    // a soft glow behind the coins
+                    Circle().fill(RadialGradient(colors: [Color(hex: 0xFFF2B0), Color(hex: 0xFFF2B0).opacity(0)], center: .center, startRadius: 4, endRadius: 60))
+                        .frame(width: 130, height: 110)
+                    Image(uiImage: UIImage(named: "coins\(size).png") ?? UIImage()).resizable().scaledToFit()
+                        .frame(height: size == 3 ? 96 : 84)
                 }
-                HStack(spacing: 4) {
-                    Text(ar(pack.coins)).font(Theme.display(24)).foregroundStyle(Theme.goldDeep)
-                    CoinIcon().frame(width: 20, height: 20)
+                .frame(height: 100)
+                HStack(spacing: 3) {
+                    StrokeText(text: ar(pack.coins), size: 26, fill: Theme.gold, stroke: Color(hex: 0x6B3A04), width: 2.5)
+                    CoinIcon().frame(width: 22, height: 22)
                 }
                 .environment(\.layoutDirection, .leftToRight)
-                Text(pack.name).font(Theme.body(14, .heavy)).foregroundStyle(Theme.ink)
+                Text(pack.name).font(Theme.body(14, .heavy)).foregroundStyle(Theme.ink.opacity(0.85))
                 ZStack {
-                    if busy { ProgressView().tint(.white) } else {
-                        Text(price).font(Theme.body(18, .heavy)).foregroundStyle(.white)
-                    }
+                    if busy { ProgressView().tint(.white) } else { StrokeText(text: price, size: 20, width: 2.2) }
                 }
-                .frame(maxWidth: .infinity).frame(height: 36)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.green))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.greenDeep, lineWidth: 2))
+                .frame(maxWidth: .infinity).frame(height: 38)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(LinearGradient(colors: [Color(hex: 0x7EDB52), Color(hex: 0x3FA826)], startPoint: .top, endPoint: .bottom))
+                        .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.35)).frame(height: 10).padding(.horizontal, 8).padding(.top, 3) }
+                )
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(hex: 0x2A7016)).offset(y: 4))
+                .padding(.top, 4)
             }
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(hex: 0xFFF7EC)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
+            .padding(.horizontal, 9).padding(.top, 8).padding(.bottom, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: 0xFFFBF2), Color(hex: 0xFCE7C4)], startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(.white, lineWidth: 2).padding(3))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(hex: 0xC9965A)).offset(y: 5)
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5).offset(y: 5)))
+            .overlay(alignment: .top) {
+                if let t = pack.tag {
+                    Text(t).font(Theme.body(12, .heavy)).foregroundStyle(.white)
+                        .padding(.horizontal, 9).padding(.vertical, 2)
+                        .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xFF6B5E), Color(hex: 0xD8352C)], startPoint: .top, endPoint: .bottom)))
+                        .overlay(Capsule().strokeBorder(Theme.night, lineWidth: 1.8))
+                        .offset(y: -9)
+                }
+            }
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// Coins piled up: a few for the small pack, a chest for the biggest.
-struct CoinHeap: View {
-    let size: Int
-    var body: some View {
-        GeometryReader { g in
-            let c = min(g.size.width, g.size.height)
-            let coin = c * 0.36
-            ZStack {
-                if size >= 3 {
-                    // a chest with coins spilling over
-                    RoundedRectangle(cornerRadius: 6).fill(Color(hex: 0x8A4B22))
-                        .frame(width: c * 1.0, height: c * 0.5).offset(y: c * 0.2)
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.night, lineWidth: 2).frame(width: c * 1.0, height: c * 0.5).offset(y: c * 0.2))
-                    Rectangle().fill(Theme.gold).frame(width: c * 1.0, height: 5).offset(y: c * 0.1)
-                    Rectangle().fill(Theme.gold).frame(width: 9, height: c * 0.5).offset(y: c * 0.2)
-                }
-                ForEach(Array(spots.enumerated()), id: \.0) { _, p in
-                    CoinIcon().frame(width: coin, height: coin).offset(x: p.x * c, y: p.y * c)
-                }
-            }
-            .frame(width: g.size.width, height: g.size.height)
-        }
-    }
-    private var spots: [CGPoint] {
-        switch size {
-        case 0: return [CGPoint(x: -0.12, y: 0.12), CGPoint(x: 0.14, y: 0.1), CGPoint(x: 0, y: -0.08)]
-        case 1: return [CGPoint(x: -0.3, y: 0.16), CGPoint(x: 0, y: 0.18), CGPoint(x: 0.3, y: 0.16), CGPoint(x: -0.15, y: -0.02), CGPoint(x: 0.15, y: -0.02), CGPoint(x: 0, y: -0.2)]
-        case 2: return [CGPoint(x: -0.45, y: 0.18), CGPoint(x: -0.15, y: 0.2), CGPoint(x: 0.15, y: 0.2), CGPoint(x: 0.45, y: 0.18),
-                        CGPoint(x: -0.3, y: 0.0), CGPoint(x: 0, y: 0.0), CGPoint(x: 0.3, y: 0.0), CGPoint(x: -0.15, y: -0.18), CGPoint(x: 0.15, y: -0.18), CGPoint(x: 0, y: -0.34)]
-        default: return [CGPoint(x: -0.32, y: -0.06), CGPoint(x: -0.1, y: -0.12), CGPoint(x: 0.12, y: -0.1), CGPoint(x: 0.34, y: -0.05),
-                         CGPoint(x: -0.2, y: -0.26), CGPoint(x: 0.02, y: -0.3), CGPoint(x: 0.24, y: -0.24), CGPoint(x: -0.05, y: -0.44)]
-        }
     }
 }
