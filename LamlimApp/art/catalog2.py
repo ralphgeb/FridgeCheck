@@ -57,7 +57,7 @@ def shoe_section(u, top, hw, z0=0.0, n=14):
 
 def one_shoe(a, ox, oy, sp):
     top = sp['top']
-    us = [i * 0.16 for i in range(0, 181)]
+    us = [i * 0.45 for i in range(0, 65)]
     secs = []
     for u in us:
         hw = interp(HW, u)

@@ -72,12 +72,19 @@ def main():
         if f.startswith('i_'):
             os.remove(os.path.join(OUT, f))
     manifest = {}
+    import painted
+    skip = {c for c, _ in painted.SHEETS.values()}
     for iid, (cat, fn, size_cm) in CAT.items():
+        if cat in skip:
+            continue
         im, ox, oy = render_item(iid, cat, fn, size_cm)
         im.save(os.path.join(OUT, f'i_{iid}.png'), optimize=True)
         manifest[iid] = {'cat': cat, 'w': round(im.width / SCALE, 2), 'h': round(im.height / SCALE, 2), 'ax': round(ox, 2), 'ay': round(oy, 2), 'th': TH.get(iid, BASE.get(cat, 0))}
     with open(os.path.join(OUT, 'items.json'), 'w') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=0)
+    import painted
+    painted.main()                 # hand-painted items replace the drawn ones in their categories
+    manifest = json.load(open(os.path.join(OUT, 'items.json')))
     sheet(manifest)
     print(len(manifest), 'items')
 

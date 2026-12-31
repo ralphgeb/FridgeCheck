@@ -14,9 +14,9 @@ struct Room: Identifiable {
 enum Rooms {
     static let all: [Room] = [
         Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
-             cats: ["cushion", "blanket", "coffee", "fruit", "book", "electronics", "clock", "mug", "candle", "plant", "snack", "glasses", "perfume", "toy"]),
+             cats: ["cushion", "blanket", "coffee", "fruit", "book", "electronics", "games", "clock", "mug", "candle", "plant", "snack", "glasses", "perfume", "toy"]),
         Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
-             cats: ["clothes", "book", "cap", "ball", "electronics", "shoes", "snack", "clock", "mug", "glasses", "scarf", "perfume", "fruit", "blanket"]),
+             cats: ["clothes", "book", "cap", "ball", "games", "shoes", "snack", "clock", "mug", "glasses", "scarf", "perfume", "fruit", "blanket", "toy"]),
         Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
              cats: ["makeup", "hair", "toy", "bag", "candle", "scarf", "clothes", "cushion", "perfume", "mug", "book", "shoes", "glasses", "plant"]),
     ]
@@ -155,10 +155,16 @@ struct Level {
         var left: [(String, String)] = []
         // how many things each row holds side by side, and how much each row is wanted
         let avgL = wanted.map { length(store.item($0.1)) }.reduce(0, +) / CGFloat(max(1, wanted.count))
+        // how deep each row is (across the strip): things are scattered over the whole of it, not along one line
+        func depth(_ r: Row) -> CGFloat {
+            let S = info.surfaces[r.spot]
+            return (S.axis == "y" ? S.x1 - S.x0 : S.y1 - S.y0) / CGFloat(max(1, S.rows))
+        }
         let cap = rows.map { r -> Int in
             let S = info.surfaces[r.spot]
             if S.maxW > 0 { return 1 }
-            return max(1, Int((r.a1 - r.a0) / (avgL * (S.small ? 1.2 : 0.8))))
+            let along = max(1, Int((r.a1 - r.a0) / (avgL * (S.small ? 1.2 : 0.8))))
+            return along * max(1, Int(depth(r) / (avgL * 0.75)))
         }
         let rowWeight = rows.map { r -> CGFloat in
             let S = info.surfaces[r.spot]
@@ -185,10 +191,12 @@ struct Level {
         for (r, list) in assigned.enumerated() where !list.isEmpty {
             let S = info.surfaces[rows[r].spot]
             let step = (rows[r].a1 - rows[r].a0) / CGFloat(list.count)
+            let deep = max(0, depth(rows[r]) - 6)
             for (i, w) in list.enumerated() {
                 let art = store.item(w.1)
-                let along = rows[r].a0 + step * (CGFloat(i) + 0.5) + (rand() - 0.5) * step * 0.25
-                let p = point(rows[r], along: along, jitter: (rand() - 0.5) * 4)
+                // spread along the strip, but loosely, and anywhere across its depth, like things dropped there
+                let along = rows[r].a0 + step * (CGFloat(i) + 0.5) + (rand() - 0.5) * step * 0.7
+                let p = point(rows[r], along: along, jitter: (rand() - 0.5) * deep)
                 guard inBand(p, art) else { left.append(w); continue }
                 let flip = S.small || S.maxW > 0 ? S.axis == "y" : rng.next() % 2 == 0
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flip, under: nil, level: 0, root: p.x + p.y, spot: rows[r].spot))
@@ -203,7 +211,8 @@ struct Level {
             let art = store.item(w.1)
             let bases = placed.indices.filter { b in
                 let a = store.item(placed[b].art)
-                return a.thickness > 0 && (stackTop[b] ?? 0) == 0 && placed[b].level < 2 && !info.surfaces[placed[b].spot].small && info.surfaces[placed[b].spot].maxW == 0
+                // only on something flat and bigger than itself (a game box can go on a blanket, never a blanket on a game box)
+                return a.thickness > 0 && a.size.width >= art.size.width * 1.1 && (stackTop[b] ?? 0) == 0 && placed[b].level < 2 && !info.surfaces[placed[b].spot].small && info.surfaces[placed[b].spot].maxW == 0
             }
             if !bases.isEmpty && rand() < 0.75 {
                 let b = bases[Int(rng.next() % UInt64(bases.count))]
