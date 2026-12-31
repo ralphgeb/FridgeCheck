@@ -6,7 +6,7 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 
 ## Basics
 - SwiftUI, iOS 17, right-to-left Arabic. Fonts: Lalezar (titles) and Baloo Bhaijaan 2 (body), both OFL, in `Sources/Fonts`.
-- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 319 (Ralph's painted rooms, TestFlight-only restart in settings; before that 318: only hand-painted items, 17 kinds; one box of six per kind; curated, tilted, overlapping mess; level 1 tutorial then a hard start).
+- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 320 (three new rooms, 2 open baskets + a third by ad, 4 tray spaces + more by ad, the rescue screen, coin store, new music, pinch zoom; before that 319: Ralph's painted rooms, TestFlight-only restart in settings; before that 318: only hand-painted items, 17 kinds; one box of six per kind; curated, tilted, overlapping mess; level 1 tutorial then a hard start).
 - Numbers use Arabic-Indic digits via `ar(n)`.
 
 ## How it looks
@@ -24,6 +24,20 @@ every thing goes to the most open place across all spots (best of 28 random trie
 Then the top layer (things for the first boxes): one small thing resting on one bigger flat thing (`th` > 0), or tucked partly behind a neighbour. Never more than two high. Things that don't fit are left out and the boxes ask only for what's there.
 `Blockers` works out what lies over what from the pictures' pixels: you can only pick something with nothing lying over it (tapping a buried thing shows "فيه شي فوقه" and a sad face). Every level is played through by `Solver` when it is made, and re-rolled if it can't be won without boosters. Check with the `-check 1 -to 80` launch arguments (prints which levels are won).
 
+## Rooms
+Six rooms, five levels each, then they repeat: living 1–5, brother 6–10, sister 11–15, then three drawn by Claude with a Gulf touch (Ralph may paint them later): الديوانية `diwan` 16–20 (floor jalsa, dallah, brass tray), المطبخ `kitchen` 21–25 (zellige, fridge, counter, table and stools), الحوش `courtyard` 26–30 (fountain, palm, Sadu rug, bougainvillea).
+`room_<id>.json` also lists `blocks`: furniture boxes `{x0,x1,y0,y1,top}`. A thing whose picture would sit mostly behind or under a block is never placed there (cubbies excepted). Split furniture into a seat-height block and a taller back block so things on seats count as visible.
+A smaller room holds fewer kinds: `Level.make` tries the full number of kinds (24 seeds), then one fewer, and so on, up to five fewer, until the solver can win.
+
+## Money, ads and rescue
+- Only 2 baskets start open; the third opens by watching an ad. The tray has 4 open spaces (`Level.trayCap`), and each ad opens one more, up to 7 (`trayMax`).
+- When the tray fills, `RescuePanel` ("الصينية امتلت!") offers 3 things back for 900 coins, 1 for an ad, or give up.
+- `Ads.swift`: a 5-second stand-in ad (`-noads` skips it). There is no real ad SDK yet: put AdMob behind `Ads.shared.rewarded`.
+- `Shop.swift`: StoreKit 2 coin store, 4 consumables `com.ralphgeb.halo.coins500/1200/3500/8000` ($0.99/1.99/4.99/9.99), plus +50 coins for an ad. The products are created in App Store Connect by the "Lamlim – set up the coin packs" workflow (`tools/asc_coins_setup.py`, run by hand with input CREATE).
+- `art/coins.py` draws the coin, the four coin heaps and the ad badge.
+- Music (`Sound.swift` `composeTune`): 16 bars at 104 BPM, Ajam then Hijaz, qanun-like plucks, oud bass, darbuka and riq.
+- The room can be pinched to zoom (1–1.7×).
+
 ## Painted items
 Most categories now use hand-painted sheets from Ralph (`art/sheets/*.png`, transparent, a 5×2 grid). `art/painted.py` cuts them using their own transparency, scales each to its real size and replaces the drawn designs in that category (`SHEETS` lists names, sizes, flat ones and logo boxes to paint out: no real brand logos). `render.py` runs it at the end. Video games keep the drawn consoles too; girls' tees are their own kind (`tees`) for the girl's room.
 
@@ -40,4 +54,5 @@ Most categories now use hand-painted sheets from Ralph (`art/sheets/*.png`, tran
 - `zsh tools/upload.sh <build>`: archives and uploads to TestFlight.
 
 ## Launch arguments
-`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results).
+`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results), `-dump A -to B` (print layouts), `-store`, `-ad`, `-unlock`, `-noads`, `-zoom N`.
+The "Lamlim – screenshots of every level" workflow builds in CI, photographs levels 1–30 and the store/rescue screens, and commits contact sheets to `LamlimApp/screens/ci/` (run it by hand, or push a change to `tools/shots-ci.txt`).

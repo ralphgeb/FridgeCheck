@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 SIM=${SIM:-B59C1888-4D45-493F-A71C-A4EB69A533E6}   # iPhone 18 Pro
 APP=com.ralphgeb.halo
 swiftc -parse-as-library -o /tmp/lamlim-icon tools/make_icon.swift && /tmp/lamlim-icon Sources/Assets.xcassets/AppIcon.appiconset/icon.png > /dev/null
-/Users/ralphgeb/Projects/.tools/xcodegen/bin/xcodegen generate -q
+XG=/Users/ralphgeb/Projects/.tools/xcodegen/bin/xcodegen; [[ -x $XG ]] || XG=xcodegen
+$XG generate -q
 xcodebuild -project Lamlim.xcodeproj -scheme Lamlim -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd -quiet build 2>&1 | grep -E "\.swift:[0-9]+:[0-9]+: error" && exit 1 || true
 xcrun simctl boot $SIM 2>/dev/null || true
 xcrun simctl bootstatus $SIM -b > /dev/null
