@@ -19,7 +19,13 @@ Everything is in real centimetres: rooms draw at `ZOOM` points per cm (`art/room
 Needs `pip install resvg-py pillow`. Run the renderers in the cloud container, commit the images; the Mac only builds.
 
 ## How a level is made (`Levels.swift`)
-Boxes first (a few kinds, more boxes as levels go on), then the items. Things for the last boxes are laid down first, evenly along every spot's rows; things for the first boxes are piled on the flat soft things or squeezed in front of others, so they lie on top. `Blockers` works out what lies over what from the pictures' pixels: you can only pick something with nothing lying over it (tapping a buried thing shows "فيه شي فوقه" and a sad face). Every level is played through by `Solver` when it is made, and re-rolled if it can't be won without boosters. Check with the `-check 1 -to 80` launch arguments (prints which levels are won).
+Boxes first (a few kinds, more boxes as levels go on), then the items, placed like a set dresser, not tipped out of a bag:
+every thing goes to the most open place across all spots (best of 28 random tries, weighted by spot area), just touching its neighbours, so every surface gets a few.
+Then the top layer (things for the first boxes): one small thing resting on one bigger flat thing (`th` > 0), or tucked partly behind a neighbour. Never more than two high. Things that don't fit are left out and the boxes ask only for what's there.
+`Blockers` works out what lies over what from the pictures' pixels: you can only pick something with nothing lying over it (tapping a buried thing shows "فيه شي فوقه" and a sad face). Every level is played through by `Solver` when it is made, and re-rolled if it can't be won without boosters. Check with the `-check 1 -to 80` launch arguments (prints which levels are won).
+
+## Painted items
+Most categories now use hand-painted sheets from Ralph (`art/sheets/*.png`, transparent, a 5×2 grid). `art/painted.py` cuts them using their own transparency, scales each to its real size and replaces the drawn designs in that category (`SHEETS` lists names, sizes, flat ones and logo boxes to paint out: no real brand logos). `render.py` runs it at the end. Video games keep the drawn consoles too; girls' tees are their own kind (`tees`) for the girl's room.
 
 ## Files
 - `Levels.swift`: rooms (and which categories each uses), the seeded level generator that scatters items over surfaces, the board rules.
