@@ -53,7 +53,7 @@ struct Level {
     /// Level `index` (0-based), always the same for the same number. A few layouts are tried until
     /// one that can be won without boosters turns up.
     @MainActor static func make(_ index: Int) -> Level {
-        for salt in 0..<8 {
+        for salt in 0..<24 {
             let l = generate(index, salt: UInt64(salt))
             if LevelCheck.play(l).0 { return l }
         }
