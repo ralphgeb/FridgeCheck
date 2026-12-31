@@ -6,7 +6,7 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 
 ## Basics
 - SwiftUI, iOS 17, right-to-left Arabic. Fonts: Lalezar (titles) and Baloo Bhaijaan 2 (body), both OFL, in `Sources/Fonts`.
-- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 314.
+- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 315 (the redrawn version).
 - Numbers use Arabic-Indic digits via `ar(n)`.
 
 ## How it looks
