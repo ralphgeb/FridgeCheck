@@ -28,7 +28,7 @@ ARGS=(
   win38     "-level 38 -win"
   blocked   "-level 17 -blocked"
 )
-WAIT=(win 14 lose 6 midgame 6 win38 22 blocked 2.5)
+WAIT=(win 14 lose 6 midgame 6 win38 22 blocked 3.2)
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(home level1 level7 midgame win)
 for n in $NAMES; do
