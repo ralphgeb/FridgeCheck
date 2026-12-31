@@ -50,6 +50,7 @@ struct RoomLayer: View {
             let img = ArtStore.shared.room(model.level.room.art).0
             ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
+                GeometryReader { room in
                 ZStack(alignment: .topLeading) {
                     Image(uiImage: img).resizable().frame(width: info.w * k, height: info.h * k)
                     // markers for the look-around at the start of a new room
@@ -78,11 +79,19 @@ struct RoomLayer: View {
                 }
                 .frame(width: info.w * k, height: info.h * k)
                 .contentShape(Rectangle())
-                .gesture(SpatialTapGesture(coordinateSpace: .named("game")).onEnded { v in model.tap(at: v.location) })
+                // the tap is read on the room picture itself, so it always picks what is under the finger, wherever the room has slid to;
+                // where the room is on screen right now is read at the same moment, so the thing flies from where it lies
+                .gesture(SpatialTapGesture(coordinateSpace: .local).onEnded { v in
+                    model.pileOrigin = room.frame(in: .named("game")).origin
+                    model.pileScale = k
+                    model.tap(picture: CGPoint(x: v.location.x / k, y: v.location.y / k))
+                })
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("game")) } action: { f in
                     model.pileOrigin = f.origin
                     model.pileScale = k
                 }
+                }
+                .frame(width: info.w * k, height: info.h * k)
             }
             .defaultScrollAnchor(.center)
             .scrollBounceBehavior(.basedOnSize)

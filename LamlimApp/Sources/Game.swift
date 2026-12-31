@@ -106,9 +106,12 @@ final class GameModel: ObservableObject {
 
     // MARK: Playing
 
-    func tap(at screenPoint: CGPoint) {
+    func tap(at screenPoint: CGPoint) { tap(picture: reference(screenPoint)) }
+
+    /// A tap at a point on the room picture (picture points).
+    func tap(picture p: CGPoint) {
         guard state == .playing else { return }
-        guard let i = hit(reference(screenPoint)) else { return }
+        guard let i = hit(p) else { return }
         guard board.free(i) else { blockedTap(i); return }
         pick(i)
     }
@@ -152,7 +155,8 @@ final class GameModel: ObservableObject {
             if combo >= 3 && !fromMagnet { praise(combo) }
         case .tray:
             combo = 0
-            let slot = board.tray.count + board.trayIncoming - 1
+            // the space it will sit in: next to others of its kind, or after everything else
+            let slot = board.tray.lastIndex(where: { board.items[$0].kind == item.kind }).map { $0 + 1 } ?? board.tray.count + board.trayIncoming - 1
             fly(item.art, from: from, size: size, rotation: 0, to: traySlotCenter(slot), toSize: traySlotSize) { [weak self] in
                 guard let self else { return }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { self.board.land(inTray: i) }
@@ -208,6 +212,7 @@ final class GameModel: ObservableObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             var moving: [Int] = []
+            let before = self.board.tray
             withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) {
                 moving = self.board.replace(s)
                 self.basketGen[s] += 1
@@ -215,7 +220,8 @@ final class GameModel: ObservableObject {
             if self.board.slots[s] != nil { Sound.shared.play(.whoosh, volume: 0.6) }
             // things waiting in the tray jump into the new basket
             for (k, item) in moving.enumerated() {
-                let from = self.traySlotCenter(k)
+                // from the tray space it was sitting in
+                let from = self.traySlotCenter(before.firstIndex(of: item) ?? k)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.08) {
                     self.fly(self.board.items[item].art, from: from, size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 40) {
                         self.landBasket(s)
