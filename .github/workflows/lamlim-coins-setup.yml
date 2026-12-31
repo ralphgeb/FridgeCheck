@@ -1,0 +1,27 @@
+name: "Lamlim – set up the coin packs in App Store Connect"
+
+# Run by hand. Creates the four consumable coin packs (com.ralphgeb.halo.coins500/1200/3500/8000)
+# with names, availability, prices and review screenshots. Safe to run again.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type CREATE to set up the coin packs (a product ID can never be reused)
+        required: true
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.confirm == 'CREATE' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyjwt[crypto]==2.9.0" requests==2.32.3 pillow==10.4.0
+      - name: Set up coin packs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 LamlimApp/tools/asc_coins_setup.py

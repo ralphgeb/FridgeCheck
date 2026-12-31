@@ -154,7 +154,7 @@ struct TopBar: View {
     let coins: Int
     var onPause: () -> Void
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 5) {
             Button(action: onPause) {
                 Image(systemName: "gearshape.fill").font(.system(size: 19, weight: .black)).foregroundStyle(.white)
                     .frame(width: 40, height: 40)
@@ -803,13 +803,14 @@ struct RescuePanel: View {
                     }.buttonStyle(.plain)
                 }
                 .frame(width: 310)
-                Spacer()
                 HStack(spacing: 6) {
                     Image(systemName: "hand.tap.fill").foregroundStyle(.white)
                     Text("اضغط مطوّلاً لرؤية الغرفة").font(Theme.body(15, .heavy)).foregroundStyle(.white.opacity(0.9))
                 }
-                .padding(.bottom, 26)
+                .padding(.top, 4)
                 .allowsHitTesting(false)
+                Spacer()
+                Spacer()
             }
             .opacity(peek ? 0 : 1)
         }

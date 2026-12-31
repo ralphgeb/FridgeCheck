@@ -169,6 +169,7 @@ struct CoinPill: View {
             }
             Text(ar(coins)).font(Theme.body(20, .heavy)).foregroundStyle(.white).monospacedDigit()
                 .contentTransition(.numericText())
+                .lineLimit(1).fixedSize()
             CoinIcon().frame(width: 30, height: 30)
         }
         .padding(.leading, 14).padding(.trailing, 6).frame(height: 40)
