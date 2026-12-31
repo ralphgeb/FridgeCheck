@@ -34,6 +34,7 @@ struct GameScreen: View {
         case .won: WinPanel(model: model, onNext: onNext, onHome: onHome).transition(.opacity)
         case .lost: LosePanel(model: model, onRetry: onRetry, onHome: onHome).transition(.opacity)
         case .paused: PausePanel(model: model, onHome: onHome).transition(.opacity)
+        case .rescue: RescuePanel(model: model).transition(.opacity)
         case .playing: EmptyView()
         }
     }
@@ -176,7 +177,8 @@ struct TopBar: View {
             SmallBooster(icon: "arrow.uturn.backward", count: progress.undo, color: Theme.plum) { spend(\.undo) { model.useUndo() } }
             SmallBooster(icon: "sparkles", count: progress.magnet, color: Theme.red) { spend(\.magnet) { model.useMagnet() } }
             SmallBooster(icon: "plus", count: progress.slot, color: Theme.goldDeep, disabled: model.extraSlotUsed) { spend(\.slot) { model.useExtraSlot() } }
-            CoinPill(coins: coins)
+            Button { withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } } label: { CoinPill(coins: coins, plus: true) }
+                .buttonStyle(.plain)
         }
     }
 
@@ -254,7 +256,8 @@ struct BasketsRow: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { s in
-                BoxView(slot: s, basket: model.board.slots[s], bump: model.basketBump[s], sample: sample(s))
+                BoxView(slot: s, basket: model.board.slots[s], bump: model.basketBump[s], sample: sample(s),
+                        locked: s == 2 && model.board.thirdLocked, unlock: { model.unlockBasket() })
                     .id(model.basketGen[s])
                     .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .scale(scale: 0.3).combined(with: .opacity)))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("game")) } action: { model.basketFrames[s] = $0 }
@@ -275,11 +278,40 @@ struct BoxView: View {
     let basket: Basket?
     let bump: Int
     let sample: String?
+    var locked = false
+    var unlock: () -> Void = {}
     @State private var pulse = false
 
     var body: some View {
         ZStack {
-            if let b = basket {
+            if locked {
+                Button(action: unlock) {
+                    GeometryReader { g in
+                        let w = g.size.width, h = w * 104 / 120
+                        ZStack(alignment: .top) {
+                            Image(uiImage: UIImage(named: "basket\(slot % 3)_back.png") ?? UIImage()).resizable().frame(width: w, height: h)
+                            Image(uiImage: UIImage(named: "basket\(slot % 3)_front.png") ?? UIImage()).resizable().frame(width: w, height: h)
+                        }
+                        .saturation(0.15).opacity(0.75)
+                        .overlay(alignment: .center) {
+                            VStack(spacing: 3) {
+                                Image(systemName: "lock.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.4), radius: 2)
+                                HStack(spacing: 5) {
+                                    AdBadge(size: 22)
+                                    Text("افتح").font(Theme.body(15, .heavy)).foregroundStyle(Color(hex: 0x4A2A14))
+                                }
+                                .padding(.horizontal, 7).padding(.vertical, 2)
+                                .background(Capsule().fill(Color(hex: 0xFFF7E6)))
+                                .overlay(Capsule().strokeBorder(Color(hex: 0x4A2A14), lineWidth: 1.8))
+                            }
+                            .offset(y: h * 0.12)
+                        }
+                        .frame(width: w, height: g.size.height, alignment: .bottom)
+                    }
+                }
+                .buttonStyle(.plain)
+            } else if let b = basket {
                 GeometryReader { g in
                     let w = g.size.width, h = w * 104 / 120
                     ZStack(alignment: .top) {
@@ -343,10 +375,24 @@ struct TrayView: View {
     var body: some View {
         let cap = model.board.trayCap
         HStack(spacing: 5) {
-            ForEach(0..<cap, id: \.self) { i in
+            ForEach(0..<max(cap, Level.trayMax), id: \.self) { i in
                 ZStack {
+                    if i >= cap {
+                        // locked: watch an ad to open it
+                        Button { model.unlockTraySpace() } label: {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex: 0xD9D2CC))
+                                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(hex: 0xB5ABA3), lineWidth: 1.5))
+                                Image(systemName: "lock.fill").font(.system(size: 15, weight: .black)).foregroundStyle(Color(hex: 0x8C817A))
+                                    .offset(y: -5)
+                                AdBadge(size: 17).offset(y: 12)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    } else {
                     RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex: 0xF4DAD6))
                         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(hex: 0xD9B3AE), lineWidth: 1.5))
+                    }
                     if i < model.board.tray.count {
                         Image(uiImage: ArtStore.shared.item(model.board.items[model.board.tray[i]].art).image)
                             .resizable().scaledToFit().padding(4)
@@ -663,35 +709,18 @@ struct WinPanel: View {
 
 struct LosePanel: View {
     @ObservedObject var model: GameModel
-    @ObservedObject var progress = Progress.shared
     var onRetry: () -> Void
     var onHome: () -> Void
     var body: some View {
         ZStack {
             Color.black.opacity(0.5).ignoresSafeArea()
             VStack(spacing: 14) {
-                StrokeText(text: "الصينية امتلت!", size: 46, fill: .white, stroke: Theme.redDeep, width: 4)
+                StrokeText(text: "ما خلصت!", size: 50, fill: .white, stroke: Theme.redDeep, width: 4)
                 Panel {
                     VStack(spacing: 12) {
-                        Text("خذ خانة زيادة وكمّل؟").font(Theme.body(20, .heavy)).foregroundStyle(Theme.ink)
-                        Button {
-                            if progress.slot > 0 { progress.slot -= 1; model.addSlot() }
-                            else if progress.coins >= 120 { withAnimation { progress.coins -= 120 }; model.addSlot() }
-                            else { Haptics.fail() }
-                        } label: {
-                            HStack(spacing: 8) {
-                                StrokeText(text: "كمّل", size: 28)
-                                if progress.slot > 0 {
-                                    Text("(\(ar(progress.slot)) خانة)").font(Theme.body(15, .heavy)).foregroundStyle(.white)
-                                } else {
-                                    HStack(spacing: 3) { Text("١٢٠").font(Theme.body(17, .heavy)).foregroundStyle(.white); CoinIcon().frame(width: 22, height: 22) }
-                                }
-                            }
-                        }
-                        .buttonStyle(GameButtonStyle())
-                        .opacity(progress.slot > 0 || progress.coins >= 120 ? 1 : 0.5)
-                        Button(action: onRetry) { StrokeText(text: "من جديد", size: 26) }
-                            .buttonStyle(GameButtonStyle(fill: Theme.teal, edge: Theme.tealDeep, height: 56))
+                        Text("الصينية امتلت. جرّب مرة ثانية؟").font(Theme.body(19, .heavy)).foregroundStyle(Theme.ink)
+                        Button(action: onRetry) { StrokeText(text: "من جديد", size: 28) }
+                            .buttonStyle(GameButtonStyle())
                         Button(action: onHome) { Text("الرئيسية").font(Theme.body(18, .heavy)).foregroundStyle(Theme.tealDeep) }
                             .buttonStyle(.plain)
                     }
@@ -700,6 +729,111 @@ struct LosePanel: View {
                 .frame(width: 310)
             }
         }
+    }
+}
+
+/// The tray filled up: before losing, send a few things back to the room and keep going
+/// (one for watching an ad, three for coins). Hold anywhere to peek at the room.
+struct RescuePanel: View {
+    @ObservedObject var model: GameModel
+    @ObservedObject var progress = Progress.shared
+    @State private var peek = false
+    @State private var appear = false
+
+    var body: some View {
+        let tray = model.board.tray
+        ZStack {
+            Color.black.opacity(peek ? 0 : 0.6).ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onLongPressGesture(minimumDuration: 0.15, maximumDistance: 60, pressing: { p in withAnimation(.easeOut(duration: 0.15)) { peek = p } }, perform: {})
+            VStack(spacing: 14) {
+                HStack {
+                    Button { model.giveUp() } label: {
+                        Image(systemName: "xmark").font(.system(size: 18, weight: .black)).foregroundStyle(.white)
+                            .frame(width: 42, height: 42).background(Circle().fill(Theme.red)).overlay(Circle().strokeBorder(Theme.night, lineWidth: 2.5))
+                    }.buttonStyle(.plain)
+                    Spacer()
+                    Button { withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } } label: { CoinPill(coins: progress.coins, plus: true) }
+                        .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 16)
+                Spacer()
+                StrokeText(text: "الصينية امتلت!", size: 50, fill: .white, stroke: Theme.redDeep, width: 4)
+                    .scaleEffect(appear ? 1 : 0.5)
+                // what's in the tray, and where it goes: back into the room
+                VStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        ForEach(Array(tray.enumerated()), id: \.1) { k, i in
+                            Image(uiImage: ArtStore.shared.item(model.board.items[i].art).image).resizable().scaledToFit()
+                                .padding(3).frame(width: 40, height: 40)
+                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex: 0xF4DAD6)))
+                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(k >= tray.count - 3 ? Theme.goldDeep : Color(hex: 0xD9B3AE), lineWidth: k >= tray.count - 3 ? 2.5 : 1.5))
+                        }
+                    }
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .padding(6)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hex: 0xFFF7EC)))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0x1F66D1), lineWidth: 3))
+                    Image(systemName: "arrow.down").font(.system(size: 30, weight: .black)).foregroundStyle(Theme.gold)
+                        .shadow(color: .black.opacity(0.4), radius: 2)
+                    HStack(spacing: 8) {
+                        Image(systemName: "house.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+                        Text("ترجع مكانها في الغرفة").font(Theme.body(17, .heavy)).foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 16).frame(height: 44)
+                    .background(Capsule().fill(Color(hex: 0xF08A24)))
+                    .overlay(Capsule().strokeBorder(Theme.night, lineWidth: 2.5))
+                }
+                VStack(spacing: 12) {
+                    Button { model.rescueWithAd() } label: {
+                        RescueButtonLabel(title: "رجّع غرض واحد", fill: Color(hex: 0x2F7BEA), edge: Color(hex: 0x1C4FA8)) {
+                            AdBadge(size: 30)
+                        }
+                    }.buttonStyle(.plain)
+                    Button {
+                        if !model.rescueWithCoins() { Haptics.fail(); withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } }
+                    } label: {
+                        RescueButtonLabel(title: "رجّع ٣ أغراض", fill: Theme.green, edge: Theme.greenDeep) {
+                            HStack(spacing: 3) {
+                                Text(ar(GameModel.rescueCoins)).font(Theme.body(18, .heavy)).foregroundStyle(.white)
+                                CoinIcon().frame(width: 24, height: 24)
+                            }
+                            .environment(\.layoutDirection, .leftToRight)
+                        }
+                    }.buttonStyle(.plain)
+                }
+                .frame(width: 310)
+                Spacer()
+                HStack(spacing: 6) {
+                    Image(systemName: "hand.tap.fill").foregroundStyle(.white)
+                    Text("اضغط مطوّلاً لرؤية الغرفة").font(Theme.body(15, .heavy)).foregroundStyle(.white.opacity(0.9))
+                }
+                .padding(.bottom, 26)
+                .allowsHitTesting(false)
+            }
+            .opacity(peek ? 0 : 1)
+        }
+        .onAppear { withAnimation(.spring(response: 0.4, dampingFraction: 0.55)) { appear = true } }
+    }
+}
+
+struct RescueButtonLabel<Badge: View>: View {
+    let title: String
+    let fill: Color, edge: Color
+    @ViewBuilder let badge: () -> Badge
+    var body: some View {
+        HStack(spacing: 10) {
+            badge()
+            VStack(alignment: .leading, spacing: -2) {
+                Text(title).font(Theme.body(17, .heavy)).foregroundStyle(.white.opacity(0.9))
+                StrokeText(text: "واصل", size: 26)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16).frame(height: 66)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(edge).offset(y: 4))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(fill))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
     }
 }
 

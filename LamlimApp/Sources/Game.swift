@@ -28,7 +28,7 @@ struct Pop: Identifiable, Equatable {
 
 @MainActor
 final class GameModel: ObservableObject {
-    enum State { case playing, won, lost, paused }
+    enum State { case playing, won, lost, paused, rescue }
 
     let level: Level
     @Published var board: Board
@@ -218,17 +218,20 @@ final class GameModel: ObservableObject {
                 self.basketGen[s] += 1
             }
             if self.board.slots[s] != nil { Sound.shared.play(.whoosh, volume: 0.6) }
-            // things waiting in the tray jump into the new basket
-            for (k, item) in moving.enumerated() {
-                // from the tray space it was sitting in
-                let from = self.traySlotCenter(before.firstIndex(of: item) ?? k)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.08) {
-                    self.fly(self.board.items[item].art, from: from, size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 40) {
-                        self.landBasket(s)
-                    }
+            self.jump(moving, from: before, into: s)
+            if self.board.cleared { self.win() } else { self.checkStuck() }
+        }
+    }
+
+    /// Things waiting in the tray jump into a new basket, each from the tray space it was sitting in.
+    private func jump(_ moving: [Int], from before: [Int], into s: Int) {
+        for (k, item) in moving.enumerated() {
+            let from = traySlotCenter(before.firstIndex(of: item) ?? k)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.08) {
+                self.fly(self.board.items[item].art, from: from, size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 40) {
+                    self.landBasket(s)
                 }
             }
-            if self.board.cleared { self.win() } else { self.checkStuck() }
         }
     }
 
@@ -238,7 +241,7 @@ final class GameModel: ObservableObject {
             guard self.state == .playing, self.board.stuck, self.flights.isEmpty else { return }
             Sound.shared.play(.fail)
             Haptics.fail()
-            withAnimation(.spring) { self.state = .lost }
+            withAnimation(.spring) { self.state = .rescue }
         }
     }
 
@@ -370,10 +373,71 @@ final class GameModel: ObservableObject {
         return true
     }
 
-    /// Continue after the tray filled up: one more space and keep going.
+    /// One more tray space.
     func addSlot() {
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { board.trayCap = min(10, board.trayCap + 1) }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { board.trayCap = min(Level.trayMax + 1, board.trayCap + 1) }
         Sound.shared.play(.unlock)
-        if state == .lost { withAnimation(.spring) { state = .playing } }
+        Haptics.success()
+        if state == .rescue { withAnimation(.spring) { state = .playing } }
     }
+
+    // MARK: Watching an ad to open things up
+
+    /// A locked tray space: watch an ad, it opens.
+    func unlockTraySpace() {
+        guard board.trayCap < Level.trayMax else { return }
+        Ads.shared.rewarded { [weak self] in self?.addSlot() }
+    }
+
+    /// The third basket: watch an ad, it opens and takes the next box in line.
+    func unlockBasket() {
+        guard board.thirdLocked else { return }
+        Ads.shared.rewarded { [weak self] in
+            guard let self else { return }
+            let before = self.board.tray
+            var moving: [Int] = []
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) {
+                moving = self.board.unlockThird()
+                self.basketGen[2] += 1
+            }
+            Sound.shared.play(.unlock)
+            Haptics.success()
+            self.jump(moving, from: before, into: 2)
+        }
+    }
+
+    // MARK: The tray filled up: send some things back to the room and keep going
+
+    static let rescueCoins = 900
+
+    /// Puts the last `n` things in the tray back where they were lying, and play goes on.
+    func giveBack(_ n: Int) {
+        let before = board.tray
+        var back: [Int] = []
+        withAnimation(.spring(response: 0.35)) { back = board.giveBack(n); state = .playing }
+        lastTrayItem = nil
+        Sound.shared.play(.whoosh)
+        for (k, i) in back.enumerated() {
+            let from = traySlotCenter(before.firstIndex(of: i) ?? 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2 + Double(k) * 0.1) {
+                self.fly(self.board.items[i].art, from: from, size: self.traySlotSize, rotation: 0, to: self.screenCenter(i), toSize: self.screenSize(i)) {
+                    withAnimation(.spring(response: 0.3)) { self.board.present[i] = true }
+                }
+            }
+        }
+        scheduleHint()
+    }
+
+    func rescueWithAd() { Ads.shared.rewarded { [weak self] in self?.giveBack(1) } }
+
+    /// Returns false if there aren't enough coins (the store opens instead).
+    func rescueWithCoins() -> Bool {
+        guard Progress.shared.coins >= Self.rescueCoins else { return false }
+        withAnimation { Progress.shared.coins -= Self.rescueCoins }
+        Sound.shared.play(.coin)
+        giveBack(3)
+        return true
+    }
+
+    func giveUp() { withAnimation(.spring) { state = .lost } }
 }

@@ -159,8 +159,14 @@ struct Panel<Content: View>: View {
 /// The coin counter pill used on every screen.
 struct CoinPill: View {
     let coins: Int
+    var plus = false            // shows a green + (it opens the store)
     var body: some View {
         HStack(spacing: 6) {
+            if plus {
+                Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(.white)
+                    .frame(width: 22, height: 22).background(Circle().fill(Theme.green)).overlay(Circle().strokeBorder(Theme.night, lineWidth: 1.5))
+                    .padding(.leading, -8)
+            }
             Text(ar(coins)).font(Theme.body(20, .heavy)).foregroundStyle(.white).monospacedDigit()
                 .contentTransition(.numericText())
             CoinIcon().frame(width: 30, height: 30)

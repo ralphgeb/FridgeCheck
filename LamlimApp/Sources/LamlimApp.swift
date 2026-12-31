@@ -17,6 +17,7 @@ struct Root: View {
     enum Screen: Equatable { case home, game(Int, Int) }      // level, attempt (a new attempt rebuilds the game)
     @State private var screen: Screen = .home
     @State private var attempt = 0
+    @ObservedObject private var shop = Shop.shared
 
     var body: some View {
         ZStack {
@@ -29,8 +30,11 @@ struct Root: View {
                     .id("\(lv)-\(a)")
                     .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
             }
+            if shop.open { CoinStore().transition(.opacity.combined(with: .scale(scale: 0.92))).zIndex(50) }
+            AdOverlay().zIndex(60)
         }
         .onAppear {
+            if Demo.args.contains("-store") { shop.open = true }
             if let a = Demo.value("-check"), let b = Demo.value("-to") { LevelCheck.run(a, b); exit(0) }
             Sound.shared.start()
             if let lv = Demo.startLevel { screen = .game(lv, 0) }
@@ -71,6 +75,8 @@ enum Demo {
                 m.blunder(12)
             }
         }
+        if args.contains("-ad") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { m.unlockBasket() } }
+        if args.contains("-unlock") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { m.unlockBasket(); m.unlockTraySpace() } }
         return m
     }
 }

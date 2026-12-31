@@ -24,7 +24,7 @@ struct HomeView: View {
 
             VStack(spacing: 12) {
                 HStack {
-                    CoinPill(coins: progress.coins)
+                    Button { withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } } label: { CoinPill(coins: progress.coins, plus: true) }.buttonStyle(.plain)
                     Spacer()
                     Button { settings = true } label: {
                         Image(systemName: "gearshape.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
