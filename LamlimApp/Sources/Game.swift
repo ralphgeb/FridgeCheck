@@ -71,8 +71,8 @@ final class GameModel: ObservableObject {
         let it = board.items[i], art = ArtStore.shared.item(it.art), z = roomInfo.zoom * Self.itemScale
         return CGRect(x: it.pos.x - art.anchor.x * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
     }
-    /// Items are drawn a bit larger than life, like in a picture book, so they are easy to see and tap.
-    static let itemScale: CGFloat = 1.55
+    /// Items share the room's real scale (centimetres), drawn a little larger than life so they are easy to see and tap.
+    static let itemScale: CGFloat = 1.3
     func screenCenter(_ i: Int) -> CGPoint { let f = frame(i); return screen(CGPoint(x: f.midX, y: f.midY)) }
     func screenSize(_ i: Int) -> CGFloat { let f = frame(i); return max(f.width, f.height) * pileScale }
 

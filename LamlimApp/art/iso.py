@@ -134,14 +134,26 @@ class Art:
         self.out.append(f'<g transform="{tr}">' + ''.join(sub.out) + '</g>')
 
     # ---------- solids ----------
-    def box(self, x, y, z, w, d, h, col, top=None, left=None, right=None, sw=None):
-        """An axis-aligned box from (x,y,z) with size w (x) d (y) h (z)."""
+    def box(self, x, y, z, w, d, h, col, top=None, left=None, right=None, sw=None, bevel=True):
+        """An axis-aligned box from (x,y,z) with size w (x) d (y) h (z).
+        Faces get a soft top-to-bottom shading and the edges facing the light a thin bright rim, like painted game art."""
         top = top or shade(col, 1.12)
         left = left or col
         right = right or shade(col, 0.8)
-        self.face([(x, y + d, z), (x + w, y + d, z), (x + w, y + d, z + h), (x, y + d, z + h)], left, ink(col), sw)
-        self.face([(x + w, y, z), (x + w, y + d, z), (x + w, y + d, z + h), (x + w, y, z + h)], right, ink(col), sw)
+        lf = self.grad([(0, shade(left, 1.08)), (1, shade(left, 0.94))], 0, 0, 0, 1) if h > 4 else left
+        rf = self.grad([(0, shade(right, 1.06)), (1, shade(right, 0.92))], 0, 0, 0, 1) if h > 4 else right
+        self.face([(x, y + d, z), (x + w, y + d, z), (x + w, y + d, z + h), (x, y + d, z + h)], lf, ink(col), sw)
+        self.face([(x + w, y, z), (x + w, y + d, z), (x + w, y + d, z + h), (x + w, y, z + h)], rf, ink(col), sw)
         self.face([(x, y, z + h), (x + w, y, z + h), (x + w, y + d, z + h), (x, y + d, z + h)], top, ink(col), sw)
+        if bevel and min(w, d) > 2.5:
+            e = min(1.4, min(w, d) * 0.12)
+            hl = shade(top, 1.6)
+            lw = (sw or self.lw) * 1.3
+            self.line3([(x + e, y + d - e, z + h), (x + w - e, y + d - e, z + h), (x + w - e, y + e, z + h)], hl, lw, 0.85)
+            if h > 3:
+                e2 = min(1.2, w * 0.1)
+                self.line3([(x + w - e2, y + d, z + h - e2), (x + w - e2, y + d, z + min(h * 0.55, h - e2))], hl, lw * 0.8, 0.45)
+                self.line3([(x + e2, y + d, z + h - e2 * 0.8), (x + w - e2, y + d, z + h - e2 * 0.8)], hl, lw * 0.8, 0.35)
 
     def rbox(self, x, y, z, w, d, h, col, r=3, top=None, sw=None, steps=5):
         """A box with rounded vertical edges (looks soft and plastic)."""
@@ -166,6 +178,11 @@ class Art:
         d = (f'M{cx - rx:.2f},{cy - h:.2f} L{cx - rx:.2f},{cy:.2f} A{rx:.2f},{ry:.2f} 0 0 0 {cx + rx:.2f},{cy:.2f} '
              f'L{cx + rx:.2f},{cy - h:.2f} Z')
         self.path(d, g, ink(col), sw)
+        if h > 2.5 and rx > 2:
+            # a soft glint down the lit side
+            u0, u1 = cx - rx * 0.62, cx - rx * 0.42
+            self.path(f'M{u0:.2f},{cy - h + ry * 0.9:.2f} L{u1:.2f},{cy - h + ry * 0.98:.2f} L{u1:.2f},{cy + ry * 0.6:.2f} L{u0:.2f},{cy + ry * 0.45:.2f} Z',
+                      '#ffffff', None, op=0.28)
         self.ellipse(cx, cy - h, rx, ry, top, ink(col), sw)
         return cx, cy - h, rx, ry
 

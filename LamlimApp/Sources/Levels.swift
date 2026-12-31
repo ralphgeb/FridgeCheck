@@ -51,7 +51,7 @@ struct Level {
         let (_, info) = store.room(room.art)
 
         // which kinds of things, and how many baskets of each
-        let nCats = min(room.cats.count, index == 0 ? 3 : 4 + index / 2 + (hard ? 1 : 0))
+        let nCats = min(room.cats.count, index == 0 ? 3 : 4 + min(index / 3, 3) + (hard ? 1 : 0))
         let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         var baskets: [BasketSpec] = []
         for c in cats {
@@ -83,33 +83,45 @@ struct Level {
         struct Placed { let x, y, z: CGFloat; let surface: Int }
         var placed: [Placed] = []
         let surf = info.surfaces
-        let weights = surf.map { ($0.x1 - $0.x0) * ($0.y1 - $0.y0) * $0.w }
-        let total = weights.reduce(0, +)
-        let capacity = surf.map { max(2, Int(($0.x1 - $0.x0) * ($0.y1 - $0.y0) / 420)) }
+        // only the part of each surface you can see between the boxes at the top and the buttons at the bottom counts
+        func visible(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> Bool {
+            let py = info.picture(x: x, y: y, z: z).y
+            return py > info.h * 0.37 && py < info.h * 0.74
+        }
+        let seen: [CGFloat] = surf.map { S in
+            var n = 0
+            for i in 0..<8 { for j in 0..<8 {
+                if visible(S.x0 + (S.x1 - S.x0) * (CGFloat(i) + 0.5) / 8, S.y0 + (S.y1 - S.y0) * (CGFloat(j) + 0.5) / 8, S.z) { n += 1 }
+            } }
+            return CGFloat(n) / 64
+        }
+        let weights = surf.indices.map { (surf[$0].x1 - surf[$0].x0) * (surf[$0].y1 - surf[$0].y0) * surf[$0].w * seen[$0] }
+        let total = max(1, weights.reduce(0, +))
+        // roughly how many things fit on each surface without hiding each other
+        let capacity = surf.indices.map { Int((surf[$0].x1 - surf[$0].x0) * (surf[$0].y1 - surf[$0].y0) * seen[$0] / 800) }
         var used = Array(repeating: 0, count: surf.count)
         var result: [(String, String, Placed)] = []
         for (cat, art) in wanted {
             // pick a surface by size and taste, skipping ones that are already full
             let open = surf.indices.map { k in used[k] < capacity[k] ? weights[k] : 0 }
             let openTotal = open.reduce(0, +)
+            let w = openTotal > 0 ? open : weights
             var r = CGFloat(rng.next() % 10_000) / 10_000 * (openTotal > 0 ? openTotal : total)
             var s = 0
-            let w = openTotal > 0 ? open : weights
-            while s < surf.count - 1 && r > w[s] { r -= w[s]; s += 1 }
+            while s < surf.count - 1 && (r > w[s] || w[s] == 0) { r -= w[s]; s += 1 }
             used[s] += 1
             let S = surf[s]
             var best: Placed?
             var bestGap: CGFloat = -1
-            for _ in 0..<24 {
-                let x = S.x0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.x1 - S.x0 - 10)
-                let y = S.y0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.y1 - S.y0 - 10)
-                // stay clear of the buttons along the bottom of the screen
-                if info.picture(x: x, y: y, z: S.z).y > info.h * 0.74 { continue }
-                let gap = placed.filter { $0.surface == s }.map { hypot($0.x - x, $0.y - y) }.min() ?? 999
+            for _ in 0..<40 {
+                let x = S.x0 + CGFloat(rng.next() % 1000) / 1000 * (S.x1 - S.x0)
+                let y = S.y0 + CGFloat(rng.next() % 1000) / 1000 * (S.y1 - S.y0)
+                if !visible(x, y, S.z) { continue }
+                let gap = placed.map { hypot($0.x - x, $0.y - y) + abs($0.z - S.z) }.min() ?? 999
                 if gap > bestGap { bestGap = gap; best = Placed(x: x, y: y, z: S.z, surface: s) }
-                if gap > 30 { break }
+                if gap > 34 { break }
             }
-            let spot = best ?? Placed(x: (S.x0 + S.x1) / 2, y: S.y0 + 4, z: S.z, surface: s)
+            let spot = best ?? Placed(x: (S.x0 + S.x1) / 2, y: (S.y0 + S.y1) / 2, z: S.z, surface: s)
             placed.append(spot)
             result.append((cat, art, spot))
         }
