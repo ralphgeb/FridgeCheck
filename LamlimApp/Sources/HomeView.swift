@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Home: the room you're tidying, clean and calm, with a big button to play.
 struct HomeView: View {
     @ObservedObject var progress = Progress.shared
     var onPlay: (Int) -> Void
@@ -9,70 +10,52 @@ struct HomeView: View {
 
     var body: some View {
         let room = Rooms.room(forLevel: progress.level)
-        let inRoom = progress.level % Rooms.levelsPerRoom
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x1BB5AE), Theme.tealDark], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            StarPattern(color: .white.opacity(0.07), spacing: 64).ignoresSafeArea()
-            FloatingThings().ignoresSafeArea().allowsHitTesting(false)
+            GeometryReader { g in
+                let (img, info) = ArtStore.shared.room(room.art)
+                let k = g.size.height / info.h
+                Image(uiImage: img).resizable()
+                    .frame(width: info.w * k, height: info.h * k)
+                    .position(x: g.size.width / 2, y: g.size.height / 2)
+            }
+            .ignoresSafeArea()
+            LinearGradient(colors: [.black.opacity(0.25), .clear, .clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea().allowsHitTesting(false)
 
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 HStack {
+                    CoinPill(coins: progress.coins)
+                    Spacer()
                     Button { settings = true } label: {
                         Image(systemName: "gearshape.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
-                            .frame(width: 46, height: 46).background(Circle().fill(Theme.teal)).overlay(Circle().strokeBorder(Theme.night, lineWidth: 3))
+                            .frame(width: 46, height: 46)
+                            .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x3AA0FF), Color(hex: 0x1C63D6)], startPoint: .top, endPoint: .bottom)))
+                            .overlay(Circle().strokeBorder(Color(hex: 0x0E3A8A), lineWidth: 2.5))
                     }.buttonStyle(.plain)
-                    Spacer()
-                    CoinPill(coins: progress.coins)
                 }
                 .padding(.horizontal, 18)
 
-                VStack(spacing: -18) {
-                    StrokeText(text: "لملم", size: 110, fill: Theme.gold, width: 5)
+                VStack(spacing: -16) {
+                    StrokeText(text: "لملم", size: 104, fill: Theme.gold, width: 5)
                         .rotationEffect(.degrees(bob ? -2 : 2))
                     StrokeText(text: "رتّب الفوضى!", size: 26, width: 2.5)
                 }
-                .padding(.top, 4)
 
-                // the room you're on
-                Panel(fill: .white, edge: Color(hex: 0xD7E6E4)) {
-                    VStack(spacing: 10) {
-                        RoomBackdrop(style: room.style)
-                            .frame(height: 170)
-                            .overlay(RoomPreviewPile(room: room))
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.night, lineWidth: 3))
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(room.name).font(Theme.display(26)).foregroundStyle(Theme.ink)
-                                Text(room.subtitle).font(Theme.body(15, .bold)).foregroundStyle(Theme.ink.opacity(0.6))
-                            }
-                            Spacer()
-                            HStack(spacing: 5) {
-                                ForEach(0..<Rooms.levelsPerRoom, id: \.self) { k in
-                                    let idx = progress.level - inRoom + k
-                                    Circle().fill(k < inRoom ? Theme.gold : k == inRoom ? Theme.teal : Color.gray.opacity(0.25))
-                                        .frame(width: k == Rooms.levelsPerRoom - 1 ? 18 : 13, height: k == Rooms.levelsPerRoom - 1 ? 18 : 13)
-                                        .overlay(Circle().strokeBorder(Theme.night, lineWidth: 2))
-                                        .overlay { if Level.isHard(idx) { Text("🔥").font(.system(size: 9)) } }
-                                }
-                            }
-                        }
-                    }
-                    .padding(12)
+                Spacer()
+
+                VStack(spacing: 2) {
+                    Text(room.name).font(Theme.display(30)).foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+                    Text(room.subtitle).font(Theme.body(16, .heavy)).foregroundStyle(.white.opacity(0.95))
+                        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
                 }
-                .padding(.horizontal, 22)
 
                 Button { onPlay(progress.level) } label: {
-                    VStack(spacing: -8) {
-                        StrokeText(text: "العب", size: 40)
-                        Text("المستوى \(ar(progress.level + 1))").font(Theme.body(17, .heavy)).foregroundStyle(.white)
-                    }
+                    StrokeText(text: "المستوى \(ar(progress.level + 1))", size: 38, stroke: Color(hex: 0x1D6B1F))
                 }
-                .buttonStyle(GameButtonStyle(height: 84, radius: 28))
-                .padding(.horizontal, 40)
-                .scaleEffect(bob ? 1.03 : 1)
-
-                Spacer(minLength: 0)
+                .buttonStyle(GameButtonStyle(height: 80, radius: 26))
+                .padding(.horizontal, 60)
+                .scaleEffect(bob ? 1.04 : 1)
 
                 HStack(spacing: 14) {
                     HomeTile(emoji: "🎁", title: "هدية اليوم", badge: progress.giftReady) {
@@ -83,10 +66,9 @@ struct HomeView: View {
                         } else { Haptics.fail() }
                     }
                     HomeTile(emoji: "🔥", title: progress.streak > 0 ? "سلسلة \(ar(progress.streak)) يوم" : "ابدأ سلسلة", badge: false) {}
-                    HomeTile(emoji: "🏠", title: "الغرف \(ar(min(progress.level / Rooms.levelsPerRoom + 1, Rooms.all.count)))/\(ar(Rooms.all.count))", badge: false) {}
                 }
-                .padding(.horizontal, 18)
-                RoomsStrip(current: progress.level / Rooms.levelsPerRoom).padding(.bottom, 6)
+                .padding(.horizontal, 40)
+                .padding(.bottom, 10)
             }
             .padding(.top, 8)
 
@@ -94,20 +76,6 @@ struct HomeView: View {
         }
         .sheet(isPresented: $settings) { SettingsSheet().presentationDetents([.medium]) }
         .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { bob = true } }
-    }
-}
-
-/// A few items from the room scattered over its preview, so you can see what kind of mess is waiting.
-struct RoomPreviewPile: View {
-    let room: Room
-    var body: some View {
-        GeometryReader { g in
-            ForEach(Array(room.items.prefix(9).enumerated()), id: \.offset) { i, id in
-                StickerView(id: id).frame(width: 64, height: 64)
-                    .rotationEffect(.degrees(Double((i * 37) % 50) - 25))
-                    .position(x: g.size.width * (0.12 + CGFloat((i * 41) % 80) / 100), y: g.size.height * (0.5 + CGFloat((i * 29) % 42) / 100))
-            }
-        }
     }
 }
 
@@ -135,28 +103,6 @@ struct HomeTile: View {
     }
 }
 
-struct RoomsStrip: View {
-    let current: Int
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(Rooms.all) { r in
-                    let open = r.id <= current
-                    VStack(spacing: 2) {
-                        RoomBackdrop(style: r.style).frame(width: 74, height: 56)
-                            .overlay { if !open { Color.black.opacity(0.45); Image(systemName: "lock.fill").foregroundStyle(.white).font(.system(size: 20, weight: .black)) } }
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(r.id == current ? Theme.gold : Theme.night, lineWidth: r.id == current ? 4 : 2.5))
-                        Text(r.name).font(Theme.body(11, .heavy)).foregroundStyle(.white).lineLimit(1)
-                    }
-                    .frame(width: 80)
-                }
-            }
-            .padding(.horizontal, 18)
-        }
-    }
-}
-
 struct GiftPopup: View {
     let amount: Int
     let done: () -> Void
@@ -178,26 +124,6 @@ struct GiftPopup: View {
             }
         }
         .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { open = true } }
-    }
-}
-
-/// Things drifting slowly behind the home screen.
-struct FloatingThings: View {
-    private let ids = ["ball", "dallah", "teddy", "fanous", "pad", "dates", "crown", "racecar", "eidiya", "lipstick", "camel", "icecream"]
-    var body: some View {
-        TimelineView(.animation) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            GeometryReader { g in
-                ForEach(Array(ids.enumerated()), id: \.offset) { i, id in
-                    let speed = 14 + Double(i % 4) * 5
-                    let y = (Double(i) * 97 + t * speed).truncatingRemainder(dividingBy: g.size.height + 120) - 60
-                    StickerView(id: id).frame(width: 52, height: 52)
-                        .rotationEffect(.degrees(sin(t * 0.6 + Double(i)) * 18))
-                        .opacity(0.35)
-                        .position(x: g.size.width * CGFloat((i * 37 + 11) % 100) / 100, y: g.size.height - y)
-                }
-            }
-        }
     }
 }
 

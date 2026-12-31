@@ -3,7 +3,7 @@ import SwiftUI
 /// Something flying from the pile (or the tray) to a basket or the tray.
 struct Flight: Identifiable, Equatable {
     let id = UUID()
-    let kind: String
+    let kind: String            // the drawing that flies
     let from: CGPoint
     let to: CGPoint
     let fromSize: CGFloat
@@ -36,6 +36,8 @@ final class GameModel: ObservableObject {
     @Published var extraSlotUsed = false
     @Published var starsEarned = 0
     @Published var reward = 0
+    @Published var checks: [Pop] = []          // green ticks left where something was picked up
+    let roomInfo: RoomArtInfo
 
     // where things are on screen ("game" coordinate space), reported by the views
     var pileOrigin: CGPoint = .zero
@@ -53,14 +55,39 @@ final class GameModel: ObservableObject {
     init(level: Level) {
         self.level = level
         board = Board(level)
-        Sticker.preload(Set(level.items.map(\.kind)).sorted())
+        ArtStore.shared.preload(Array(Set(level.items.map(\.art))))
+        roomInfo = ArtStore.shared.room(level.room.art).1
         scheduleHint()
     }
 
     // MARK: Coordinates
 
+    // pileOrigin: the room picture's top-left on screen; pileScale: screen points per picture point
     func screen(_ p: CGPoint) -> CGPoint { CGPoint(x: pileOrigin.x + p.x * pileScale, y: pileOrigin.y + p.y * pileScale) }
     func reference(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - pileOrigin.x) / pileScale, y: (p.y - pileOrigin.y) / pileScale) }
+
+    /// An item's picture frame on the room picture (picture points).
+    func frame(_ i: Int) -> CGRect {
+        let it = board.items[i], art = ArtStore.shared.item(it.art), z = roomInfo.zoom
+        return CGRect(x: it.pos.x - art.anchor.x * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
+    }
+    func screenCenter(_ i: Int) -> CGPoint { let f = frame(i); return screen(CGPoint(x: f.midX, y: f.midY)) }
+    func screenSize(_ i: Int) -> CGFloat { let f = frame(i); return max(f.width, f.height) * pileScale }
+
+    /// The front-most item whose drawing covers this picture point. Tries an exact hit first, then a finger-sized one.
+    func hit(_ p: CGPoint) -> Int? {
+        let order = board.items.indices.filter { board.present[$0] }.sorted { board.items[$0].order > board.items[$1].order }
+        let z = roomInfo.zoom
+        for slack: CGFloat in [0, 5] {
+            for i in order {
+                let f = frame(i)
+                guard f.insetBy(dx: -slack * z, dy: -slack * z).contains(p) else { continue }
+                let art = ArtStore.shared.item(board.items[i].art)
+                if art.solid(at: CGPoint(x: (p.x - f.minX) / z, y: (p.y - f.minY) / z), slack: slack) { return i }
+            }
+        }
+        return nil
+    }
 
     func traySlotCenter(_ i: Int) -> CGPoint {
         guard i < trayFrames.count else { return trayFrames.last.map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero }
@@ -73,7 +100,7 @@ final class GameModel: ObservableObject {
 
     func tap(at screenPoint: CGPoint) {
         guard state == .playing else { return }
-        guard let i = board.hit(reference(screenPoint)) else { return }
+        guard let i = hit(reference(screenPoint)) else { return }
         pick(i)
     }
 
@@ -89,21 +116,24 @@ final class GameModel: ObservableObject {
         board.present[i] = false
         Sound.shared.play(.pick)
         Haptics.tap()
-        let from = screen(item.center)
-        let size = item.size * pileScale
+        let from = screenCenter(i)
+        let size = screenSize(i)
+        let tick = Pop(text: "", at: from)
+        checks.append(tick)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self.checks.removeAll { $0.id == tick.id } }
         switch dest {
         case .basket(let s):
             let now = Date()
             combo = now.timeIntervalSince(lastCorrect) < 2.2 ? combo + 1 : 1
             lastCorrect = now
-            fly(item.kind, from: from, size: size, rotation: item.rotation, to: basketCenter(s), toSize: 46) { [weak self] in
+            fly(item.art, from: from, size: size, rotation: 0, to: basketCenter(s), toSize: 40) { [weak self] in
                 self?.landBasket(s)
             }
             if combo >= 3 && !fromMagnet { praise(combo) }
         case .tray:
             combo = 0
             let slot = board.tray.count + board.trayIncoming - 1
-            fly(item.kind, from: from, size: size, rotation: item.rotation, to: traySlotCenter(slot), toSize: traySlotSize) { [weak self] in
+            fly(item.art, from: from, size: size, rotation: 0, to: traySlotCenter(slot), toSize: traySlotSize) { [weak self] in
                 guard let self else { return }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { self.board.land(inTray: i) }
                 self.lastTrayItem = i
@@ -115,7 +145,7 @@ final class GameModel: ObservableObject {
                     var s: Int?
                     withAnimation(.spring(response: 0.3)) { s = self.board.claim(i) }
                     if let s {
-                        self.fly(item.kind, from: self.traySlotCenter(k), size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 46) { self.landBasket(s) }
+                        self.fly(item.art, from: self.traySlotCenter(k), size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 40) { self.landBasket(s) }
                         return
                     }
                 }
@@ -132,11 +162,6 @@ final class GameModel: ObservableObject {
     private func fly(_ kind: String, from: CGPoint, size: CGFloat, rotation: Double, to: CGPoint, toSize: CGFloat, done: @escaping () -> Void) {
         let f = Flight(kind: kind, from: from, to: to, fromSize: size, toSize: toSize, fromRotation: rotation)
         flights.append(f)
-        DispatchQueue.main.async {
-            withAnimation(.easeIn(duration: self.flightTime)) {
-                if let k = self.flights.firstIndex(where: { $0.id == f.id }) { self.flights[k].arrived = true }
-            }
-        }
         DispatchQueue.main.asyncAfter(deadline: .now() + flightTime) {
             self.flights.removeAll { $0.id == f.id }
             done()
@@ -171,7 +196,7 @@ final class GameModel: ObservableObject {
             for (k, item) in moving.enumerated() {
                 let from = self.traySlotCenter(k)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.08) {
-                    self.fly(self.board.items[item].kind, from: from, size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 46) {
+                    self.fly(self.board.items[item].art, from: from, size: self.traySlotSize, rotation: 0, to: self.basketCenter(s), toSize: 40) {
                         self.landBasket(s)
                     }
                 }
@@ -208,7 +233,8 @@ final class GameModel: ObservableObject {
         guard moves > 0 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + every) {
             guard self.state == .playing, let i = Solver.nextMove(self.board) else { return }
-            if self.board.hit(self.board.items[i].center) == i { self.tap(at: self.screen(self.board.items[i].center)) } else { self.pick(i) }
+            let c = self.screenCenter(i)
+            if self.hit(self.reference(c)) == i { self.tap(at: c) } else { self.pick(i) }
             self.autoplay(moves - 1, every: every)
         }
     }
@@ -219,7 +245,7 @@ final class GameModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             guard self.state == .playing else { return }
             let wanted = Set(self.board.slots.compactMap { $0?.spec.kind })
-            guard let i = self.board.items.indices.first(where: { self.board.present[$0] && self.board.free($0) && !wanted.contains(self.board.items[$0].kind) }) else { return }
+            guard let i = self.board.items.indices.first(where: { self.board.present[$0] && !wanted.contains(self.board.items[$0].kind) }) else { return }
             self.pick(i)
             self.blunder(moves - 1)
         }
@@ -233,7 +259,7 @@ final class GameModel: ObservableObject {
 
     private func praise(_ n: Int) {
         let w = n >= 8 ? "أسطوري! ×\(ar(n))" : n >= 5 ? "رهيب! ×\(ar(n))" : "كومبو ×\(ar(n))"
-        let c = CGPoint(x: pileOrigin.x + Level.size.width * pileScale / 2, y: pileOrigin.y + 60)
+        let c = CGPoint(x: (basketFrames[0].minX + basketFrames[2].maxX) / 2, y: (trayFrames.first?.maxY ?? 300) + 60)
         pops.removeAll { $0.big }
         pops.append(Pop(text: w, at: c, big: true))
         clearPops()
@@ -253,8 +279,8 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, let self, self.state == .playing else { return }
             let wanted = Set(self.board.slots.compactMap { $0.flatMap { $0.full || $0.closing ? nil : $0.spec.kind } })
-            let candidates = self.board.items.indices.filter { self.board.present[$0] && wanted.contains(self.board.items[$0].kind) && self.board.free($0) }
-            self.hint = candidates.max { self.board.items[$0].z < self.board.items[$1].z }
+            let candidates = self.board.items.indices.filter { self.board.present[$0] && wanted.contains(self.board.items[$0].kind) }
+            self.hint = candidates.max { self.board.items[$0].order < self.board.items[$1].order }
         }
     }
 
@@ -265,11 +291,10 @@ final class GameModel: ObservableObject {
         guard state == .playing, let i = lastTrayItem, let k = board.tray.firstIndex(of: i) else { return false }
         let from = traySlotCenter(k)
         withAnimation(.spring(response: 0.3)) { board.tray.remove(at: k) }
-        board.items[i].z = (board.items.map(\.z).max() ?? 0) + 1
         lastTrayItem = nil
         Sound.shared.play(.whoosh)
         let it = board.items[i]
-        fly(it.kind, from: from, size: traySlotSize, rotation: 0, to: screen(it.center), toSize: it.size * pileScale) {
+        fly(it.art, from: from, size: traySlotSize, rotation: 0, to: screenCenter(i), toSize: screenSize(i)) {
             withAnimation(.spring(response: 0.3)) { self.board.present[i] = true }
         }
         return true
@@ -290,11 +315,11 @@ final class GameModel: ObservableObject {
             let from = traySlotCenter(k)
             withAnimation(.spring(response: 0.3)) { board.tray.remove(at: k) }
             board.slots[s]!.incoming += 1
-            fly(b.spec.kind, from: from, size: traySlotSize, rotation: 0, to: basketCenter(s), toSize: 46) { self.landBasket(s) }
+            fly(board.items[item].art, from: from, size: traySlotSize, rotation: 0, to: basketCenter(s), toSize: 40) { self.landBasket(s) }
             left -= 1
         }
         let fromPile = board.items.indices.filter { board.present[$0] && board.items[$0].kind == b.spec.kind }
-            .sorted { board.items[$0].z > board.items[$1].z }.prefix(left)
+            .sorted { board.items[$0].order > board.items[$1].order }.prefix(left)
         for (n, i) in fromPile.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(n) * 0.12) { self.pick(i, fromMagnet: true) }
         }

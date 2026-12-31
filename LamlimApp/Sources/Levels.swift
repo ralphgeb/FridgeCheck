@@ -7,34 +7,14 @@ struct Room: Identifiable {
     let id: Int
     let name: String
     let subtitle: String
-    let style: RoomStyle
-    let items: [String]
+    let art: String             // picture and surfaces: room_<art>.jpg / .json
+    let cats: [String]          // the kinds of things that get left lying around in it
 }
-
-enum RoomStyle { case brother, sister, eid, kitchen, kashta, garage, beach, majlis, study, souq }
 
 enum Rooms {
     static let all: [Room] = [
-        Room(id: 0, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", style: .brother,
-             items: ["ball", "pad", "headset", "sneaker", "cap", "trophy", "phone", "popcorn", "soda", "racecar", "joystick", "posterBall", "posterDrift", "baloot", "shemagh"]),
-        Room(id: 1, name: "غرفة الأخت", subtitle: "روج وفيونكات ودباديب", style: .sister,
-             items: ["lipstick", "bow", "teddy", "handbag", "dress", "ring", "unicorn", "heart", "mirror", "flower", "crown", "posterSinger", "posterGamer", "oud", "nail"]),
-        Room(id: 2, name: "ليلة العيد", subtitle: "عيديات وحلاو في كل مكان", style: .eid,
-             items: ["moon", "star", "gift", "candy", "lolly", "balloon", "eidiya", "choco", "donut", "fireworks", "fanous", "maamoul", "teddy"]),
-        Room(id: 3, name: "المطبخ", subtitle: "قبل لا تجي أمي!", style: .kitchen,
-             items: ["falafel", "shawarma", "bread", "lemon", "garlic", "chili", "tomato", "cucumber", "honey", "milk", "rice", "chicken", "pan", "watermelon", "spices", "dates"]),
-        Room(id: 4, name: "الكشتة", subtitle: "خيمة ونار وسوالف", style: .kashta,
-             items: ["tent", "wood", "camel", "compass", "torch", "kite", "telescope", "meat", "juice", "falcon", "cactus", "dallah", "finjan", "dates"]),
-        Room(id: 5, name: "كراج الدرفت", subtitle: "كفرات وزيت وسيارات", style: .garage,
-             items: ["racecar", "car", "tyre", "wrench", "bolt", "oil", "flag", "fuel", "glove", "helmet", "bike", "battery", "posterDrift", "soda"]),
-        Room(id: 6, name: "الكورنيش", subtitle: "بحر وآيس كريم", style: .beach,
-             items: ["shell", "sandal", "shades", "bucket", "crab", "fish", "icecream", "volley", "buoy", "coconut", "umbrella", "juice", "kite"]),
-        Room(id: 7, name: "المجلس", subtitle: "الضيوف جايين!", style: .majlis,
-             items: ["dallah", "finjan", "dates", "mabkhara", "maamoul", "istikana", "cushion", "teapot", "candle", "fanous", "baloot", "oud"]),
-        Room(id: 8, name: "غرفة المذاكرة", subtitle: "بكرة اختبار!", style: .study,
-             items: ["pencil", "setsquare", "ruler", "notebook", "crayon", "schoolbag", "laptop", "abacus", "clip", "scissors", "globe", "headset", "juice"]),
-        Room(id: 9, name: "السوق القديم", subtitle: "بهارات وذهب وتحف", style: .souq,
-             items: ["basket", "scarf", "gem", "coin", "jar", "lamp", "olive", "grapes", "thread", "key", "spices", "pomegranate", "dates", "oud", "shemagh"]),
+        Room(id: 0, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
+             cats: ["clock", "mug", "phone", "glasses", "ball", "controller", "perfume", "cap"]),
     ]
     static let levelsPerRoom = 5
     static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
@@ -46,16 +26,13 @@ struct BasketSpec: Equatable { let kind: String; let need: Int }
 
 struct PileItem: Identifiable, Equatable {
     let id: Int
-    let kind: String
-    var center: CGPoint          // in the reference pile space (Level.size)
-    let size: CGFloat
-    let rotation: Double
-    var z: Int
-    var radius: CGFloat { size * 0.40 }
+    let kind: String            // its category (what the baskets ask for)
+    let art: String             // which drawing
+    let pos: CGPoint            // where its base point sits on the room picture (picture points)
+    let order: Int              // drawing order: higher is in front
 }
 
 struct Level {
-    static let size = CGSize(width: 390, height: 540)
     let index: Int
     let room: Room
     let hard: Bool
@@ -63,72 +40,70 @@ struct Level {
     let items: [PileItem]
     let trayCap = 7
 
-    /// Builds level `index` (0-based). Always the same for the same number, and always solvable:
-    /// a greedy player with a smaller tray than yours must be able to clear it.
-    static func make(_ index: Int) -> Level {
+    /// Level `index` (0-based), always the same for the same number.
+    @MainActor static func make(_ index: Int) -> Level {
         let room = Rooms.room(forLevel: index)
-        let hard = index % Rooms.levelsPerRoom == 4 && index > 3
-        let tier = Double(index / (Rooms.levelsPerRoom * Rooms.all.count))
-        let d = min(1, Double(index) * 0.03 + tier * 0.25 + (hard ? 0.12 : 0))
-        let margin = index < 3 ? 3 : index < 10 ? 2 : 1
-        for attempt in 0..<30 {
-            var rng = SplitMix(seed: UInt64(index) &* 7919 &+ UInt64(attempt) &* 104_729 &+ 17)
-            let lv = build(index: index, room: room, hard: hard, d: d, rng: &rng)
-            if Solver.solve(lv, trayCap: lv.trayCap - (hard ? 0 : margin)) { return lv }
-        }
-        var rng = SplitMix(seed: UInt64(index))
-        return build(index: index, room: room, hard: false, d: 0, rng: &rng)
-    }
+        let hard = Level.isHard(index)
+        var rng = SplitMix(seed: UInt64(index) &* 0x9E3779B97F4A7C15 &+ 77)
+        let store = ArtStore.shared
+        let (_, info) = store.room(room.art)
 
-    private static func build(index: Int, room: Room, hard: Bool, d: Double, rng: inout SplitMix) -> Level {
-        let kinds = room.items.shuffled(using: &rng)
-        // Level 1 is a gentle 3×3; then more baskets and bigger orders, up to ~20 baskets and 90+ things.
-        let basketCount = index == 0 ? 3 : min(16, 4 + Int((d * 12).rounded()) + (hard ? 2 : 0))
-        let minCopies = index < 2 ? 3 : 3 + Int((d * 1.5).rounded())
-        let maxCopies = index < 2 ? 3 : 3 + Int((d * 3).rounded())
-        var specs: [BasketSpec] = []
-        for i in 0..<basketCount {
-            // past the room's own items, baskets ask again for things already collected
-            specs.append(BasketSpec(kind: kinds[i % kinds.count], need: Int.random(in: minCopies...max(minCopies, maxCopies), using: &rng)))
-        }
-        // Items for later baskets tend to sit on top, so you have to dig (and park things in the tray).
-        let inWay = 0.12 + 0.75 * d
-        var pieces: [(kind: String, order: Double)] = []
-        for (q, s) in specs.enumerated() {
-            for _ in 0..<s.need {
-                let later = Double(q) / Double(max(1, specs.count - 1))
-                pieces.append((s.kind, inWay * later + (1 - inWay) * Double.random(in: 0...1, using: &rng)))
+        // which kinds of things, and how many baskets of each
+        let nCats = min(room.cats.count, index == 0 ? 3 : 3 + (index + 1) / 2 + (hard ? 1 : 0))
+        let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
+        var baskets: [BasketSpec] = []
+        for c in cats {
+            let boxes = index < 3 ? 1 : (rng.next() % 3 == 0 ? 2 : 1)
+            for _ in 0..<boxes {
+                let need = index == 0 ? 3 : Int(rng.next() % 3) + 3 + (index > 8 && rng.next() % 2 == 0 ? 1 : 0)
+                baskets.append(BasketSpec(kind: c, need: need))
             }
         }
-        let n = pieces.count
-        let area = Level.size.width * Level.size.height
-        // How many layers deep the pile is: a thin scatter at first, a proper heap later.
-        let layers = 1.3 + 1.6 * CGFloat(d)
-        let size = min(118, max(60, (area * layers / CGFloat(n)).squareRoot()))
-        // spread over a jittered grid so there are no big empty holes
-        let cols = max(3, Int((CGFloat(n) * Level.size.width / Level.size.height).squareRoot().rounded(.up)))
-        let rows = Int((Double(n) / Double(cols)).rounded(.up))
-        var cells = Array(0..<(cols * rows)).shuffled(using: &rng)
-        let inset = size * 0.42
-        let cw = (Level.size.width - inset * 2) / CGFloat(max(1, cols - 1))
-        let ch = (Level.size.height - inset * 2) / CGFloat(max(1, rows - 1))
-        let sorted = pieces.enumerated().sorted { $0.element.order < $1.element.order }
-        var items: [PileItem] = []
-        for (z, entry) in sorted.enumerated() {
-            let cell = cells.removeLast()
-            let cx = inset + CGFloat(cell % cols) * cw + CGFloat.random(in: -0.45...0.45, using: &rng) * cw
-            let cy = inset + CGFloat(cell / cols) * ch + CGFloat.random(in: -0.45...0.45, using: &rng) * ch
-            items.append(PileItem(id: entry.offset, kind: entry.element.kind,
-                                  center: CGPoint(x: min(max(cx, inset), Level.size.width - inset), y: min(max(cy, inset), Level.size.height - inset)),
-                                  size: size * CGFloat.random(in: 0.88...1.12, using: &rng),
-                                  rotation: Double.random(in: -24...24, using: &rng), z: z))
-            if cells.isEmpty { cells = Array(0..<(cols * rows)).shuffled(using: &rng) }
+        baskets.shuffle(using: &rng)
+
+        // every item, using each drawing in turn so no two neighbours look the same
+        var wanted: [(String, String)] = []
+        for c in cats {
+            let count = baskets.filter { $0.kind == c }.reduce(0) { $0 + $1.need }
+            let arts = (store.variants[c] ?? [c]).shuffled(using: &rng)
+            for k in 0..<count { wanted.append((c, arts[k % arts.count])) }
         }
-        return Level(index: index, room: room, hard: hard, baskets: specs, items: items)
+        wanted.shuffle(using: &rng)
+
+        // scatter them over the room's surfaces, spread out but allowed to overlap a little
+        struct Placed { let x, y, z: CGFloat; let surface: Int }
+        var placed: [Placed] = []
+        let surf = info.surfaces
+        let weights = surf.map { ($0.x1 - $0.x0) * ($0.y1 - $0.y0) * $0.w }
+        let total = weights.reduce(0, +)
+        var result: [(String, String, Placed)] = []
+        for (cat, art) in wanted {
+            var r = CGFloat(rng.next() % 10_000) / 10_000 * total
+            var s = 0
+            while s < surf.count - 1 && r > weights[s] { r -= weights[s]; s += 1 }
+            let S = surf[s]
+            var best: Placed?
+            var bestGap: CGFloat = -1
+            for _ in 0..<24 {
+                let x = S.x0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.x1 - S.x0 - 10)
+                let y = S.y0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.y1 - S.y0 - 10)
+                let gap = placed.filter { $0.surface == s }.map { hypot($0.x - x, $0.y - y) }.min() ?? 999
+                if gap > bestGap { bestGap = gap; best = Placed(x: x, y: y, z: S.z, surface: s) }
+                if gap > 22 { break }
+            }
+            placed.append(best!)
+            result.append((cat, art, best!))
+        }
+        // things nearer the viewer are drawn later
+        let sorted = result.sorted { ($0.2.x + $0.2.y, $0.2.z) < ($1.2.x + $1.2.y, $1.2.z) }
+        let items = sorted.enumerated().map { k, e in
+            PileItem(id: k, kind: e.0, art: e.1, pos: info.picture(x: e.2.x, y: e.2.y, z: e.2.z), order: k)
+        }
+        return Level(index: index, room: room, hard: hard, baskets: baskets, items: items)
     }
 }
 
-// MARK: - The rules, shared by the game and the solver
+// MARK: - The rules
 
 struct Basket: Equatable {
     var spec: BasketSpec
@@ -159,35 +134,6 @@ struct Board {
     }
 
     var cleared: Bool { slots.allSatisfy { $0 == nil } && queue.isEmpty }
-
-    /// The item on top at a point, if any.
-    func hit(_ pt: CGPoint) -> Int? {
-        var best: Int?
-        for (i, it) in items.enumerated() where present[i] {
-            let dx = it.center.x - pt.x, dy = it.center.y - pt.y
-            if dx * dx + dy * dy <= it.radius * it.radius * 1.05 {
-                if best == nil || it.z > items[best!].z { best = i }
-            }
-        }
-        return best
-    }
-
-    /// Can you tap this item, or is it completely buried under others?
-    func free(_ i: Int) -> Bool {
-        let it = items[i]
-        var probes = [it.center]
-        for k in 0..<8 {
-            let a = Double(k) / 8 * 2 * .pi
-            probes.append(CGPoint(x: it.center.x + cos(a) * it.radius * 0.62, y: it.center.y + sin(a) * it.radius * 0.62))
-        }
-        return probes.contains { p in
-            !items.indices.contains { j in
-                guard present[j], items[j].z > it.z else { return false }
-                let dx = items[j].center.x - p.x, dy = items[j].center.y - p.y
-                return dx * dx + dy * dy < items[j].radius * items[j].radius * 0.9
-            }
-        }
-    }
 
     /// Where a picked-up item goes: a basket that wants it, or the tray. Reserves the space.
     mutating func route(_ kind: String) -> Destination? {
@@ -244,56 +190,16 @@ struct Board {
     }
 }
 
-// MARK: - A simple player, used to make sure every level can be cleared
+
+// MARK: - A simple player, for autoplay in screenshots
 
 enum Solver {
-    /// The smallest tray a greedy player needs to clear the level (nil if even 7 isn't enough).
-    static func minTray(_ level: Level) -> Int? {
-        guard solve(level, trayCap: level.trayCap) else { return nil }
-        var cap = level.trayCap
-        while cap > 1, solve(level, trayCap: cap - 1) { cap -= 1 }
-        return cap
-    }
-
-    static func solve(_ level: Level, trayCap: Int) -> Bool {
-        var b = Board(level)
-        b.trayCap = trayCap
-        var guardSteps = 0
-        while !b.cleared {
-            guardSteps += 1
-            if guardSteps > 2000 { return false }
-            let free = b.items.indices.filter { b.present[$0] && b.free($0) }
-            if free.isEmpty { return false }
-            let wanted = Set(b.slots.compactMap { $0?.spec.kind })
-            let order = b.queue.map(\.kind)
-            let pick = free.first { wanted.contains(b.items[$0].kind) }
-                ?? free.min { (order.firstIndex(of: b.items[$0].kind) ?? 99, -b.items[$0].z) < (order.firstIndex(of: b.items[$1].kind) ?? 99, -b.items[$1].z) }!
-            b.present[pick] = false
-            guard let dest = b.route(b.items[pick].kind) else { return false }
-            switch dest {
-            case .basket(let s): settle(&b, s)
-            case .tray:
-                b.land(inTray: pick)
-                if b.stuck { return false }
-            }
-        }
-        return true
-    }
-
-    private static func settle(_ b: inout Board, _ s: Int) {
-        if b.land(inBasket: s) {
-            let moving = b.replace(s)
-            for _ in moving { settle(&b, s) }
-        }
-    }
-
-    /// Every move a perfect greedy player would make, for the screenshot autoplay.
     static func nextMove(_ b: Board) -> Int? {
-        let free = b.items.indices.filter { b.present[$0] && b.free($0) }
+        let free = b.items.indices.filter { b.present[$0] }
         let wanted = Set(b.slots.compactMap { s in s.flatMap { $0.closing || $0.full ? nil : $0.spec.kind } })
         let order = b.queue.map(\.kind)
-        return free.first { wanted.contains(b.items[$0].kind) }
-            ?? free.min { (order.firstIndex(of: b.items[$0].kind) ?? 99, -b.items[$0].z) < (order.firstIndex(of: b.items[$1].kind) ?? 99, -b.items[$1].z) }
+        return free.last { wanted.contains(b.items[$0].kind) }
+            ?? free.min { (order.firstIndex(of: b.items[$0].kind) ?? 99) < (order.firstIndex(of: b.items[$1].kind) ?? 99) }
     }
 }
 

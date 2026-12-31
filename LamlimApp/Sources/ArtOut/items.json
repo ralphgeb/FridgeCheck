@@ -1,0 +1,268 @@
+{
+"clock_bells": {
+"cat": "clock",
+"w": 30.67,
+"h": 39.11,
+"ax": 15.11,
+"ay": 34.0
+},
+"clock_mantel": {
+"cat": "clock",
+"w": 36.0,
+"h": 42.44,
+"ax": 18.0,
+"ay": 33.11
+},
+"clock_pill": {
+"cat": "clock",
+"w": 35.11,
+"h": 32.67,
+"ax": 17.11,
+"ay": 27.56
+},
+"clock_digital": {
+"cat": "clock",
+"w": 34.22,
+"h": 29.56,
+"ax": 17.11,
+"ay": 21.78
+},
+"clock_deco": {
+"cat": "clock",
+"w": 32.0,
+"h": 36.89,
+"ax": 16.0,
+"ay": 28.67
+},
+"mug_teal": {
+"cat": "mug",
+"w": 28.0,
+"h": 23.56,
+"ax": 13.11,
+"ay": 18.22
+},
+"mug_heart": {
+"cat": "mug",
+"w": 28.0,
+"h": 23.56,
+"ax": 13.11,
+"ay": 18.22
+},
+"mug_dots": {
+"cat": "mug",
+"w": 27.33,
+"h": 24.0,
+"ax": 13.11,
+"ay": 18.89
+},
+"mug_club": {
+"cat": "mug",
+"w": 28.44,
+"h": 23.56,
+"ax": 13.11,
+"ay": 18.0
+},
+"mug_navy": {
+"cat": "mug",
+"w": 27.56,
+"h": 25.33,
+"ax": 13.11,
+"ay": 20.22
+},
+"phone_green": {
+"cat": "phone",
+"w": 33.78,
+"h": 17.78,
+"ax": 16.89,
+"ay": 9.78
+},
+"phone_purple": {
+"cat": "phone",
+"w": 30.22,
+"h": 22.0,
+"ax": 15.11,
+"ay": 12.0
+},
+"phone_black": {
+"cat": "phone",
+"w": 33.33,
+"h": 18.22,
+"ax": 16.67,
+"ay": 10.22
+},
+"phone_pinkcase": {
+"cat": "phone",
+"w": 30.22,
+"h": 21.78,
+"ax": 15.11,
+"ay": 12.0
+},
+"phone_flip": {
+"cat": "phone",
+"w": 24.22,
+"h": 16.22,
+"ax": 12.0,
+"ay": 10.0
+},
+"glasses_round": {
+"cat": "glasses",
+"w": 30.22,
+"h": 18.44,
+"ax": 15.11,
+"ay": 10.89
+},
+"glasses_sun": {
+"cat": "glasses",
+"w": 30.22,
+"h": 14.0,
+"ax": 15.11,
+"ay": 8.0
+},
+"glasses_blue": {
+"cat": "glasses",
+"w": 30.22,
+"h": 19.33,
+"ax": 15.11,
+"ay": 10.89
+},
+"glasses_gold": {
+"cat": "glasses",
+"w": 30.22,
+"h": 12.0,
+"ax": 15.11,
+"ay": 6.0
+},
+"glasses_case": {
+"cat": "glasses",
+"w": 34.22,
+"h": 20.67,
+"ax": 17.11,
+"ay": 12.44
+},
+"ball_football": {
+"cat": "ball",
+"w": 22.22,
+"h": 24.67,
+"ax": 11.11,
+"ay": 20.67
+},
+"ball_basket": {
+"cat": "ball",
+"w": 23.11,
+"h": 26.0,
+"ax": 11.56,
+"ay": 21.78
+},
+"ball_volley": {
+"cat": "ball",
+"w": 21.56,
+"h": 23.56,
+"ax": 10.44,
+"ay": 19.78
+},
+"ball_tennis": {
+"cat": "ball",
+"w": 12.44,
+"h": 14.0,
+"ax": 6.22,
+"ay": 11.78
+},
+"ball_green": {
+"cat": "ball",
+"w": 20.89,
+"h": 23.56,
+"ax": 10.44,
+"ay": 19.78
+},
+"pad_black": {
+"cat": "controller",
+"w": 31.11,
+"h": 25.56,
+"ax": 16.0,
+"ay": 14.22
+},
+"pad_white": {
+"cat": "controller",
+"w": 36.67,
+"h": 19.33,
+"ax": 19.56,
+"ay": 11.11
+},
+"pad_red": {
+"cat": "controller",
+"w": 30.22,
+"h": 26.44,
+"ax": 15.11,
+"ay": 15.11
+},
+"pad_camo": {
+"cat": "controller",
+"w": 36.67,
+"h": 19.33,
+"ax": 17.11,
+"ay": 11.11
+},
+"perfume_oud": {
+"cat": "perfume",
+"w": 18.67,
+"h": 36.67,
+"ax": 9.33,
+"ay": 30.89
+},
+"perfume_round": {
+"cat": "perfume",
+"w": 18.67,
+"h": 30.89,
+"ax": 9.33,
+"ay": 27.33
+},
+"perfume_tall": {
+"cat": "perfume",
+"w": 16.0,
+"h": 37.33,
+"ax": 8.0,
+"ay": 33.11
+},
+"perfume_square": {
+"cat": "perfume",
+"w": 20.0,
+"h": 31.78,
+"ax": 10.0,
+"ay": 26.0
+},
+"perfume_dukhoon": {
+"cat": "perfume",
+"w": 22.22,
+"h": 39.33,
+"ax": 11.11,
+"ay": 32.67
+},
+"cap_red": {
+"cat": "cap",
+"w": 29.33,
+"h": 18.44,
+"ax": 13.11,
+"ay": 13.11
+},
+"cap_navy": {
+"cat": "cap",
+"w": 26.67,
+"h": 18.44,
+"ax": 13.11,
+"ay": 13.11
+},
+"cap_black": {
+"cat": "cap",
+"w": 29.78,
+"h": 19.33,
+"ax": 13.11,
+"ay": 13.11
+},
+"cap_green": {
+"cat": "cap",
+"w": 28.22,
+"h": 18.44,
+"ax": 13.11,
+"ay": 13.11
+}
+}
