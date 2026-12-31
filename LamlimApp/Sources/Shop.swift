@@ -29,7 +29,7 @@ final class Shop: ObservableObject {
 
     init() {
         updates = Task { [weak self] in
-            for await r in Transaction.updates { await self?.handle(r) }
+            for await r in StoreKit.Transaction.updates { await self?.handle(r) }
         }
         Task { await load() }
     }
@@ -63,7 +63,7 @@ final class Shop: ObservableObject {
         }
     }
 
-    private func handle(_ r: VerificationResult<Transaction>) async {
+    private func handle(_ r: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let t) = r else { return }
         if let p = Self.packs.first(where: { $0.id == t.productID }), t.revocationDate == nil {
             withAnimation { Progress.shared.coins += p.coins * max(1, t.purchasedQuantity) }
