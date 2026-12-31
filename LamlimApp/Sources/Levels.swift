@@ -67,8 +67,8 @@ struct Level {
         let store = ArtStore.shared
         let (_, info) = store.room(room.art)
         func rand() -> CGFloat { CGFloat(rng.next() % 10_000) / 10_000 }
-        // how hard: level 1 is the tutorial, then it jumps straight in (level 2 plays like the old level 7)
-        let d = index == 0 ? 0 : index + 5
+        // how hard: level 1 is the tutorial, then it jumps straight in (level 2 plays like the old level 12)
+        let d = index == 0 ? 0 : index + 10
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
         let nCats = min(room.cats.count, d == 0 ? 2 : min(3 + d / 3, 9) + (hard ? 1 : 0))
