@@ -141,7 +141,7 @@ enum Names {
         "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس",
         "blanket": "بطانيات", "cushion": "مخدات", "fruit": "فواكه", "plant": "نباتات", "candle": "شموع",
         "coffee": "قهوة وشاي", "snack": "سناكات", "shoes": "أحذية", "cap": "كابات", "glasses": "نظارات",
-        "perfume": "عطور وبخور", "ball": "كور", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",
+        "perfume": "عطور وبخور", "ball": "رياضة", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",
         "hair": "إكسسوار شعر", "scarf": "شمغ وشيل",
     ]
     static func of(_ cat: String) -> String { category[cat] ?? cat }

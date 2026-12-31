@@ -25,6 +25,8 @@ SHEETS = {
              [(1277, 211, 1306, 254), (1726, 264, 1760, 298), (806, 1098, 844, 1131)]),
     'clocks': ('clock', [('wood', 14), ('alarm', 16), ('carriage', 18), ('cat', 14), ('mantel', 20),
                          ('round', 14), ('tv', 16), ('porcelain', 18), ('brass', 16), ('cuckoo', 20)], False, ()),
+    'sports': ('ball', [('basketball', 22), ('football', 26), ('soccer', 21), ('bat', 28), ('racket', 28),
+                        ('shuttle', 12), ('skate', 30), ('volley', 21), ('dumbbell', 18), ('mitt', 24)], False, ()),
     'books': ('book', [('robot', 25), ('tree', 25), ('dragon', 25), ('compass', 25), ('butterfly', 25),
                        ('rocket', 25), ('fox', 25), ('mushroom', 25), ('castle', 25), ('whale', 25)], True, ()),
 }
