@@ -62,6 +62,13 @@ struct Level {
             }
         }
         baskets.shuffle(using: &rng)
+        // two boxes for the same thing shouldn't be open side by side
+        for i in 1..<max(1, baskets.count) {
+            let near = baskets[max(0, i - 2)..<i].map(\.kind)
+            if near.contains(baskets[i].kind), let j = baskets.indices.dropFirst(i + 1).first(where: { !near.contains(baskets[$0].kind) }) {
+                baskets.swapAt(i, j)
+            }
+        }
 
         // every item, using each drawing in turn so no two neighbours look the same
         var wanted: [(String, String)] = []
@@ -78,11 +85,18 @@ struct Level {
         let surf = info.surfaces
         let weights = surf.map { ($0.x1 - $0.x0) * ($0.y1 - $0.y0) * $0.w }
         let total = weights.reduce(0, +)
+        let capacity = surf.map { max(2, Int(($0.x1 - $0.x0) * ($0.y1 - $0.y0) / 420)) }
+        var used = Array(repeating: 0, count: surf.count)
         var result: [(String, String, Placed)] = []
         for (cat, art) in wanted {
-            var r = CGFloat(rng.next() % 10_000) / 10_000 * total
+            // pick a surface by size and taste, skipping ones that are already full
+            let open = surf.indices.map { k in used[k] < capacity[k] ? weights[k] : 0 }
+            let openTotal = open.reduce(0, +)
+            var r = CGFloat(rng.next() % 10_000) / 10_000 * (openTotal > 0 ? openTotal : total)
             var s = 0
-            while s < surf.count - 1 && r > weights[s] { r -= weights[s]; s += 1 }
+            let w = openTotal > 0 ? open : weights
+            while s < surf.count - 1 && r > w[s] { r -= w[s]; s += 1 }
+            used[s] += 1
             let S = surf[s]
             var best: Placed?
             var bestGap: CGFloat = -1
