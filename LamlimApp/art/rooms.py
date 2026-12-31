@@ -9,14 +9,14 @@ import resvg_py
 from PIL import Image
 from iso import Art, P, C, shade, ink, rounded_rect, circle_pts
 
-VIEW_W, VIEW_H = 900, 852
-ZOOM = 2.5
-CORNER = (450, 300)                       # where the back corner of the floor sits in the picture
+VIEW_W, VIEW_H = 800, 852
+ZOOM = 2.2
+CORNER = (400, 300)                       # where the back corner of the floor sits in the picture
 VIEW_X, VIEW_Y = -CORNER[0] / ZOOM, -CORNER[1] / ZOOM
 WALL_H = 320
 OUT = os.path.join(os.path.dirname(__file__), '..', 'Sources', 'ArtOut')
 ROOMS = {}
-LW = 0.48                                 # outline width in cm (1.2 points in the picture)
+LW = 0.55                                 # outline width in cm (1.2 points in the picture)
 
 
 def room(rid):
