@@ -1,4 +1,4 @@
-"""Painted items: cuts hand-painted item sheets (sheets/*.png, a grid of items on a plain background)
+"""Painted items: cuts hand-painted item sheets (sheets/*.png, a grid of items on a transparent background)
 into single pictures, sizes them in real centimetres and adds them to items.json.
 
 Each sheet lists its items in reading order (left to right, top row first) as (id, size in cm).
@@ -43,52 +43,27 @@ def label(mask):
     return lab, n
 
 
-def bg_like(a, bg, tol):
-    """Pixels that look like the plain sheet or the soft grey glow round each item."""
-    sat = a.max(-1) - a.min(-1)
-    return (np.abs(a - bg).max(-1) < tol) & (sat < 34)
-
-
-def cut(path, tol=40, shave=5):
-    """Returns the items on a sheet as RGBA pictures, in reading order."""
-    im = Image.open(path).convert('RGB')
-    A = np.asarray(im).astype(float)
-    bg = np.median(np.r_[A[:20].reshape(-1, 3), A[-20:].reshape(-1, 3)], 0)
-    # find the items on a small copy: whatever isn't sheet or glow, grown a little so bits join up
-    small = np.asarray(im.resize((im.width // 6, im.height // 6))).astype(float)
-    obj = ~bg_like(small, bg, tol)
-    obj = np.asarray(Image.fromarray((obj * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+def cut(path):
+    """Returns the items on a transparent sheet as RGBA pictures, in reading order (their own transparency, untouched)."""
+    im = Image.open(path).convert('RGBA')
+    alpha = im.getchannel('A')
+    # find the separate items on a small copy; grow a little so a whisker or tail tip stays with its owner
+    small = alpha.resize((im.width // 6, im.height // 6)).filter(ImageFilter.MaxFilter(3))
+    obj = np.asarray(small) > 40
     lab, n = label(obj)
     boxes = []
     for k in range(1, n + 1):
         ys, xs = np.nonzero(lab == k)
         if len(ys) > 120:
-            boxes.append((ys.min() * 6, ys.max() * 6 + 6, xs.min() * 6, xs.max() * 6 + 6))
-    boxes.sort(key=lambda b: ((b[0] + b[1]) / 2 > A.shape[0] / 2, b[2]))
+            boxes.append((ys.min() * 6, ys.max() * 6 + 6, xs.min() * 6, xs.max() * 6 + 6, k))
+    boxes.sort(key=lambda b: ((b[0] + b[1]) / 2 > im.height / 2, b[2]))
     items = []
-    for y0, y1, x0, x1 in boxes:
-        y0, x0 = max(0, y0 - 10), max(0, x0 - 10)
-        y1, x1 = min(A.shape[0], y1 + 10), min(A.shape[1], x1 + 10)
-        a = A[y0:y1, x0:x1]
-        back = bg_like(a, bg, tol)
-        # sheet-coloured areas: the outside, and holes inside the item (between stems...) if they're big
-        bl, bn = label(np.asarray(Image.fromarray((back * 255).astype(np.uint8)).resize((a.shape[1] // 2, a.shape[0] // 2))) > 127)
-        edge = set(np.unique(np.r_[bl[0], bl[-1], bl[:, 0], bl[:, -1]])) - {0}
-        keep_back = np.isin(bl, list(edge))
-        # a hole only counts as sheet if it really is the sheet's colour (a grey kitten is grey too)
-        half = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((a.shape[1] // 2, a.shape[0] // 2))).astype(float)
-        sizes = np.bincount(bl.ravel())
-        for k in range(1, bn + 1):
-            if k in edge or sizes[k] <= 25:
-                continue
-            sel = bl == k
-            if np.abs(half[sel].mean(0) - bg).max() < 18 and half[sel].std(0).max() < 14 and half[sel].std(0).max() > -1 and (half[sel].max(-1) - half[sel].min(-1)).mean() < 14:
-                keep_back |= sel
-        mask = Image.fromarray(((~keep_back) * 255).astype(np.uint8)).resize((a.shape[1], a.shape[0]), Image.NEAREST)
-        # shave off the soft glow ring, then soften the edge
-        mask = mask.filter(ImageFilter.MinFilter(2 * shave + 1)).filter(ImageFilter.GaussianBlur(1.0))
-        pic = Image.fromarray(a.astype(np.uint8))
-        pic.putalpha(mask)
+    for y0, y1, x0, x1, k in boxes:
+        own = Image.fromarray(((lab == k) * 255).astype(np.uint8)).resize(im.size, Image.NEAREST).filter(ImageFilter.MaxFilter(9))
+        a = np.minimum(np.asarray(alpha), np.asarray(own))
+        pic = im.copy()
+        pic.putalpha(Image.fromarray(a))
+        pic = pic.crop((max(0, x0 - 12), max(0, y0 - 12), min(im.width, x1 + 12), min(im.height, y1 + 12)))
         items.append(pic.crop(pic.getbbox()))
     return items
 
