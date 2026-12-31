@@ -60,7 +60,7 @@ struct Level {
 
         // how many boxes, of how many kinds: a few things to start, then piles and piles
         let nBoxes = index == 0 ? 3 : min(19, 4 + index * 2 / 3 + (hard ? 2 : 0))
-        let nCats = min(room.cats.count, index == 0 ? 3 : min(3 + index / 2, 9))
+        let nCats = min(room.cats.count, index == 0 ? 3 : min(3 + index / 4, 7))
         var cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         // after the first level, always something soft and flat for the mess to pile up on
         let soft = Set(["blanket", "clothes", "book", "cushion", "scarf"])
@@ -83,14 +83,21 @@ struct Level {
             }
         }
 
-        // every item, using each drawing in turn so no two neighbours look the same
-        var wanted: [(String, String)] = []
-        for c in cats {
-            let count = baskets.filter { $0.kind == c }.reduce(0) { $0 + $1.need }
-            let arts = (store.variants[c] ?? [c]).shuffled(using: &rng)
-            for k in 0..<count { wanted.append((c, arts[k % arts.count])) }
+        // every item, using each drawing in turn so no two neighbours look the same.
+        // Things for the last boxes are laid down first (the bottom of the mess); things for the first boxes
+        // go on top, so clearing them uncovers what the next boxes want.
+        var artsLeft = Dictionary(uniqueKeysWithValues: cats.map { ($0, (store.variants[$0] ?? [$0]).shuffled(using: &rng)) })
+        var keyed: [((String, String), CGFloat)] = []
+        for (bi, b) in baskets.enumerated() {
+            for _ in 0..<b.need {
+                var list = artsLeft[b.kind]!
+                if list.isEmpty { list = (store.variants[b.kind] ?? [b.kind]).shuffled(using: &rng) }
+                let art = list.removeFirst()
+                artsLeft[b.kind] = list
+                keyed.append(((b.kind, art), CGFloat(bi) + CGFloat(rng.next() % 1000) / 1000 * 2.6))
+            }
         }
-        wanted.shuffle(using: &rng)
+        let wanted = keyed.sorted { $0.1 > $1.1 }.map(\.0)
 
         // ---- laying things out ----
         // Each spot is a strip (or a few rows) on a surface, lined up with one wall. Things go in a row
@@ -180,6 +187,7 @@ struct Level {
         }
         // later layers: pile things on the soft flat things, or squeeze them in just in front of others
         var guardCount = 0
+        left.reverse()      // the things for the first boxes come out last, so they end up on top
         while !left.isEmpty && guardCount < 4000 {
             guardCount += 1
             let w = left.removeLast()
