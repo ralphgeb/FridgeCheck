@@ -9,11 +9,12 @@ import resvg_py
 from PIL import Image
 from iso import Art, P, C, shade, ink, rounded_rect, circle_pts
 
-VIEW_W, VIEW_H = 800, 852
-ZOOM = 2.2
-CORNER = (400, 300)                       # where the back corner of the floor sits in the picture
+VIEW_W, VIEW_H = 760, 852
+ZOOM = 2.0
+CORNER = (380, 220)                       # where the back corner of the floor sits in the picture
 VIEW_X, VIEW_Y = -CORNER[0] / ZOOM, -CORNER[1] / ZOOM
 WALL_H = 320
+ITEM_SCALE = 1.6                          # items show this much larger than life, like toys in a dolls' house
 OUT = os.path.join(os.path.dirname(__file__), '..', 'Sources', 'ArtOut')
 ROOMS = {}
 LW = 0.55                                 # outline width in cm (1.2 points in the picture)
@@ -32,8 +33,11 @@ class Room:
         self.a.lw = LW
         self.surfaces = []
 
-    def surface(self, name, x0, x1, y0, y1, z, weight=1.0):
-        self.surfaces.append({'name': name, 'x0': x0, 'x1': x1, 'y0': y0, 'y1': y1, 'z': z, 'w': weight})
+    def spot(self, name, x0, x1, y0, y1, z, axis='x', rows=1, w=1.0, max_w=0, max_h=0, small=False):
+        """A place things can be left: a strip (or a few rows) on a surface, lined up along one wall's direction.
+        max_w / max_h limit the size of what fits (inside a cubby), in picture centimetres."""
+        self.surfaces.append({'name': name, 'x0': x0, 'x1': x1, 'y0': y0, 'y1': y1, 'z': z, 'w': w,
+                              'axis': axis, 'rows': rows, 'maxW': max_w, 'maxH': max_h, 'small': small})
 
 
 def blur(a, sd):
@@ -477,90 +481,511 @@ def trophy(a, x, y, z):
     a.cone_cyl(x, y, z + 9, 2.4, 6, 9, '#f2c94c', top='#f7dc7a')
 
 
+# ================= MORE FURNITURE (the new rooms) =================
+
+def tiles(r, base='#f3e6cf', line='#d9c3a0', star='#c9744a', big=520, s=40):
+    """A patterned tile floor: big cream tiles, an eight-pointed star where four meet."""
+    a = r.a
+    a.face([(0, 0, 0), (big, 0, 0), (big, big, 0), (0, big, 0)], base, None)
+    rnd = random.Random(11)
+    for i in range(int(big / s)):
+        for j in range(int(big / s)):
+            tone = shade(base, 1 + rnd.uniform(-0.025, 0.025))
+            a.face([(i * s, j * s, 0), (i * s + s, j * s, 0), (i * s + s, j * s + s, 0), (i * s, j * s + s, 0)], tone, line, 0.45)
+    for i in range(1, int(big / s)):
+        for j in range(1, int(big / s)):
+            cx, cy = i * s, j * s
+            pts = []
+            for k in range(16):
+                rr = 7 if k % 2 == 0 else 3.6
+                t = math.radians(k * 22.5)
+                pts.append(P(cx + rr * math.cos(t), cy + rr * math.sin(t), 0.1))
+            a.poly(pts, star, None, op=0.75)
+            c = P(cx, cy, 0.15)
+            a.ellipse(c[0], c[1], 2.4, 1.2, base, None)
+
+
+def plain_shell(r, left_wall, right_wall, floor_fn, skirting='#fbf6ee'):
+    a = r.a
+    big = 520
+    gl = a.grad([(0, shade(left_wall, 1.06)), (1, shade(left_wall, 0.97))], 0, 0, 0, 1)
+    gr = a.grad([(0, shade(right_wall, 1.06)), (1, shade(right_wall, 0.97))], 0, 0, 0, 1)
+    a.face([(0, 0, 0), (0, big, 0), (0, big, WALL_H), (0, 0, WALL_H)], gl, None)
+    a.face([(0, 0, 0), (big, 0, 0), (big, 0, WALL_H), (0, 0, WALL_H)], gr, None)
+    floor_fn()
+    soft(a, [(30, 30, 0), (260, 30, 0), (300, 230, 0), (60, 260, 0)], '#fff4d8', 0.16, 16)
+    soft(a, [(0, 0, 0), (big, 0, 0), (big, 6, 0), (6, 6, 0), (6, big, 0), (0, big, 0)], op=0.18, sd=3)
+    a.box(-2, 0, 0, 2.6, big, 9, skirting, bevel=False)
+    a.box(0, -2, 0, big, 2.6, 9, skirting, bevel=False)
+    a.line3([(0, 0, 9), (0, 0, WALL_H)], shade(right_wall, 0.82), 0.8)
+
+
+def arch_window(r, wall, u0, z0, w, h, frame='#fbf7f0', lattice='#c98b5a', sky=('#86cdee', '#e2f4fa')):
+    """A tall window with a pointed arch, a mashrabiya screen over its top and a deep sill."""
+    a = r.a
+
+    def draw(s):
+        s.lw = LW
+        ah = w * 0.55
+        outline = f'M{-5},{h + 5} L{-5},{ah} Q{-5},{-5 - ah * 0.2} {w / 2},{-8 - ah * 0.1} Q{w + 5},{-5 - ah * 0.2} {w + 5},{ah} L{w + 5},{h + 5} Z'
+        s.path(outline, frame, ink(frame))
+        inner = f'M0,{h} L0,{ah} Q0,{-ah * 0.2} {w / 2},{-3 - ah * 0.1} Q{w},{-ah * 0.2} {w},{ah} L{w},{h} Z'
+        g = s.grad([(0, sky[0]), (1, sky[1])], 0, 0, 0, 1)
+        s.path(inner, g, ink(frame))
+        s.clip_open(inner)
+        # outside: a white town with a dome and a minaret, palms in front
+        s.path(f'M0,{h} L0,{h * 0.72} L{w * 0.2},{h * 0.72} L{w * 0.2},{h * 0.64} L{w * 0.42},{h * 0.64} L{w * 0.42},{h * 0.76} L{w},{h * 0.76} L{w},{h} Z', '#f3ece0', None)
+        s.ellipse(w * 0.31, h * 0.64, w * 0.1, w * 0.1, '#7fc2b8', None)
+        s.poly([(w * 0.72, h * 0.76), (w * 0.72, h * 0.38), (w * 0.76, h * 0.34), (w * 0.8, h * 0.38), (w * 0.8, h * 0.76)], '#efe5d4', None)
+        s.ellipse(w * 0.76, h * 0.33, 2.2, 3, '#7fc2b8', None)
+        for px in (w * 0.12, w * 0.9):
+            s.path(f'M{px:.1f},{h:.1f} q-1.6,-{h * 0.22:.1f} 2,-{h * 0.36:.1f}', 'none', '#8b5e34', 2)
+            qx, qy = px + 2, h * 0.64
+            for ang in (-160, -120, -75, -35, -100):
+                t = math.radians(ang)
+                s.path(f'M{qx:.1f},{qy:.1f} q{math.cos(t) * 6:.1f},{math.sin(t) * 6 - 3:.1f} {math.cos(t) * 11:.1f},{math.sin(t) * 6 + 4:.1f}', 'none', '#4f9a3a', 2)
+        s.ellipse(w * 0.55, h * 0.28, 7, 3.4, '#ffffff', None, op=0.9)
+        # the lattice in the arch
+        for k in range(-8, 12):
+            s.line([(k * 6, 0), (k * 6 + ah, ah)], lattice, 1.1)
+            s.line([(k * 6, 0), (k * 6 - ah, ah)], lattice, 1.1)
+        s.clip_close()
+        s.line([(0, ah), (w, ah)], frame, 3)
+        s.line([(w / 2, ah), (w / 2, h)], frame, 2.4)
+        s.line([(4, h - 4), (w * 0.35, h * 0.6)], '#ffffff', 1.4, 0.45)
+        s.poly([(-9, h + 3), (w + 9, h + 3), (w + 9, h + 8), (-9, h + 8)], shade(frame, 0.95), ink(frame))
+    on_wall(a, wall, u0, z0 + h, draw)
+
+
+def star_art(r, wall, u0, z0, s_=40, col='#2c6f8f', gold='#e0b049'):
+    """A framed eight-pointed star in tiles."""
+    def d(s):
+        s.poly([(3, 3), (s_ - 3, 3), (s_ - 3, s_ - 3), (3, s_ - 3)], col, None)
+        c = s_ / 2
+        for rr, cc in ((s_ * 0.38, gold), (s_ * 0.24, '#ffffff'), (s_ * 0.12, col)):
+            pts = []
+            for k in range(16):
+                q = rr if k % 2 == 0 else rr * 0.7
+                t = math.radians(k * 22.5)
+                pts.append((c + q * math.cos(t), c + q * math.sin(t)))
+            s.poly(pts, cc, None)
+    frame_pic(r, wall, u0, z0, s_, s_, d, border='#f6ecd8')
+
+
+def lantern_wall(r, wall, u, z, col='#c99a3a'):
+    """A brass lantern on a wall bracket."""
+    a = r.a
+
+    def d(s):
+        s.line([(0, 0), (9, 0), (9, 5)], '#5a4030', 1.4)
+        s.path('M4,5 L14,5 L15.5,10 L15.5,24 L12,28 L6,28 L2.5,24 L2.5,10 Z', col, ink(col))
+        s.path('M5,11 L13,11 L13,23 L5,23 Z', '#ffe7a0', ink(col), 0.5)
+        s.line([(9, 11), (9, 23)], col, 0.8)
+        s.ellipse(9, 18, 7, 7, '#ffe7a0', None, op=0.25)
+        s.path('M6,5 L9,1 L12,5', col, ink(col), 0.6)
+    on_wall(a, wall, u, z, d)
+
+
+def sofa(r, x0, y0, L, D, col='#2f8f8a', cushion=None, legs='#7a4a2a'):
+    """A sofa against the right wall (its back along y0), seat facing the room. Returns (seat z, arm z, arm width)."""
+    a = r.a
+    cushion = cushion or shade(col, 1.08)
+    arm_w, seat_z, arm_z, back_z = 17, 44, 62, 88
+    contact(r, x0, y0, L, D, 0.26)
+    for lx in (x0 + 4, x0 + L - 9):
+        wood(a, lx, y0 + D - 9, 0, 5, 5, 9, legs)
+    # back
+    a.rbox(x0 + 2, y0, 9, L - 4, 20, back_z - 9, col, r=6)
+    # left arm
+    a.rbox(x0, y0 + 2, 9, arm_w, D - 2, arm_z - 9, shade(col, 0.96), r=6)
+    # base under the seat
+    a.box(x0 + arm_w, y0 + 18, 9, L - 2 * arm_w, D - 18, 24, shade(col, 0.9))
+    # back cushions then seat cushions
+    n = 2 if L < 170 else 3
+    cw = (L - 2 * arm_w) / n
+    for k in range(n):
+        a.rbox(x0 + arm_w + k * cw + 1, y0 + 14, seat_z - 2, cw - 2, 14, back_z - seat_z - 4, cushion, r=6)
+    for k in range(n):
+        a.rbox(x0 + arm_w + k * cw + 0.6, y0 + 26, 33, cw - 1.2, D - 26, seat_z - 33, cushion, r=5)
+        a.line3([(x0 + arm_w + k * cw + 5, y0 + D + 0.1, 38.5), (x0 + arm_w + (k + 1) * cw - 5, y0 + D + 0.1, 38.5)], shade(cushion, 0.82), 0.5)
+    # right arm
+    a.rbox(x0 + L - arm_w, y0 + 2, 9, arm_w, D - 2, arm_z - 9, shade(col, 0.96), r=6)
+    for lx in (x0 + L - 9,):
+        wood(a, lx, y0 + D - 9, 0, 5, 5, 9, legs)
+    return seat_z, arm_z, arm_w
+
+
+def coffee_table(r, x0, y0, w, d, h, top='#c98a4e', inlay='#e8c27a'):
+    a = r.a
+    contact(r, x0, y0, w, d, 0.24, 3)
+    th = 5
+    for lx, ly in ((x0 + 3, y0 + 3), (x0 + w - 9, y0 + 3), (x0 + 3, y0 + d - 9)):
+        wood(a, lx, ly, 0, 6, 6, h - th, shade(top, 0.85))
+    a.box(x0 + 5, y0 + 5, 9, w - 10, d - 10, 2.5, shade(top, 0.92))
+    wood(a, x0 + w - 9, y0 + d - 9, 0, 6, 6, h - th, shade(top, 0.85))
+    a.box(x0, y0, h - th, w, d, th, top)
+
+    def deco(s):
+        s.poly([(4, 4), (w - 4, 4), (w - 4, d - 4), (4, d - 4)], 'none', inlay, 0.8, 0.7)
+        cx, cy = w / 2, d / 2
+        pts = []
+        for k in range(16):
+            q = 11 if k % 2 == 0 else 7.5
+            t = math.radians(k * 22.5)
+            pts.append((cx + q * math.cos(t), cy + q * math.sin(t)))
+        s.poly(pts, 'none', inlay, 0.8, 0.7)
+    a.on_top(x0, y0, h, deco)
+    # carved apron on the two faces you can see
+    for k in range(int(w / 10)):
+        p = P(x0 + 5 + k * 10, y0 + d, h - th - 2)
+        a.ellipse(p[0], p[1], 2.2, 1.4, shade(top, 0.75), None)
+    return h
+
+
+def cabinet_x(r, x0, y0, d, w, h, col='#f4ede2', cols=2, rows=2, inner='#d9c8b0', trim='#c98a4e'):
+    """A low cabinet of open cubbies against the left wall, its openings facing the room (+x).
+    Returns the cubbies as (y0, y1, z0, z1)."""
+    a = r.a
+    contact(r, x0, y0, d, w, 0.24)
+    for ly in (y0 + 3, y0 + w - 8):
+        wood(a, x0 + d - 8, ly, 0, 5, 5, 7, trim)
+    a.box(x0, y0, 7, d, w, h - 7, col)
+    a.box(x0 - 1, y0 - 1, h, d + 2, w + 2, 3, trim)
+    cubbies = []
+    cw = (w - 4) / cols
+    ch = (h - 7 - 4) / rows
+    for i in range(cols):
+        for j in range(rows):
+            ya, yb = y0 + 2 + i * cw + 2, y0 + 2 + (i + 1) * cw - 2
+            za, zb = 7 + 2 + j * ch, 7 + 2 + (j + 1) * ch - 3
+            fx = x0 + d + 0.05
+            a.face([(fx, ya, za), (fx, yb, za), (fx, yb, zb), (fx, ya, zb)], inner, ink(col))
+            # back wall shade and the cubby floor
+            a.face([(fx, ya, zb), (fx, yb, zb), (fx, yb, zb - 5), (fx, ya, zb - 5)], shade(inner, 0.75), None, op=0.7)
+            a.face([(fx, ya, za), (fx, yb, za), (fx - 0.01, yb, za + 3), (fx - 0.01, ya, za + 3)], shade(inner, 1.08), None)
+            cubbies.append((ya, yb, za, zb))
+    return cubbies
+
+
+def desk_x(r, x0, y0, d, w, h, top='#e9b277', body='#f4ede2'):
+    """A desk against the left wall: knee space at the near-corner end, a pedestal of two open cubbies at the other."""
+    a = r.a
+    contact(r, x0, y0, d, w, 0.22)
+    th = 4
+    pw = 40
+    py0 = y0 + w - pw
+    # legs at the far end
+    for lx, ly in ((x0 + 3, y0 + 3), (x0 + d - 8, y0 + 3)):
+        wood(a, lx, ly, 0, 5, 5, h - th, shade(top, 0.85))
+    a.box(x0 + 2, y0 + 2, h - th - 8, 3, w - pw - 2, 8, shade(body, 0.95))
+    # pedestal with two cubbies
+    a.box(x0, py0, 0, d, pw, h - th, body)
+    cubbies = []
+    for j in range(2):
+        za, zb = 5 + j * 33, 5 + j * 33 + 29
+        fx = x0 + d + 0.05
+        a.face([(fx, py0 + 3, za), (fx, py0 + pw - 3, za), (fx, py0 + pw - 3, zb), (fx, py0 + 3, zb)], '#d9c8b0', ink(body))
+        a.face([(fx, py0 + 3, zb), (fx, py0 + pw - 3, zb), (fx, py0 + pw - 3, zb - 5), (fx, py0 + 3, zb - 5)], '#b9a68c', None, op=0.7)
+        cubbies.append((py0 + 3, py0 + pw - 3, za, zb))
+    a.box(x0, y0, h - th, d, w, th, top)
+    return cubbies
+
+
+def bed_x(r, x0, y0, L, W, frame='#d79a5e', sheet='#fbf7f0', blanket='#2f9a5e', pillow='#ffffff', pattern='pitch'):
+    """A bed with its long side against the right wall: head at x0 (against the left wall), running along x."""
+    a = r.a
+    contact(r, x0, y0, L, W, 0.28)
+    wood(a, x0, y0, 0, 6, W, 72, frame)
+    a.face([(x0 + 6.05, y0 + 8, 32), (x0 + 6.05, y0 + W - 8, 32), (x0 + 6.05, y0 + W - 8, 64), (x0 + 6.05, y0 + 8, 64)], shade(frame, 1.08))
+    a.rbox(x0 - 1, y0 - 3, 72, 8, W + 6, 4, shade(frame, 0.95), r=2)
+    wood(a, x0 + 6, y0, 10, L - 6, W, 20, frame)
+    for lx, ly in ((x0 + L - 7, y0 + W - 7),):
+        wood(a, lx, ly, 0, 6, 6, 10, shade(frame, 0.9))
+    a.rbox(x0 + 7, y0 + 2, 30, L - 9, W - 4, 14, sheet, r=5)
+    a.rbox(x0 + 12, y0 + 12, 44, 34, W - 24, 9, pillow, r=8)
+    a.line3([(x0 + 29, y0 + 20, 53.2), (x0 + 29, y0 + W - 20, 53.2)], shade(pillow, 0.85), 0.6)
+    bx = x0 + 56
+    a.rbox(bx, y0, 29, x0 + L - bx + 1, W, 17, blanket, r=4)
+    a.rbox(bx - 2, y0 + 1, 44.5, 13, W - 2, 2, sheet, r=3)
+
+    def deco(s):
+        ww, dd = x0 + L - bx - 12, W
+        if pattern == 'pitch':
+            s.poly([(4, 6), (ww - 4, 6), (ww - 4, dd - 6), (4, dd - 6)], 'none', '#ffffff', 1.1, 0.9)
+            s.line([(ww / 2, 6), (ww / 2, dd - 6)], '#ffffff', 1.1, 0.9)
+            s.ellipse(ww / 2, dd / 2, 13, 13, 'none', '#ffffff', 1.1, 0.9)
+            for k in range(0, int(ww), 24):
+                s.poly([(k, 2), (k + 12, 2), (k + 12, dd - 2), (k, dd - 2)], '#ffffff', None, op=0.07)
+        elif pattern == 'stars':
+            for i in range(int(ww // 22)):
+                for j in range(int(dd // 22)):
+                    x, y = 11 + i * 22 + (j % 2) * 11, 11 + j * 22
+                    pts = [(x + 4 * math.cos(math.radians(-90 + q * 36)) * (1 if q % 2 == 0 else 0.45),
+                            y + 4 * math.sin(math.radians(-90 + q * 36)) * (1 if q % 2 == 0 else 0.45)) for q in range(10)]
+                    s.poly(pts, '#ffd23f', None, op=0.9)
+        elif pattern == 'hearts':
+            for i in range(int(ww // 26)):
+                for j in range(int(dd // 26)):
+                    x, y = 13 + i * 26 + (j % 2) * 13, 14 + j * 26
+                    s.path(f'M{x:.1f},{y + 4:.1f} c-6,-4 -7,-9 -3.5,-10 c2,-0.6 3.5,0.4 3.5,1.8 c0,-1.4 1.5,-2.4 3.5,-1.8 c3.5,1 2.5,6 -3.5,10 Z', '#ffffff', None, op=0.85)
+    a.on_top(bx + 12, y0, 46, deco)
+    # the blanket hangs over the side and the foot facing the room
+    a.face([(bx + 2, y0 + W, 46), (x0 + L - 2, y0 + W, 46), (x0 + L - 2, y0 + W + 1.5, 22), (bx + 2, y0 + W + 1.5, 22)], shade(blanket, 0.86), ink(blanket))
+    a.face([(x0 + L, y0 + 2, 46), (x0 + L, y0 + W - 2, 46), (x0 + L + 1.5, y0 + W - 2, 24), (x0 + L + 1.5, y0 + 2, 24)], shade(blanket, 0.8), ink(blanket))
+    return 46
+
+
+def bed_y(r, x0, y0, W, L, frame='#ffffff', sheet='#fff8fb', blanket='#b894f0', pillow='#ffd1e3', pattern='hearts'):
+    """A bed with its long side against the left wall: head at y0 (against the right wall), running along y."""
+    bed(r, x0, y0, W, L, frame=frame, sheet=sheet, blanket=blanket, pillow=pillow, pattern=pattern)
+    return 46
+
+
+def pouf(r, cx, cy, rad=17, h=38, col='#e9a23b', top=None):
+    a = r.a
+    contact(r, cx - rad, cy - rad, 2 * rad, 2 * rad, 0.22, 2)
+    a.cyl(cx, cy, 0, rad, h, col, top=top or shade(col, 1.12))
+    b = P(cx, cy, h * 0.5)
+    for k in range(-3, 4):
+        x = b[0] + k * rad * 0.27
+        a.line([(x, b[1] - h * 0.45), (x, b[1] + h * 0.45)], shade(col, 0.82), 0.7)
+    a.path(f'M{b[0] - rad:.1f},{b[1]:.1f} A{rad:.1f},{rad / 2:.1f} 0 0 0 {b[0] + rad:.1f},{b[1]:.1f}', 'none', '#ffffff', 1.1, 0.6)
+    return h
+
+
+def stool_wood(r, cx, cy, rad=16, h=44, wood_col='#c98a4e', seat='#2f78c4'):
+    """A backless wooden stool with a cushion, so nothing hides behind it."""
+    a = r.a
+    contact(r, cx - rad, cy - rad, 2 * rad, 2 * rad, 0.2, 2)
+    for ang in (225, 315, 135, 45):
+        t = math.radians(ang)
+        bx, by = cx + math.cos(t) * rad * 0.95, cy + math.sin(t) * rad * 0.95
+        tx, ty = cx + math.cos(t) * rad * 0.6, cy + math.sin(t) * rad * 0.6
+        a.line([P(bx, by, 0), P(tx, ty, h - 6)], ink(wood_col), 3.2)
+        a.line([P(bx, by, 0), P(tx, ty, h - 6)], wood_col, 2.2)
+    ring = [P(cx + math.cos(math.radians(t)) * rad * 0.8, cy + math.sin(math.radians(t)) * rad * 0.8, 14) for t in range(0, 181, 10)]
+    a.line(ring, shade(wood_col, 0.8), 1.0)
+    a.cyl(cx, cy, h - 6, rad, 3, wood_col)
+    a.cyl(cx, cy, h - 3, rad - 1.5, 4, seat, top=shade(seat, 1.15))
+    return h + 1
+
+
+def vanity_cub(r, x0, w, d, h, col='#ffffff', mirror='#d9a43a'):
+    """A dressing table against the right wall: two open cubbies under the top, a round mirror above."""
+    a = r.a
+    contact(r, x0, 0, w, d, 0.22)
+    for lx in (x0 + 3, x0 + w - 8):
+        wood(a, lx, d - 8, 0, 5, 5, 6, '#d9a43a')
+    a.box(x0, 0, 6, w, d, h - 10, col)
+    cubbies = []
+    cw = (w - 4) / 2
+    for i in range(2):
+        xa, xb = x0 + 2 + i * cw + 2, x0 + 2 + (i + 1) * cw - 2
+        za, zb = 10, h - 10
+        fy = d + 0.05
+        a.face([(xa, fy, za), (xb, fy, za), (xb, fy, zb), (xa, fy, zb)], '#f2dbe4', ink(col))
+        a.face([(xa, fy, zb), (xb, fy, zb), (xb, fy, zb - 5), (xa, fy, zb - 5)], '#d9b3c3', None, op=0.7)
+        cubbies.append((xa, xb, za, zb))
+    a.box(x0 - 2, -1, h - 4, w + 4, d + 3, 4, col)
+
+    def m(s):
+        s.lw = LW
+        s.ellipse(w / 2, 32, 28, 34, mirror, ink(mirror))
+        g = s.grad([(0, '#eaf7fb'), (1, '#a5d6e6')], 0, 0, 1, 1)
+        s.ellipse(w / 2, 32, 23, 29, g, ink(mirror))
+        s.line([(w / 2 - 11, 20), (w / 2 + 2, 7)], '#ffffff', 2.4, 0.7)
+        s.line([(w / 2 - 7, 34), (w / 2 + 7, 19)], '#ffffff', 1.4, 0.6)
+    on_wall(a, 'right', x0, h + 74, m)
+    return cubbies
+
+
+def tall_plant(r, x, y, pot='#e8dccb'):
+    plant(r, x, y, s=1.15, pot=pot)
+
+
+def persian_rug(r, x0, y0, w, d, main='#9e2b2b', border='#233a5e', field='#c9a15a'):
+    a = r.a
+    soft(a, [(x0, y0, 0), (x0 + w + 2, y0, 0), (x0 + w + 2, y0 + d + 2, 0), (x0, y0 + d + 2, 0)], op=0.14, sd=1.5)
+    a.face([(x0, y0, 0.3), (x0 + w, y0, 0.3), (x0 + w, y0 + d, 0.3), (x0, y0 + d, 0.3)], border, ink(border))
+
+    def pattern(s):
+        s.lw = LW
+        s.poly([(8, 8), (w - 8, 8), (w - 8, d - 8), (8, d - 8)], main, None)
+        s.poly([(6, 6), (w - 6, 6), (w - 6, d - 6), (6, d - 6)], 'none', field, 0.9)
+        s.poly([(10, 10), (w - 10, 10), (w - 10, d - 10), (10, d - 10)], 'none', field, 0.6)
+        # border motifs
+        for k in range(int((w - 16) / 10)):
+            for v in (4, d - 4):
+                s.ellipse(12 + k * 10, v, 1.6, 1.6, field, None)
+        for k in range(int((d - 16) / 10)):
+            for u in (4, w - 4):
+                s.ellipse(u, 12 + k * 10, 1.6, 1.6, field, None)
+        # the medallion
+        cx, cy = w / 2, d / 2
+        s.poly([(cx, cy - d * 0.3), (cx + w * 0.3, cy), (cx, cy + d * 0.3), (cx - w * 0.3, cy)], field, None)
+        s.poly([(cx, cy - d * 0.22), (cx + w * 0.22, cy), (cx, cy + d * 0.22), (cx - w * 0.22, cy)], border, None)
+        pts = []
+        for k in range(16):
+            q = min(w, d) * (0.12 if k % 2 == 0 else 0.08)
+            t = math.radians(k * 22.5)
+            pts.append((cx + q * math.cos(t), cy + q * math.sin(t)))
+        s.poly(pts, '#f3e1bd', None)
+        s.ellipse(cx, cy, 3, 3, main, None)
+        # corner pieces
+        for (u, v, su, sv) in ((10, 10, 1, 1), (w - 10, 10, -1, 1), (10, d - 10, 1, -1), (w - 10, d - 10, -1, -1)):
+            s.poly([(u, v), (u + su * 22, v), (u, v + sv * 22)], field, None, op=0.85)
+        # little flowers over the field
+        for i in range(5):
+            for j in range(4):
+                u, v = 20 + i * (w - 40) / 4, 18 + j * (d - 36) / 3
+                if abs(u - cx) < w * 0.26 and abs(v - cy) < d * 0.26:
+                    continue
+                s.ellipse(u, v, 2.2, 2.2, '#f3e1bd', None, op=0.85)
+    a.on_top(x0, y0, 0.4, pattern)
+    for k in range(int(w // 5)):
+        x = x0 + 2 + k * 5
+        a.line3([(x, y0 + d, 0.4), (x, y0 + d + 5, 0.4)], '#f3e1bd', 1.0)
+    for k in range(int(d // 5)):
+        y = y0 + 2 + k * 5
+        a.line3([(x0 + w, y, 0.4), (x0 + w + 5, y, 0.4)], '#f3e1bd', 1.0)
+
+
+def mashrabiya_panel(r, wall, u0, z0, w, h, wood_col='#a8693a'):
+    def d(s):
+        s.path(f'M0,{h} L0,{w * 0.5} Q0,0 {w / 2},-4 Q{w},0 {w},{w * 0.5} L{w},{h} Z', wood_col, ink(wood_col))
+        inner = f'M4,{h - 4} L4,{w * 0.5} Q4,4 {w / 2},0 Q{w - 4},4 {w - 4},{w * 0.5} L{w - 4},{h - 4} Z'
+        s.path(inner, '#f6e7c8', None)
+        s.clip_open(inner)
+        st = 7
+        for i in range(-1, int(w / st) + 2):
+            for j in range(-1, int(h / st) + 2):
+                x, y = i * st + (j % 2) * st / 2, j * st
+                s.poly([(x, y - 3.2), (x + 3.2, y), (x, y + 3.2), (x - 3.2, y)], 'none', wood_col, 1.2)
+                s.ellipse(x, y, 0.9, 0.9, wood_col, None)
+        s.clip_close()
+    on_wall(r.a, wall, u0, z0 + h, d)
+
+
+def cubby_spots(r, name, cubbies, face, depth_at, small=True):
+    """One spot per cubby, at the front of its floor, sized so only what fits goes in."""
+    for k, (u0, u1, za, zb) in enumerate(cubbies):
+        if face == 'x':
+            r.spot(f'{name}{k}', depth_at - 12, depth_at - 9, u0 + 6, u1 - 6, za, 'y', 1, 0.6, max_w=(u1 - u0) * 0.86 - 3, max_h=zb - za - 6, small=small)
+        else:
+            r.spot(f'{name}{k}', u0 + 6, u1 - 6, depth_at - 12, depth_at - 9, za, 'x', 1, 0.6, max_w=(u1 - u0) * 0.86 - 3, max_h=zb - za - 6, small=small)
+
+
 # ================= ROOMS =================
+# Each room is seen close up, like a doll's house: the far corner sits high in the picture and is mostly
+# behind the top bar, so everything that holds things stands a little way out from the corner.
+
+@room('living')
+def living(r):
+    """The family majlis: a sofa, a carved coffee table, a cabinet of cubbies under an arched window."""
+    a = r.a
+    plain_shell(r, '#f1dcc0', '#f6e4cb', lambda: tiles(r))
+    arch_window(r, 'left', 108, 96, 84, 104)
+    mashrabiya_panel(r, 'right', 70, 112, 60, 86)
+    star_art(r, 'right', 150, 128, 38)
+    lantern_wall(r, 'right', 44, 150)
+    lantern_wall(r, 'left', 214, 150)
+    tall_plant(r, 20, 22)
+    persian_rug(r, 64, 112, 160, 150)
+    seat_z, arm_z, arm_w = sofa(r, 44, 6, 176, 90)
+    cub = cabinet_x(r, 0, 104, 42, 112, 74)
+    coffee_table(r, 104, 128, 90, 58, 42)
+    pouf(r, 236, 150, 18, 36, '#2f8f8a')
+
+    r.spot('seat', 44 + arm_w + 4, 44 + 176 - arm_w - 4, 42, 90, seat_z + 2, 'x', 1, 1.4)
+    r.spot('armL', 48, 57, 30, 88, arm_z, 'y', 1, 0.5, small=True)
+    r.spot('armR', 44 + 176 - 13, 44 + 176 - 4, 30, 88, arm_z, 'y', 1, 0.4, small=True)
+    r.spot('table', 110, 188, 134, 180, 42, 'x', 2, 1.3)
+    r.spot('cabinet', 8, 34, 110, 210, 77, 'y', 1, 0.9)
+    cubby_spots(r, 'cubby', cub, 'x', 42)
+    r.spot('rug', 96, 214, 196, 236, 0.4, 'x', 1, 1.1)
+    r.spot('floorL', 52, 90, 186, 240, 0, 'y', 1, 0.7)
+    r.spot('floorR', 214, 252, 106, 132, 0, 'x', 1, 0.4)
+    r.spot('pouf', 228, 244, 142, 158, 36, 'x', 1, 0.2, small=True)
+
 
 @room('brother')
 def brother(r):
+    """The boy's room: the bed along one wall, the study desk along the other, by the bed's head."""
     a = r.a
-    rnd = random.Random(7)
     shell(r, '#a9cdee', '#bcdaf3', '#e0a46c')
-    window(r, 'left', 96, 100, 80, 86)
+    window(r, 'right', 70, 112, 80, 80)
 
     def flag(s):
-        s.poly([(3, 3), (47, 3), (47, 61), (3, 61)], '#1f8f4e', None)
-        s.poly([(3, 44), (47, 44), (47, 61), (3, 61)], '#ffd23f', None)
-        s.path('M17,12 L33,12 L24,38', 'none', '#ffffff', 4)
-        s.ellipse(25, 50, 5, 5, '#ffffff', '#222', 0.8)
-    frame_pic(r, 'right', 118, 124, 46, 60, flag)
+        s.poly([(3, 3), (39, 3), (39, 51), (3, 51)], '#1f8f4e', None)
+        s.poly([(3, 37), (39, 37), (39, 51), (3, 51)], '#ffd23f', None)
+        s.path('M14,10 L28,10 L20,32', 'none', '#ffffff', 3.4)
+        s.ellipse(21, 43, 4, 4, '#ffffff', '#222', 0.7)
+    frame_pic(r, 'left', 128, 128, 42, 54, flag)
 
     def stars(s):
-        s.poly([(3, 3), (37, 3), (37, 47), (3, 47)], '#2c3e8f', None)
-        for i, (x, y) in enumerate([(10, 10), (22, 8), (30, 16), (14, 20), (26, 26)]):
-            s.ellipse(x, y, 1.6, 1.6, '#ffd23f', None)
-        s.poly([(6, 44), (20, 28), (34, 44)], '#e8504a', None)
-    frame_pic(r, 'right', 176, 132, 36, 46, stars)
+        s.poly([(3, 3), (33, 3), (33, 41), (3, 41)], '#2c3e8f', None)
+        for (x, y) in [(10, 10), (22, 8), (28, 16), (14, 20), (24, 26)]:
+            s.ellipse(x, y, 1.5, 1.5, '#ffd23f', None)
+        s.poly([(6, 38), (18, 24), (30, 38)], '#e8504a', None)
+    frame_pic(r, 'left', 180, 136, 36, 44, stars)
+    sadu = rug_sadu
+    sadu(r, 96, 112, 140, 132)
+    bed_x(r, 0, 4, 196, 98)
+    cub = desk_x(r, 0, 110, 62, 112, 75)
+    monitor_x(r, 2, 128, 75)
+    stool_wood(r, 92, 146)
 
-    def shelf_things(x, y, z):
-        trophy(a, x + 12, y, z)
-        a.box(x + 28, y - 5, z, 10, 10, 10, '#e94e6b')
-        a.box(x + 40, y - 5, z, 9, 10, 14, '#3a6fd8')
-    wall_shelf(r, 'right', 30, 118, 56, shelf_things)
+    r.spot('bed', 66, 190, 14, 96, 48, 'x', 2, 1.5)
+    r.spot('desk', 10, 56, 164, 216, 75, 'y', 1, 0.9)
+    cubby_spots(r, 'cubby', cub, 'x', 62)
+    r.spot('stool', 86, 98, 140, 152, 44, 'x', 1, 0.2, small=True)
+    r.spot('rug', 114, 226, 122, 206, 0.4, 'x', 2, 1.3)
+    r.spot('floorL', 64, 104, 182, 236, 0, 'y', 1, 0.6)
 
-    # right wall: the bed's head in the corner, then the desk, then a bookcase
-    desk(r, 112, 0, 104, 60, 75)
-    monitor(r, 160, 2, 75)
-    table_lamp(r, 124, 12, 75)
 
-    def books(k, x, y, z, w, h):
-        if k < 2:
-            books_front(r, x, y, z, w, ['#e94e4e', '#3a6fd8', '#2f9a5e', '#f2b84b', '#7a4ad6'], rnd, min(30, h - 6))
-        else:
-            trophy(a, x + 14, y - 12, z)
-    bookcase(r, 222, 0, 78, 34, 150, fill=books)
-    # floor: the rug in the middle, the bed standing on its edge
-    rug_sadu(r, 62, 100, 170, 136)
-    bed(r, 0, 0, 100, 206)
-    chair(r, 142, 66)
-    beanbag(r, 222, 118, s=44)
+def monitor_x(r, x0, y0, z, w=48, h=30):
+    """A computer screen on a desk against the left wall, facing the room."""
+    a = r.a
+    a.rbox(x0 + 4, y0 + w / 2 - 9, z, 12, 18, 1.6, '#2b2e38', r=3)
+    a.box(x0 + 7, y0 + w / 2 - 2.5, z + 1.6, 3, 5, 12, '#2b2e38')
+    a.box(x0 + 10, y0, z + 11, 2.6, w, h, '#23262f')
 
-    r.surface('bed', 6, 94, 62, 200, 48, 1.5)
-    r.surface('desk', 116, 212, 4, 56, 75, 1.0)
-    r.surface('chair', 146, 180, 70, 98, 50, 0.2)
-    r.surface('rug', 104, 228, 110, 230, 0.4, 1.2)
-    r.surface('floor', 104, 140, 62, 100, 0, 0.4)
-    r.surface('bookcase', 226, 296, 6, 28, 51, 0.3)
+    def screen(s):
+        g = s.grad([(0, '#4b7fe0'), (1, '#8a5bd8')], 0, 0, 1, 1)
+        s.poly([(1.6, 1.6), (w - 1.6, 1.6), (w - 1.6, h - 1.6), (1.6, h - 1.6)], g, None)
+        s.poly([(3, h - 8), (w * 0.3, h * 0.45), (w * 0.5, h * 0.62), (w * 0.72, h * 0.35), (w - 3, h * 0.55), (w - 3, h - 3), (3, h - 3)], '#5fd690', None, op=0.9)
+        s.ellipse(w * 0.75, h * 0.25, 3.5, 3.5, '#ffd166', None)
+    a.on_right(x0 + 12.6, y0 + w, z + 11 + h, screen)
 
 
 @room('sister')
 def sister(r):
+    """The girl's room: the bed along the left wall, a dressing table by its head, a round rug."""
     a = r.a
     shell(r, '#f6c4d4', '#fad3df', '#e8c39a', seed=5)
-    window(r, 'left', 96, 100, 80, 86, curtain='#c7a6ee')
-    fairy_lights(r, 'right', 214, (8, 290))
+    fairy_lights(r, 'left', 210, (8, 230))
+    arch_window(r, 'left', 40, 112, 64, 84, frame='#ffffff', lattice='#e9a0b8')
 
     def singer(s):
         g = s.grad([(0, '#7a4ad6'), (1, '#e94e9b')], 0, 0, 0, 1)
-        s.poly([(3, 3), (41, 3), (41, 57), (3, 57)], g, None)
-        s.path('M12,24 Q13,10 22,10 Q31,10 32,24 L34,36 L10,36 Z', '#3a2418', None)
-        s.ellipse(22, 23, 7, 8, '#ffd9b8', None)
-        s.poly([(14, 40), (30, 40), (33, 57), (11, 57)], '#ffd23f', None)
-        s.line([(30, 31), (35, 43)], '#2a2a30', 1.8)
-        s.ellipse(29.5, 30, 2.4, 2.4, '#c0c4cc', '#2a2a30', 0.6)
-    frame_pic(r, 'left', 22, 112, 40, 54, singer)
+        s.poly([(3, 3), (37, 3), (37, 51), (3, 51)], g, None)
+        s.path('M11,22 Q12,9 20,9 Q28,9 29,22 L31,33 L9,33 Z', '#3a2418', None)
+        s.ellipse(20, 21, 6.4, 7.4, '#ffd9b8', None)
+        s.poly([(12, 37), (28, 37), (31, 51), (9, 51)], '#ffd23f', None)
+    frame_pic(r, 'left', 150, 124, 40, 54, singer)
+    star_art(r, 'right', 60, 136, 34, '#e94e9b', '#ffd23f')
+    round_rug(r, 168, 160, 58)
+    plant(r, 236, 58, s=0.85, pot='#ffffff')
+    bed_y(r, 0, 0, 98, 196)
+    cub = vanity_cub(r, 112, 100, 46, 76)
+    pouf(r, 236, 116, 16, 36, '#f49ac1', '#fde3ee')
 
-    wardrobe(r, 108, 0, 72, 56, 196)
-    vanity(r, 190, 92, 40, 76)
-    stool(r, 236, 66)
-    round_rug(r, 168, 162, 66)
-    bed(r, 0, 0, 100, 206, frame='#ffffff', sheet='#fff8fb', blanket='#b894f0', pillow='#ffd1e3', pattern='hearts')
-    plant(r, 120, 82, s=0.9, pot='#ffffff')
-    floor_cushion(r, 206, 214, '#f49ac1')
-
-    r.surface('bed', 6, 94, 62, 200, 48, 1.5)
-    r.surface('vanity', 194, 278, 4, 36, 76, 1.0)
-    r.surface('rug', 112, 228, 104, 222, 0.4, 1.3)
-    r.surface('floor', 136, 186, 62, 100, 0, 0.5)
-    r.surface('stool', 228, 244, 58, 74, 48, 0.15)
+    r.spot('bed', 12, 94, 66, 190, 48, 'y', 2, 1.5)
+    r.spot('vanity', 118, 206, 8, 42, 76, 'x', 1, 0.9)
+    cubby_spots(r, 'cubby', cub, 'y', 46)
+    r.spot('rug', 122, 214, 118, 206, 0.4, 'x', 2, 1.3)
+    r.spot('floorL', 104, 150, 210, 244, 0, 'x', 1, 0.5)
+    r.spot('pouf', 230, 242, 110, 122, 36, 'x', 1, 0.2, small=True)
 
 
 def render(rid):
@@ -573,7 +998,7 @@ def render(rid):
     im = Image.open(io.BytesIO(bytes(data))).convert('RGB')
     os.makedirs(OUT, exist_ok=True)
     im.save(os.path.join(OUT, f'room_{rid}.jpg'), quality=93)
-    meta = {'w': VIEW_W, 'h': VIEW_H, 'zoom': ZOOM, 'vx': VIEW_X, 'vy': VIEW_Y, 'surfaces': r.surfaces}
+    meta = {'itemScale': ITEM_SCALE, 'w': VIEW_W, 'h': VIEW_H, 'zoom': ZOOM, 'vx': VIEW_X, 'vy': VIEW_Y, 'surfaces': r.surfaces}
     with open(os.path.join(OUT, f'room_{rid}.json'), 'w') as f:
         json.dump(meta, f, indent=0)
     return im, meta

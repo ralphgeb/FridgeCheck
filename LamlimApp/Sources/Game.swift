@@ -12,6 +12,12 @@ struct Flight: Identifiable, Equatable {
     var arrived = false
 }
 
+/// You tapped something with other things lying on it.
+struct BlockedNote: Equatable {
+    let id = UUID()
+    let item: Int
+}
+
 /// Floating words of praise and "+1"s.
 struct Pop: Identifiable, Equatable {
     let id = UUID()
@@ -37,6 +43,7 @@ final class GameModel: ObservableObject {
     @Published var starsEarned = 0
     @Published var reward = 0
     @Published var checks: [Pop] = []          // green ticks left where something was picked up
+    @Published var blocked: BlockedNote?
     let roomInfo: RoomArtInfo
 
     // where things are on screen ("game" coordinate space), reported by the views
@@ -57,6 +64,7 @@ final class GameModel: ObservableObject {
         board = Board(level)
         ArtStore.shared.preload(Array(Set(level.items.map(\.art))))
         roomInfo = ArtStore.shared.room(level.room.art).1
+        board.blockers = computeBlockers()
         scheduleHint()
     }
 
@@ -68,24 +76,52 @@ final class GameModel: ObservableObject {
 
     /// An item's picture frame on the room picture (picture points).
     func frame(_ i: Int) -> CGRect {
-        let it = board.items[i], art = ArtStore.shared.item(it.art), z = roomInfo.zoom * Self.itemScale
-        return CGRect(x: it.pos.x - art.anchor.x * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
+        let it = board.items[i], art = ArtStore.shared.item(it.art), z = itemZoom
+        let ax = it.flip ? art.size.width - art.anchor.x : art.anchor.x
+        return CGRect(x: it.pos.x - ax * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
     }
-    /// Items share the room's real scale (centimetres), drawn a little larger than life so they are easy to see and tap.
-    static let itemScale: CGFloat = 1.3
+    /// Items share the room's real scale (centimetres), drawn larger than life (like toys in a doll's house) so they are easy to see and tap.
+    var itemZoom: CGFloat { roomInfo.zoom * roomInfo.itemScale }
+
+    /// For each item, the things in front of it that hide a good part of it (or that rest on it).
+    /// You can only pick something up once nothing is lying over it.
+    private func computeBlockers() -> [[Int]] {
+        let items = board.items
+        let frames = items.indices.map { frame($0) }
+        let z = itemZoom
+        let n = 12
+        return items.indices.map { i in
+            let fi = frames[i], ai = ArtStore.shared.item(items[i].art)
+            var mine: [CGPoint] = []
+            for gx in 0..<n { for gy in 0..<n {
+                let p = CGPoint(x: fi.minX + fi.width * (CGFloat(gx) + 0.5) / CGFloat(n), y: fi.minY + fi.height * (CGFloat(gy) + 0.5) / CGFloat(n))
+                if ai.solid(at: CGPoint(x: (p.x - fi.minX) / z, y: (p.y - fi.minY) / z), flip: items[i].flip) { mine.append(p) }
+            } }
+            var over: [Int] = []
+            for j in items.indices where items[j].order > items[i].order {
+                if items[j].under == i { over.append(j); continue }
+                let fj = frames[j]
+                guard fj.intersects(fi), !mine.isEmpty else { continue }
+                let aj = ArtStore.shared.item(items[j].art)
+                let covered = mine.filter { p in fj.contains(p) && aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip) }.count
+                if CGFloat(covered) / CGFloat(mine.count) > 0.2 { over.append(j) }
+            }
+            return over
+        }
+    }
     func screenCenter(_ i: Int) -> CGPoint { let f = frame(i); return screen(CGPoint(x: f.midX, y: f.midY)) }
     func screenSize(_ i: Int) -> CGFloat { let f = frame(i); return max(f.width, f.height) * pileScale }
 
     /// The front-most item whose drawing covers this picture point. Tries an exact hit first, then a finger-sized one.
     func hit(_ p: CGPoint) -> Int? {
         let order = board.items.indices.filter { board.present[$0] }.sorted { board.items[$0].order > board.items[$1].order }
-        let z = roomInfo.zoom * Self.itemScale
+        let z = itemZoom
         for slack: CGFloat in [0, 4] {
             for i in order {
                 let f = frame(i)
                 guard f.insetBy(dx: -slack * z, dy: -slack * z).contains(p) else { continue }
                 let art = ArtStore.shared.item(board.items[i].art)
-                if art.solid(at: CGPoint(x: (p.x - f.minX) / z, y: (p.y - f.minY) / z), slack: slack) { return i }
+                if art.solid(at: CGPoint(x: (p.x - f.minX) / z, y: (p.y - f.minY) / z), slack: slack, flip: board.items[i].flip) { return i }
             }
         }
         return nil
@@ -103,7 +139,19 @@ final class GameModel: ObservableObject {
     func tap(at screenPoint: CGPoint) {
         guard state == .playing else { return }
         guard let i = hit(reference(screenPoint)) else { return }
+        guard board.free(i) else { blockedTap(i); return }
         pick(i)
+    }
+
+    /// Something else is lying on it: a sad face, a little shake and a note.
+    private func blockedTap(_ i: Int) {
+        Haptics.thud()
+        Sound.shared.play(.fail, volume: 0.25)
+        let note = BlockedNote(item: i)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { blocked = note }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            if self.blocked == note { withAnimation(.easeOut(duration: 0.25)) { self.blocked = nil } }
+        }
     }
 
     private func pick(_ i: Int, fromMagnet: Bool = false) {
@@ -158,7 +206,8 @@ final class GameModel: ObservableObject {
 
     private func basketCenter(_ s: Int) -> CGPoint {
         let f = basketFrames[s]
-        return CGPoint(x: f.midX, y: f.minY + f.height * 0.38)
+        let h = f.width * 104 / 120
+        return CGPoint(x: f.midX, y: f.maxY - h * 0.7)
     }
 
     private func fly(_ kind: String, from: CGPoint, size: CGFloat, rotation: Double, to: CGPoint, toSize: CGFloat, done: @escaping () -> Void) {
@@ -184,7 +233,7 @@ final class GameModel: ObservableObject {
             Sound.shared.play(.basketDone)
             Haptics.success()
             let f = self.basketFrames[s]
-            self.pops.append(Pop(text: Self.praiseWords.randomElement()!, at: CGPoint(x: f.midX, y: f.maxY + 6)))
+            self.pops.append(Pop(text: Self.praiseWords.randomElement()!, at: CGPoint(x: f.midX, y: f.minY - 10)))
             self.clearPops()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
@@ -247,7 +296,7 @@ final class GameModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             guard self.state == .playing else { return }
             let wanted = Set(self.board.slots.compactMap { $0?.spec.kind })
-            guard let i = self.board.items.indices.first(where: { self.board.present[$0] && !wanted.contains(self.board.items[$0].kind) }) else { return }
+            guard let i = self.board.items.indices.first(where: { self.board.present[$0] && self.board.free($0) && !wanted.contains(self.board.items[$0].kind) }) else { return }
             self.pick(i)
             self.blunder(moves - 1)
         }
@@ -261,7 +310,7 @@ final class GameModel: ObservableObject {
 
     private func praise(_ n: Int) {
         let w = n >= 8 ? "أسطوري! ×\(ar(n))" : n >= 5 ? "رهيب! ×\(ar(n))" : "كومبو ×\(ar(n))"
-        let c = CGPoint(x: (basketFrames[0].minX + basketFrames[2].maxX) / 2, y: (trayFrames.first?.maxY ?? 300) + 60)
+        let c = CGPoint(x: (basketFrames[0].minX + basketFrames[2].maxX) / 2, y: (trayFrames.first?.minY ?? 600) - 50)
         pops.removeAll { $0.big }
         pops.append(Pop(text: w, at: c, big: true))
         clearPops()
@@ -281,7 +330,7 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, let self, self.state == .playing else { return }
             let wanted = Set(self.board.slots.compactMap { $0.flatMap { $0.full || $0.closing ? nil : $0.spec.kind } })
-            let candidates = self.board.items.indices.filter { self.board.present[$0] && wanted.contains(self.board.items[$0].kind) }
+            let candidates = self.board.items.indices.filter { self.board.present[$0] && self.board.free($0) && wanted.contains(self.board.items[$0].kind) }
             self.hint = candidates.max { self.board.items[$0].order < self.board.items[$1].order }
         }
     }

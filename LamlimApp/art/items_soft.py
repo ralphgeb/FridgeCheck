@@ -12,7 +12,9 @@ from items import item, T, mapped
 def lying(a, rot, draw, shadow=(16, 7), thick=1.3):
     """Something soft lying on a surface: a soft shadow, its darker underside, then its top."""
     a.shadow(*shadow, op=0.15)
-    a.on_top(0, 0, 0, lambda s: draw(s, True), rot)
+    n = max(1, int(thick / 0.5))
+    for k in range(n):
+        a.on_top(0, 0, thick * k / n, lambda s: draw(s, True), rot)
     a.on_top(0, 0, thick, lambda s: draw(s, False), rot)
 
 
@@ -108,6 +110,10 @@ def _(a):
 
 @item('shirt', 'shirt_thobe')
 def _(a):
+    thobe(a, 30)
+
+
+def thobe(a, rot=0):
     col = '#fbfaf6'
     body = 'M-11,-15 L11,-15 Q12.4,0 11.6,16 Q0,17 -11.6,16 Q-12.4,0 -11,-15 Z'
 
@@ -128,7 +134,7 @@ def _(a):
         # folded in half
         s.path('M-11.8,3.2 Q0,4.4 11.8,3.2', 'none', '#c9c1b0', 0.8)
         s.path('M-11.6,3.9 Q0,5.1 11.6,3.9', 'none', '#ffffff', 0.7)
-    lying(a, 30, d, (17, 9), 2.2)
+    lying(a, rot, d, (17, 9), 2.2)
 
 
 # ================= SHEMAGH AND GHUTRA (folded) =================

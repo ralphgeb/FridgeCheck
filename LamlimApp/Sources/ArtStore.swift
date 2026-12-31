@@ -6,12 +6,13 @@ struct ItemArt {
     let cat: String
     let size: CGSize            // in points, before the room's zoom
     let anchor: CGPoint         // the item's resting point inside the picture
+    let thickness: CGFloat      // for flat soft things: how high a pile on it starts (cm), else 0
     let image: UIImage
     private let mask: [UInt8]
     private let mw: Int, mh: Int
 
-    init(id: String, cat: String, size: CGSize, anchor: CGPoint, image: UIImage) {
-        self.id = id; self.cat = cat; self.size = size; self.anchor = anchor; self.image = image
+    init(id: String, cat: String, size: CGSize, anchor: CGPoint, thickness: CGFloat, image: UIImage) {
+        self.id = id; self.cat = cat; self.size = size; self.anchor = anchor; self.thickness = thickness; self.image = image
         mw = max(1, Int(size.width.rounded(.up)) * 2)
         mh = max(1, Int(size.height.rounded(.up)) * 2)
         var m = [UInt8](repeating: 0, count: mw * mh)
@@ -23,7 +24,8 @@ struct ItemArt {
     }
 
     /// Is the picture solid at this point (in points from its top-left)? `slack` widens the test a little for fingers.
-    func solid(at p: CGPoint, slack: CGFloat = 0) -> Bool {
+    func solid(at q: CGPoint, slack: CGFloat = 0, flip: Bool = false) -> Bool {
+        let p = flip ? CGPoint(x: size.width - q.x, y: q.y) : q
         let sx = CGFloat(mw) / size.width, sy = CGFloat(mh) / size.height
         let steps: [CGFloat] = slack > 0 ? [0, -slack, slack] : [0]
         for dx in steps {
@@ -38,15 +40,48 @@ struct ItemArt {
     }
 }
 
+/// A place things get left: a strip (or a few rows) on a surface, lined up with one wall.
 struct Surface: Decodable {
     let name: String
     let x0, x1, y0, y1, z, w: CGFloat
+    let axis: String            // "x" or "y": the direction things line up in
+    let rows: Int
+    let maxW, maxH: CGFloat     // inside a cubby: the biggest thing that fits (picture cm), 0 for no limit
+    let small: Bool             // only small things (sofa arms, stools)
+
+    enum CodingKeys: String, CodingKey { case name, x0, x1, y0, y1, z, w, axis, rows, maxW, maxH, small }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        x0 = try c.decode(CGFloat.self, forKey: .x0); x1 = try c.decode(CGFloat.self, forKey: .x1)
+        y0 = try c.decode(CGFloat.self, forKey: .y0); y1 = try c.decode(CGFloat.self, forKey: .y1)
+        z = try c.decode(CGFloat.self, forKey: .z); w = try c.decode(CGFloat.self, forKey: .w)
+        axis = try c.decodeIfPresent(String.self, forKey: .axis) ?? "x"
+        rows = try c.decodeIfPresent(Int.self, forKey: .rows) ?? 1
+        maxW = try c.decodeIfPresent(CGFloat.self, forKey: .maxW) ?? 0
+        maxH = try c.decodeIfPresent(CGFloat.self, forKey: .maxH) ?? 0
+        small = try c.decodeIfPresent(Bool.self, forKey: .small) ?? false
+    }
 }
 
 /// A room picture and the flat surfaces in it that things can rest on.
 struct RoomArtInfo: Decodable {
     let w, h, zoom, vx, vy: CGFloat
+    var itemScale: CGFloat = 1.6        // items show this much larger than life
     let surfaces: [Surface]
+
+    enum CodingKeys: String, CodingKey { case w, h, zoom, vx, vy, itemScale, surfaces }
+    init(w: CGFloat, h: CGFloat, zoom: CGFloat, vx: CGFloat, vy: CGFloat, surfaces: [Surface]) {
+        self.w = w; self.h = h; self.zoom = zoom; self.vx = vx; self.vy = vy; self.surfaces = surfaces
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        w = try c.decode(CGFloat.self, forKey: .w); h = try c.decode(CGFloat.self, forKey: .h)
+        zoom = try c.decode(CGFloat.self, forKey: .zoom)
+        vx = try c.decode(CGFloat.self, forKey: .vx); vy = try c.decode(CGFloat.self, forKey: .vy)
+        itemScale = try c.decodeIfPresent(CGFloat.self, forKey: .itemScale) ?? 1.6
+        surfaces = try c.decode([Surface].self, forKey: .surfaces)
+    }
 
     /// Where a world point (room units) lands on the picture, in picture points.
     func picture(x: CGFloat, y: CGFloat, z: CGFloat) -> CGPoint {
@@ -59,7 +94,7 @@ struct RoomArtInfo: Decodable {
 final class ArtStore {
     static let shared = ArtStore()
 
-    private struct Entry: Decodable { let cat: String; let w, h, ax, ay: CGFloat }
+    private struct Entry: Decodable { let cat: String; let w, h, ax, ay: CGFloat; let th: CGFloat? }
     private let entries: [String: Entry]
     let variants: [String: [String]]          // category → item ids
     private var cache: [String: ItemArt] = [:]
@@ -80,9 +115,9 @@ final class ArtStore {
 
     func item(_ id: String) -> ItemArt {
         if let a = cache[id] { return a }
-        let e = entries[id] ?? Entry(cat: "?", w: 10, h: 10, ax: 5, ay: 10)
+        let e = entries[id] ?? Entry(cat: "?", w: 10, h: 10, ax: 5, ay: 10, th: 0)
         let img = UIImage(named: "i_\(id).png") ?? UIImage()
-        let a = ItemArt(id: id, cat: e.cat, size: CGSize(width: e.w, height: e.h), anchor: CGPoint(x: e.ax, y: e.ay), image: img)
+        let a = ItemArt(id: id, cat: e.cat, size: CGSize(width: e.w, height: e.h), anchor: CGPoint(x: e.ax, y: e.ay), thickness: e.th ?? 0, image: img)
         cache[id] = a
         return a
     }
@@ -90,7 +125,7 @@ final class ArtStore {
     func room(_ id: String) -> (UIImage, RoomArtInfo) {
         if let r = rooms[id] { return r }
         let img = UIImage(named: "room_\(id).jpg") ?? UIImage()
-        var info = RoomArtInfo(w: 800, h: 852, zoom: 2.2, vx: -181.8, vy: -136.4, surfaces: [])
+        var info = RoomArtInfo(w: 760, h: 852, zoom: 2.0, vx: -190, vy: -110, surfaces: [])
         if let url = Bundle.main.url(forResource: "room_\(id)", withExtension: "json"),
            let data = try? Data(contentsOf: url), let i = try? JSONDecoder().decode(RoomArtInfo.self, from: data) { info = i }
         rooms[id] = (img, info)
@@ -103,10 +138,11 @@ final class ArtStore {
 /// Arabic names for each kind of thing.
 enum Names {
     static let category: [String: String] = [
-        "clock": "ساعات", "mug": "أكواب", "phone": "جوالات", "glasses": "نظارات",
-        "ball": "كور", "controller": "يد تحكم", "perfume": "عطور", "cap": "كابات",
-        "lipstick": "روج", "nail": "مناكير", "teddy": "دباديب", "bag": "شنط", "candle": "شموع", "hair": "إكسسوار شعر", "sheila": "شيل",
-        "shirt": "تيشيرتات", "shemagh": "شمغ", "sneaker": "جزم", "book": "كتب", "snack": "سناكات",
+        "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "clothes": "ملابس",
+        "blanket": "بطانيات", "cushion": "مخدات", "fruit": "فواكه", "plant": "نباتات", "candle": "شموع",
+        "coffee": "قهوة وشاي", "snack": "سناكات", "shoes": "أحذية", "cap": "كابات", "glasses": "نظارات",
+        "perfume": "عطور وبخور", "ball": "كور", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",
+        "hair": "إكسسوار شعر", "scarf": "شمغ وشيل",
     ]
     static func of(_ cat: String) -> String { category[cat] ?? cat }
 }

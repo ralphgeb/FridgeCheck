@@ -7,16 +7,18 @@ struct Room: Identifiable {
     let id: Int
     let name: String
     let subtitle: String
-    let art: String             // picture and surfaces: room_<art>.jpg / .json
+    let art: String             // picture and spots: room_<art>.jpg / .json
     let cats: [String]          // the kinds of things that get left lying around in it
 }
 
 enum Rooms {
     static let all: [Room] = [
-        Room(id: 0, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
-             cats: ["clock", "mug", "phone", "glasses", "ball", "controller", "perfume", "cap", "shirt", "shemagh", "sneaker", "book", "snack"]),
-        Room(id: 1, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
-             cats: ["lipstick", "nail", "teddy", "bag", "candle", "hair", "sheila", "perfume", "mug", "phone", "book", "glasses"]),
+        Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
+             cats: ["cushion", "blanket", "coffee", "fruit", "book", "electronics", "clock", "mug", "candle", "plant", "snack", "glasses", "perfume", "toy"]),
+        Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
+             cats: ["clothes", "book", "cap", "ball", "electronics", "shoes", "snack", "clock", "mug", "glasses", "scarf", "perfume", "fruit", "blanket"]),
+        Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
+             cats: ["makeup", "hair", "toy", "bag", "candle", "scarf", "clothes", "cushion", "perfume", "mug", "book", "shoes", "glasses", "plant"]),
     ]
     static let levelsPerRoom = 5
     static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
@@ -32,6 +34,8 @@ struct PileItem: Identifiable, Equatable {
     let art: String             // which drawing
     let pos: CGPoint            // where its base point sits on the room picture (picture points)
     let order: Int              // drawing order: higher is in front
+    let flip: Bool              // drawn mirrored, so it lines up with the other wall
+    let under: Int?             // the item it is resting on, if it's piled on something
 }
 
 struct Level {
@@ -42,6 +46,9 @@ struct Level {
     let items: [PileItem]
     let trayCap = 7
 
+    /// The part of the room picture between the top bar and the tray (fractions of its height).
+    static let bandTop: CGFloat = 0.15, bandBottom: CGFloat = 0.74
+
     /// Level `index` (0-based), always the same for the same number.
     @MainActor static func make(_ index: Int) -> Level {
         let room = Rooms.room(forLevel: index)
@@ -49,15 +56,21 @@ struct Level {
         var rng = SplitMix(seed: UInt64(index) &* 0x9E3779B97F4A7C15 &+ 77)
         let store = ArtStore.shared
         let (_, info) = store.room(room.art)
+        func rand() -> CGFloat { CGFloat(rng.next() % 10_000) / 10_000 }
 
-        // which kinds of things, and how many baskets of each
-        let nCats = min(room.cats.count, index == 0 ? 3 : 4 + min(index / 3, 3) + (hard ? 1 : 0))
-        let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
+        // how many boxes, of how many kinds: a few things to start, then piles and piles
+        let nBoxes = index == 0 ? 3 : min(19, 4 + index * 2 / 3 + (hard ? 2 : 0))
+        let nCats = min(room.cats.count, index == 0 ? 3 : min(3 + index / 2, 9))
+        var cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
+        // after the first level, always something soft and flat for the mess to pile up on
+        let soft = Set(["blanket", "clothes", "book", "cushion", "scarf"])
+        if index > 0, !cats.contains(where: soft.contains), let s = room.cats.first(where: soft.contains) { cats[cats.count - 1] = s }
+        var perCat = Dictionary(uniqueKeysWithValues: cats.map { ($0, 1) })
+        for _ in 0..<max(0, nBoxes - cats.count) { perCat[cats[Int(rng.next() % UInt64(cats.count))], default: 1] += 1 }
         var baskets: [BasketSpec] = []
         for c in cats {
-            let boxes = index < 3 ? 1 : (rng.next() % 3 == 0 ? 2 : 1)
-            for _ in 0..<boxes {
-                let need = index == 0 ? 4 : Int(rng.next() % 3) + 3 + (index > 6 && rng.next() % 2 == 0 ? 1 : 0)
+            for _ in 0..<perCat[c]! {
+                let need = index == 0 ? 4 : Int(rng.next() % 3) + 3
                 baskets.append(BasketSpec(kind: c, need: need))
             }
         }
@@ -79,58 +92,157 @@ struct Level {
         }
         wanted.shuffle(using: &rng)
 
-        // scatter them over the room's surfaces, spread out but allowed to overlap a little
-        struct Placed { let x, y, z: CGFloat; let surface: Int }
+        // ---- laying things out ----
+        // Each spot is a strip (or a few rows) on a surface, lined up with one wall. Things go in a row
+        // along it, side by side and touching a little. When the rows are full, more things get piled on the
+        // soft flat ones (blankets, clothes, books...) and squeezed in front of others, so there are layers.
+        let k = info.itemScale
+        struct P3 { var x, y, z: CGFloat }
+        struct Placed { let cat, art: String; let p: P3; let flip: Bool; let under: Int?; let level: Int; let root: CGFloat; let spot: Int }
         var placed: [Placed] = []
-        let surf = info.surfaces
-        // only the part of each surface you can see between the boxes at the top and the buttons at the bottom counts
-        func visible(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> Bool {
-            let py = info.picture(x: x, y: y, z: z).y
-            return py > info.h * 0.37 && py < info.h * 0.74
+        var stackTop: [Int: Int] = [:]          // item → how many things are piled on it
+        func picture(_ p: P3) -> CGPoint { info.picture(x: p.x, y: p.y, z: p.z) }
+        func inBand(_ p: P3, _ art: ItemArt) -> Bool {
+            let q = picture(p)
+            let top = q.y - art.anchor.y * k * info.zoom
+            return q.y > info.h * (bandTop + 0.03) && q.y < info.h * bandBottom && top > info.h * (bandTop - 0.02)
+                && q.x > 20 && q.x < info.w - 20
         }
-        let seen: [CGFloat] = surf.map { S in
-            var n = 0
-            for i in 0..<8 { for j in 0..<8 {
-                if visible(S.x0 + (S.x1 - S.x0) * (CGFloat(i) + 0.5) / 8, S.y0 + (S.y1 - S.y0) * (CGFloat(j) + 0.5) / 8, S.z) { n += 1 }
-            } }
-            return CGFloat(n) / 64
-        }
-        let weights = surf.indices.map { (surf[$0].x1 - surf[$0].x0) * (surf[$0].y1 - surf[$0].y0) * surf[$0].w * seen[$0] }
-        let total = max(1, weights.reduce(0, +))
-        // roughly how many things fit on each surface without hiding each other
-        let capacity = surf.indices.map { Int((surf[$0].x1 - surf[$0].x0) * (surf[$0].y1 - surf[$0].y0) * seen[$0] / 800) }
-        var used = Array(repeating: 0, count: surf.count)
-        var result: [(String, String, Placed)] = []
-        for (cat, art) in wanted {
-            // pick a surface by size and taste, skipping ones that are already full
-            let open = surf.indices.map { k in used[k] < capacity[k] ? weights[k] : 0 }
-            let openTotal = open.reduce(0, +)
-            let w = openTotal > 0 ? open : weights
-            var r = CGFloat(rng.next() % 10_000) / 10_000 * (openTotal > 0 ? openTotal : total)
-            var s = 0
-            while s < surf.count - 1 && (r > w[s] || w[s] == 0) { r -= w[s]; s += 1 }
-            used[s] += 1
-            let S = surf[s]
-            var best: Placed?
-            var bestGap: CGFloat = -1
-            for _ in 0..<40 {
-                let x = S.x0 + CGFloat(rng.next() % 1000) / 1000 * (S.x1 - S.x0)
-                let y = S.y0 + CGFloat(rng.next() % 1000) / 1000 * (S.y1 - S.y0)
-                if !visible(x, y, S.z) { continue }
-                let gap = placed.map { hypot($0.x - x, $0.y - y) + abs($0.z - S.z) }.min() ?? 999
-                if gap > bestGap { bestGap = gap; best = Placed(x: x, y: y, z: S.z, surface: s) }
-                if gap > 34 { break }
+        func length(_ art: ItemArt) -> CGFloat { art.size.width * k * 0.62 }
+
+        // rows: (spot, along-axis start, end, fixed coordinate)
+        struct Row { let spot: Int; let a0, a1, fixed: CGFloat; var cursor: CGFloat }
+        var rows: [Row] = []
+        for (si, S) in info.surfaces.enumerated() {
+            let n = max(1, S.rows)
+            for j in 0..<n {
+                if S.axis == "y" {
+                    let x = S.x0 + (S.x1 - S.x0) * (CGFloat(n - 1 - j) + 0.5) / CGFloat(n)
+                    rows.append(Row(spot: si, a0: S.y0, a1: S.y1, fixed: x, cursor: S.y0 + rand() * 6))
+                } else {
+                    let y = S.y0 + (S.y1 - S.y0) * (CGFloat(j) + 0.5) / CGFloat(n)
+                    rows.append(Row(spot: si, a0: S.x0, a1: S.x1, fixed: y, cursor: S.x0 + rand() * 6))
+                }
             }
-            let spot = best ?? Placed(x: (S.x0 + S.x1) / 2, y: (S.y0 + S.y1) / 2, z: S.z, surface: s)
-            placed.append(spot)
-            result.append((cat, art, spot))
         }
-        // things nearer the viewer are drawn later
-        let sorted = result.sorted { ($0.2.x + $0.2.y, $0.2.z) < ($1.2.x + $1.2.y, $1.2.z) }
-        let items = sorted.enumerated().map { k, e in
-            PileItem(id: k, kind: e.0, art: e.1, pos: info.picture(x: e.2.x, y: e.2.y, z: e.2.z), order: k)
+        func point(_ r: Row, along: CGFloat, jitter: CGFloat) -> P3 {
+            let S = info.surfaces[r.spot]
+            return S.axis == "y" ? P3(x: r.fixed + jitter, y: along, z: S.z) : P3(x: along, y: r.fixed + jitter, z: S.z)
         }
-        return Level(index: index, room: room, hard: hard, baskets: baskets, items: items)
+        func fits(_ S: Surface, _ art: ItemArt) -> Bool {
+            if S.maxW > 0 && art.size.width * k > S.maxW { return false }
+            if S.maxH > 0 && art.size.height * k > S.maxH { return false }
+            if S.small && max(art.size.width, art.size.height) * k > 30 { return false }
+            return true
+        }
+
+        var left: [(String, String)] = []
+        // the first layer: fill the rows, small spots (cubbies, sofa arms, stools) with things that fit
+        let order = wanted.indices.sorted { store.item(wanted[$0].1).size.width < store.item(wanted[$1].1).size.width }
+        var firstLayer = Set<Int>()
+        let firstCount = index == 0 ? wanted.count : Int(CGFloat(wanted.count) * (index < 4 ? 0.8 : 0.55))
+        for i in order.prefix(firstCount) { firstLayer.insert(i) }
+        for (i, w) in wanted.enumerated() {
+            guard firstLayer.contains(i) else { left.append(w); continue }
+            let art = store.item(w.1)
+            let L = length(art)
+            // rows with room left, weighted by the spot's taste and the room left
+            let open = rows.indices.filter { r in
+                let S = info.surfaces[rows[r].spot]
+                return fits(S, art) && rows[r].cursor + L * 0.7 <= rows[r].a1
+            }
+            guard !open.isEmpty else { left.append(w); continue }
+            let weights = open.map { r -> CGFloat in
+                let S = info.surfaces[rows[r].spot]
+                return S.w * (rows[r].a1 - rows[r].cursor) * (S.small || S.maxW > 0 ? 3 : 1)
+            }
+            var pick = rand() * weights.reduce(0, +)
+            var r = open[0]
+            for (n, o) in open.enumerated() { pick -= weights[n]; if pick <= 0 { r = o; break } }
+            let S = info.surfaces[rows[r].spot]
+            let along = min(rows[r].cursor + L / 2, rows[r].a1 - L * 0.2)
+            let p = point(rows[r], along: along, jitter: (rand() - 0.5) * 4)
+            rows[r].cursor += L * (0.8 + rand() * 0.22)
+            guard inBand(p, art) else { left.append(w); continue }
+            let flip = S.small || S.maxW > 0 ? S.axis == "y" : rng.next() % 2 == 0
+            placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flip, under: nil, level: 0, root: p.x + p.y, spot: rows[r].spot))
+        }
+        // later layers: pile things on the soft flat things, or squeeze them in just in front of others
+        var guardCount = 0
+        while !left.isEmpty && guardCount < 4000 {
+            guardCount += 1
+            let w = left.removeLast()
+            let art = store.item(w.1)
+            let bases = placed.indices.filter { b in
+                let a = store.item(placed[b].art)
+                return a.thickness > 0 && (stackTop[b] ?? 0) == 0 && placed[b].level < 3 && !info.surfaces[placed[b].spot].small && info.surfaces[placed[b].spot].maxW == 0
+            }
+            if !bases.isEmpty && rand() < 0.75 {
+                let b = bases[Int(rng.next() % UInt64(bases.count))]
+                let base = placed[b], ba = store.item(base.art)
+                let S = info.surfaces[base.spot]
+                let shift = (rand() - 0.5) * length(ba) * 0.4
+                var p = base.p
+                if S.axis == "y" { p.y += shift } else { p.x += shift }
+                p.z += ba.thickness * k
+                if inBand(p, art) {
+                    stackTop[b] = 1
+                    placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: b, level: base.level + 1, root: base.root, spot: base.spot))
+                    continue
+                }
+            }
+            // in front of something already there, on the same surface
+            let fronts = placed.indices.filter { !info.surfaces[placed[$0].spot].small && info.surfaces[placed[$0].spot].maxW == 0 && placed[$0].under == nil }
+            guard !fronts.isEmpty else { break }
+            let f = fronts[Int(rng.next() % UInt64(fronts.count))]
+            let S = info.surfaces[placed[f].spot]
+            var p = placed[f].p
+            let toward = 6 + rand() * 8
+            let along = (rand() - 0.5) * length(art)
+            if S.axis == "y" { p.x = min(S.x1 + 4, p.x + toward); p.y = min(S.y1, max(S.y0, p.y + along)) }
+            else { p.y = min(S.y1 + 4, p.y + toward); p.x = min(S.x1, max(S.x0, p.x + along)) }
+            if inBand(p, art) {
+                placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: nil, level: 0, root: p.x + p.y, spot: placed[f].spot))
+            } else if guardCount < 3000 {
+                left.insert(w, at: 0)
+            }
+        }
+
+        // things nearer the viewer are drawn later; a pile is drawn bottom to top
+        let sorted = placed.indices.sorted { a, b in
+            let A = placed[a], B = placed[b]
+            if abs(A.root - B.root) > 0.01 { return A.root < B.root }
+            if A.level != B.level { return A.level < B.level }
+            return (A.p.x + A.p.y) < (B.p.x + B.p.y)
+        }
+        var newIndex = [Int: Int]()
+        for (n, i) in sorted.enumerated() { newIndex[i] = n }
+        let items = sorted.enumerated().map { n, i in
+            let e = placed[i]
+            return PileItem(id: n, kind: e.cat, art: e.art, pos: info.picture(x: e.p.x, y: e.p.y, z: e.p.z), order: n, flip: e.flip,
+                            under: e.under.flatMap { newIndex[$0] })
+        }
+        // only boxes for what made it into the room (a crowded room can leave a few things out)
+        var have = Dictionary(grouping: items, by: \.kind).mapValues(\.count)
+        var kept: [BasketSpec] = []
+        for b in baskets {
+            let n = have[b.kind] ?? 0
+            if n >= b.need { kept.append(b); have[b.kind] = n - b.need }
+        }
+        var trimmed = items
+        // drop leftovers that no box asks for
+        for (kind, extra) in have where extra > 0 {
+            var drop = extra
+            for it in trimmed.reversed() where it.kind == kind && drop > 0 && !trimmed.contains(where: { $0.under == it.id }) {
+                trimmed.removeAll { $0.id == it.id }
+                drop -= 1
+            }
+        }
+        let remap = Dictionary(uniqueKeysWithValues: trimmed.enumerated().map { ($1.id, $0) })
+        let final = trimmed.enumerated().map { n, it in
+            PileItem(id: n, kind: it.kind, art: it.art, pos: it.pos, order: n, flip: it.flip, under: it.under.flatMap { remap[$0] })
+        }
+        return Level(index: index, room: room, hard: hard, baskets: kept, items: final)
     }
 }
 
@@ -154,6 +266,10 @@ struct Board {
     var tray: [Int] = []              // item ids, in display order
     var trayIncoming = 0
     var trayCap: Int
+    var blockers: [[Int]] = []        // for each item, the things lying over it
+
+    /// Nothing is lying on top of it.
+    func free(_ i: Int) -> Bool { i >= blockers.count || blockers[i].allSatisfy { !present[$0] } }
 
     init(_ level: Level) {
         items = level.items
@@ -226,7 +342,7 @@ struct Board {
 
 enum Solver {
     static func nextMove(_ b: Board) -> Int? {
-        let free = b.items.indices.filter { b.present[$0] }
+        let free = b.items.indices.filter { b.present[$0] && b.free($0) }
         let wanted = Set(b.slots.compactMap { s in s.flatMap { $0.closing || $0.full ? nil : $0.spec.kind } })
         let order = b.queue.map(\.kind)
         return free.last { wanted.contains(b.items[$0].kind) }

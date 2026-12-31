@@ -11,12 +11,14 @@ struct GameScreen: View {
         ZStack {
             RoomLayer(model: model).ignoresSafeArea()
             VStack(spacing: 6) {
-                TopBar(level: model.level, coins: progress.coins, onPause: { withAnimation(.spring) { model.state = .paused } })
-                    .padding(.horizontal, 14)
-                BasketsRow(model: model).padding(.horizontal, 10)
-                TrayView(model: model).padding(.horizontal, 8)
+                TopBar(model: model, coins: progress.coins, onPause: { withAnimation(.spring) { model.state = .paused } })
+                    .padding(.horizontal, 10)
+                if model.blocked != nil {
+                    BlockedBanner().transition(.move(edge: .top).combined(with: .opacity))
+                }
                 Spacer()
-                BoosterBar(model: model).padding(.bottom, 2)
+                TrayView(model: model).padding(.horizontal, 8)
+                BasketsRow(model: model).padding(.horizontal, 4).padding(.bottom, 2)
             }
             ChecksLayer(model: model).allowsHitTesting(false)
             if model.tutorial && model.state == .playing { TutorialLayer(model: model).allowsHitTesting(false) }
@@ -52,12 +54,16 @@ struct RoomLayer: View {
                     ForEach(model.board.items) { it in
                         if model.board.present[it.id] {
                             let f = model.frame(it.id)
-                            PlacedItem(art: it.art, hinted: model.hint == it.id)
+                            PlacedItem(art: it.art, flip: it.flip, hinted: model.hint == it.id, shake: model.blocked?.item == it.id ? model.blocked?.id : nil)
                                 .frame(width: f.width * k, height: f.height * k)
                                 .position(x: f.midX * k, y: f.midY * k)
                                 .zIndex(Double(it.order))
                                 .transition(.identity)
                         }
+                    }
+                    if let b = model.blocked, model.board.present[b.item] {
+                        let f = model.frame(b.item)
+                        SadFace().position(x: f.midX * k, y: f.midY * k).zIndex(10_000).transition(.scale.combined(with: .opacity))
                     }
                 }
                 .frame(width: info.w * k, height: info.h * k)
@@ -77,11 +83,21 @@ struct RoomLayer: View {
 
 struct PlacedItem: View {
     let art: String
+    let flip: Bool
     let hinted: Bool
+    let shake: UUID?
     @State private var glow = false
+    @State private var wobble: CGFloat = 0
     var body: some View {
         Image(uiImage: ArtStore.shared.item(art).image)
             .resizable()
+            .scaleEffect(x: flip ? -1 : 1, y: 1)
+            .offset(x: wobble)
+            .onChange(of: shake) { _, s in
+                guard s != nil else { return }
+                withAnimation(.linear(duration: 0.05).repeatCount(5, autoreverses: true)) { wobble = 4 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { wobble = 0 }
+            }
             .shadow(color: hinted ? Color(hex: 0xFFE14D) : .clear, radius: hinted ? (glow ? 3 : 1.5) : 0)
             .shadow(color: hinted ? Color(hex: 0xFFE14D) : .clear, radius: hinted ? (glow ? 3 : 1.5) : 0)
             .shadow(color: hinted ? Color(hex: 0xFFE14D) : .clear, radius: hinted ? 1 : 0)
@@ -95,31 +111,102 @@ struct PlacedItem: View {
 // MARK: - Top bar
 
 struct TopBar: View {
-    let level: Level
+    @ObservedObject var model: GameModel
+    @ObservedObject var progress = Progress.shared
     let coins: Int
     var onPause: () -> Void
     var body: some View {
-        HStack(spacing: 10) {
-            Text("المستوى \(ar(level.index + 1))")
-                .font(Theme.body(17, .heavy)).foregroundStyle(.white)
-                .padding(.horizontal, 14).padding(.vertical, 5)
-                .background(Capsule().fill(Color.black.opacity(0.38)))
-                .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1.5))
-            if level.hard {
-                Text("صعب 🔥").font(Theme.body(14, .heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 10).padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.red)).overlay(Capsule().strokeBorder(Theme.night, lineWidth: 2))
-            }
-            Spacer()
-            CoinPill(coins: coins)
+        HStack(spacing: 7) {
             Button(action: onPause) {
-                Image(systemName: "gearshape.fill").font(.system(size: 20, weight: .black)).foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
+                Image(systemName: "gearshape.fill").font(.system(size: 19, weight: .black)).foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
                     .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x3AA0FF), Color(hex: 0x1C63D6)], startPoint: .top, endPoint: .bottom)))
                     .overlay(Circle().strokeBorder(Color(hex: 0x0E3A8A), lineWidth: 2.5))
             }
             .buttonStyle(.plain)
+            VStack(spacing: 2) {
+                Text("المستوى \(ar(model.level.index + 1))")
+                    .font(Theme.body(15, .heavy)).foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(Capsule().fill(Color.black.opacity(0.42)))
+                if model.level.hard {
+                    Text("صعب 🔥").font(Theme.body(12, .heavy)).foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 1)
+                        .background(Capsule().fill(Theme.red)).overlay(Capsule().strokeBorder(Theme.night, lineWidth: 1.5))
+                }
+            }
+            Spacer(minLength: 0)
+            SmallBooster(icon: "arrow.uturn.backward", count: progress.undo, color: Theme.plum) { spend(\.undo) { model.useUndo() } }
+            SmallBooster(icon: "sparkles", count: progress.magnet, color: Theme.red) { spend(\.magnet) { model.useMagnet() } }
+            SmallBooster(icon: "plus", count: progress.slot, color: Theme.goldDeep, disabled: model.extraSlotUsed) { spend(\.slot) { model.useExtraSlot() } }
+            CoinPill(coins: coins)
         }
+    }
+
+    /// Uses a booster if you have one; otherwise buys one for 100 coins.
+    private func spend(_ key: ReferenceWritableKeyPath<Progress, Int>, _ use: () -> Bool) {
+        if progress[keyPath: key] > 0 {
+            if use() { progress[keyPath: key] -= 1 }
+        } else if progress.coins >= 100 {
+            if use() { withAnimation { progress.coins -= 100 }; Sound.shared.play(.coin) }
+        } else {
+            Haptics.fail()
+        }
+    }
+}
+
+/// A round booster button for the top bar, with how many you have.
+struct SmallBooster: View {
+    let icon: String, count: Int, color: Color
+    var disabled = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomTrailing) {
+                Image(systemName: icon).font(.system(size: 17, weight: .black)).foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(color))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 2).padding(2.5))
+                    .overlay(Circle().strokeBorder(Theme.night, lineWidth: 2.5))
+                Group {
+                    if count > 0 { Text(ar(count)).font(Theme.body(12, .heavy)) } else { Text("+").font(Theme.body(13, .heavy)) }
+                }
+                .foregroundStyle(.white)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(Circle().fill(count > 0 ? Theme.green : Theme.night))
+                .overlay(Circle().strokeBorder(Theme.night, lineWidth: 1.5))
+                .offset(x: 4, y: 4)
+            }
+            .opacity(disabled ? 0.4 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+    }
+}
+
+/// "Something is on top of it", under the top bar.
+struct BlockedBanner: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(.white)
+                .frame(width: 24, height: 24).background(Circle().fill(Theme.red))
+            Text("فيه شي فوقه! شيل اللي فوق أول").font(Theme.body(16, .heavy)).foregroundStyle(Theme.night)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 7)
+        .background(Capsule().fill(Color(hex: 0xFFF7EC)))
+        .overlay(Capsule().strokeBorder(Theme.night, lineWidth: 2.5))
+        .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
+    }
+}
+
+/// A sad little face over the thing you can't reach yet.
+struct SadFace: View {
+    @State private var pop = false
+    var body: some View {
+        Text("😣").font(.system(size: 30))
+            .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+            .scaleEffect(pop ? 1 : 0.4)
+            .onAppear { withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { pop = true } }
     }
 }
 
@@ -128,25 +215,26 @@ struct TopBar: View {
 struct BasketsRow: View {
     @ObservedObject var model: GameModel
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { s in
-                BoxView(basket: model.board.slots[s], bump: model.basketBump[s], sample: sample(s))
+                BoxView(slot: s, basket: model.board.slots[s], bump: model.basketBump[s], sample: sample(s))
                     .id(model.basketGen[s])
-                    .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .scale(scale: 0.3).combined(with: .opacity)))
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .scale(scale: 0.3).combined(with: .opacity)))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("game")) } action: { model.basketFrames[s] = $0 }
             }
         }
-        .frame(height: 98)
+        .frame(height: 112)
     }
-    /// One of the drawings in this category, shown small on the box.
+    /// One of the drawings in this category, shown peeking out of the basket.
     private func sample(_ s: Int) -> String? {
         guard let k = model.board.slots[s]?.spec.kind else { return nil }
         return model.board.items.first { $0.kind == k }?.art
     }
 }
 
-/// A sturdy blue storage box with the name of what goes in it.
+/// A woven basket with a Sadu cloth over its rim, a tag saying what goes in it, and how many so far.
 struct BoxView: View {
+    let slot: Int
     let basket: Basket?
     let bump: Int
     let sample: String?
@@ -155,35 +243,33 @@ struct BoxView: View {
     var body: some View {
         ZStack {
             if let b = basket {
-                VStack(spacing: 0) {
-                    // lid
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(hex: 0x5BB8FF), Color(hex: 0x2C7FE6)], startPoint: .top, endPoint: .bottom))
-                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color(hex: 0x123F94), lineWidth: 2.5))
-                        .frame(height: 16)
-                        .padding(.horizontal, -3)
-                        .zIndex(1)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(LinearGradient(colors: [Color(hex: 0x3E9BF5), Color(hex: 0x1F66D1)], startPoint: .top, endPoint: .bottom))
-                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(hex: 0x123F94), lineWidth: 2.5))
-                        VStack(spacing: 0) {
-                            HStack(spacing: 3) {
-                                if let sample { Image(uiImage: ArtStore.shared.item(sample).image).resizable().scaledToFit().frame(width: 22, height: 22) }
-                                StrokeText(text: Names.of(b.spec.kind), size: 17, fill: .white, stroke: Color(hex: 0x123F94), width: 2, font: Theme.body(17, .heavy))
-                                    .lineLimit(1).minimumScaleFactor(0.6)
-                            }
-                            .padding(.top, 2)
-                            Spacer(minLength: 0)
-                            Text("\(ar(b.have))/\(ar(b.spec.need))")
-                                .font(Theme.body(15, .heavy)).foregroundStyle(.white)
-                                .padding(.horizontal, 10).padding(.vertical, 0)
-                                .background(Capsule().fill(Color(hex: 0x0F3478).opacity(0.75)))
-                                .padding(.bottom, 5)
+                GeometryReader { g in
+                    let w = g.size.width, h = w * 104 / 120
+                    ZStack(alignment: .top) {
+                        Image(uiImage: UIImage(named: "basket\(slot % 3)_back.png") ?? UIImage()).resizable().frame(width: w, height: h)
+                        if let sample {
+                            Image(uiImage: ArtStore.shared.item(sample).image).resizable().scaledToFit()
+                                .frame(width: w * 0.36, height: w * 0.36)
+                                .rotationEffect(.degrees(-8))
+                                .offset(x: -w * 0.14, y: h * 0.02)
                         }
-                        .padding(.horizontal, 4)
+                        Image(uiImage: UIImage(named: "basket\(slot % 3)_front.png") ?? UIImage()).resizable().frame(width: w, height: h)
+                        // the tag
+                        VStack(spacing: 1) {
+                            Text(Names.of(b.spec.kind)).font(Theme.body(15, .heavy)).foregroundStyle(Color(hex: 0x4A2A14))
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                            Text("\(ar(b.have))/\(ar(b.spec.need))")
+                                .font(Theme.body(14, .heavy)).foregroundStyle(.white)
+                                .padding(.horizontal, 9)
+                                .background(Capsule().fill(Color(hex: 0x4A2A14).opacity(0.85)))
+                        }
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(hex: 0xFFF7E6)))
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color(hex: 0x4A2A14), lineWidth: 1.8))
+                        .frame(maxWidth: w * 0.8)
+                        .offset(y: h * 0.47)
                     }
-                    .padding(.top, -3)
+                    .frame(width: w, height: g.size.height, alignment: .bottom)
                 }
                 .overlay {
                     if b.closing {
@@ -195,9 +281,9 @@ struct BoxView: View {
                     }
                 }
             } else {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.18))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.4), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
-                    .padding(.top, 12)
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.18))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                    .padding(.top, 20).padding(.horizontal, 8)
             }
         }
         .frame(maxWidth: .infinity)
@@ -281,7 +367,7 @@ struct TutorialLayer: View {
                     .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0x3AA0FF), Color(hex: 0x1C63D6)], startPoint: .top, endPoint: .bottom)))
                     .overlay(Capsule().strokeBorder(.white, lineWidth: 3))
                     .shadow(color: .black.opacity(0.25), radius: 4, y: 3)
-                    .padding(.bottom, 110)
+                    .padding(.bottom, 200)
             }
         }
     }
