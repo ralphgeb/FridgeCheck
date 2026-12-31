@@ -137,35 +137,46 @@ struct Level {
         }
 
         var left: [(String, String)] = []
-        // the first layer: fill the rows, small spots (cubbies, sofa arms, stools) with things that fit
-        let order = wanted.indices.sorted { store.item(wanted[$0].1).size.width < store.item(wanted[$1].1).size.width }
-        var firstLayer = Set<Int>()
-        let firstCount = index == 0 ? wanted.count : Int(CGFloat(wanted.count) * (index < 4 ? 0.8 : 0.55))
-        for i in order.prefix(firstCount) { firstLayer.insert(i) }
-        for (i, w) in wanted.enumerated() {
-            guard firstLayer.contains(i) else { left.append(w); continue }
+        // how many things each row holds side by side, and how much each row is wanted
+        let avgL = wanted.map { length(store.item($0.1)) }.reduce(0, +) / CGFloat(max(1, wanted.count))
+        let cap = rows.map { r -> Int in
+            let S = info.surfaces[r.spot]
+            if S.maxW > 0 { return 1 }
+            return max(1, Int((r.a1 - r.a0) / (avgL * (S.small ? 1.2 : 0.8))))
+        }
+        let rowWeight = rows.map { r -> CGFloat in
+            let S = info.surfaces[r.spot]
+            let mid = picture(point(r, along: (r.a0 + r.a1) / 2, jitter: 0))
+            // the middle of the room is what you see first, so it gets a little more
+            let centre = 1 + 0.6 * max(0, 1 - abs(mid.x - info.w / 2) / (info.w / 2))
+            let onScreen = index == 0 ? (abs(mid.x - info.w / 2) < info.w * 0.2 ? 1 : 0) : 1
+            return S.w * centre * CGFloat(onScreen)
+        }
+        // the first layer: share the things out over every row, the emptiest (for its size and taste) first
+        let firstCount = index == 0 ? wanted.count : Int(CGFloat(wanted.count) * (index < 4 ? 0.8 : 0.62))
+        var assigned = Array(repeating: [(String, String)](), count: rows.count)
+        for (n, w) in wanted.enumerated() {
+            guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            let L = length(art)
-            // rows with room left, weighted by the spot's taste and the room left
-            let open = rows.indices.filter { r in
-                let S = info.surfaces[rows[r].spot]
-                return fits(S, art) && rows[r].cursor + L * 0.7 <= rows[r].a1
-            }
-            guard !open.isEmpty else { left.append(w); continue }
-            let weights = open.map { r -> CGFloat in
-                let S = info.surfaces[rows[r].spot]
-                return S.w * (rows[r].a1 - rows[r].cursor) * (S.small || S.maxW > 0 ? 3 : 1)
-            }
-            var pick = rand() * weights.reduce(0, +)
-            var r = open[0]
-            for (n, o) in open.enumerated() { pick -= weights[n]; if pick <= 0 { r = o; break } }
+            let open = rows.indices.filter { assigned[$0].count < cap[$0] && rowWeight[$0] > 0 && fits(info.surfaces[rows[$0].spot], art) }
+            guard let r = open.min(by: { a, b in
+                (CGFloat(assigned[a].count) + 0.5 + rand() * 0.3) / (CGFloat(cap[a]) * rowWeight[a]) <
+                (CGFloat(assigned[b].count) + 0.5 + rand() * 0.3) / (CGFloat(cap[b]) * rowWeight[b])
+            }) else { left.append(w); continue }
+            assigned[r].append(w)
+        }
+        // then lay each row out evenly along its length
+        for (r, list) in assigned.enumerated() where !list.isEmpty {
             let S = info.surfaces[rows[r].spot]
-            let along = min(rows[r].cursor + L / 2, rows[r].a1 - L * 0.2)
-            let p = point(rows[r], along: along, jitter: (rand() - 0.5) * 4)
-            rows[r].cursor += L * (0.8 + rand() * 0.22)
-            guard inBand(p, art) else { left.append(w); continue }
-            let flip = S.small || S.maxW > 0 ? S.axis == "y" : rng.next() % 2 == 0
-            placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flip, under: nil, level: 0, root: p.x + p.y, spot: rows[r].spot))
+            let step = (rows[r].a1 - rows[r].a0) / CGFloat(list.count)
+            for (i, w) in list.enumerated() {
+                let art = store.item(w.1)
+                let along = rows[r].a0 + step * (CGFloat(i) + 0.5) + (rand() - 0.5) * step * 0.25
+                let p = point(rows[r], along: along, jitter: (rand() - 0.5) * 4)
+                guard inBand(p, art) else { left.append(w); continue }
+                let flip = S.small || S.maxW > 0 ? S.axis == "y" : rng.next() % 2 == 0
+                placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flip, under: nil, level: 0, root: p.x + p.y, spot: rows[r].spot))
+            }
         }
         // later layers: pile things on the soft flat things, or squeeze them in just in front of others
         var guardCount = 0
@@ -175,7 +186,7 @@ struct Level {
             let art = store.item(w.1)
             let bases = placed.indices.filter { b in
                 let a = store.item(placed[b].art)
-                return a.thickness > 0 && (stackTop[b] ?? 0) == 0 && placed[b].level < 3 && !info.surfaces[placed[b].spot].small && info.surfaces[placed[b].spot].maxW == 0
+                return a.thickness > 0 && (stackTop[b] ?? 0) == 0 && placed[b].level < 2 && !info.surfaces[placed[b].spot].small && info.surfaces[placed[b].spot].maxW == 0
             }
             if !bases.isEmpty && rand() < 0.75 {
                 let b = bases[Int(rng.next() % UInt64(bases.count))]

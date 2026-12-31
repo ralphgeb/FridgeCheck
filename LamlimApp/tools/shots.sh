@@ -31,7 +31,9 @@ WAIT=(win 14 lose 6 midgame 6 win38 22)
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(home level1 level7 midgame win)
 for n in $NAMES; do
-  xcrun simctl launch --terminate-running-process $SIM $APP ${=ARGS[$n]} > /dev/null
+  A=${ARGS[$n]}
+  [[ -z $A && $n == level<-> ]] && A="-level ${n#level}"
+  xcrun simctl launch --terminate-running-process $SIM $APP ${=A} > /dev/null
   sleep ${WAIT[$n]:-4}
   xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
   echo "shot $n"
