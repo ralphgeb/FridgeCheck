@@ -296,8 +296,8 @@ def plant_big(r, x0, y0):
 def brother(r):
     a = r.a
     shell(r, '#9fc7ea', '#b6d6f2', '#d99a62')
-    wall_pattern(r, '#ffffff', 'left', size=4, z0=40)
-    wall_pattern(r, '#ffffff', 'right', size=4, z0=40)
+    wall_pattern(r, '#8fbbe3', 'left', spacing=40, size=3.5, z0=40)
+    wall_pattern(r, '#a3c9ee', 'right', spacing=40, size=3.5, z0=40)
     for el in list(a.out[-200:]):
         pass
     window_right(r, 120, 120, 70, 100)

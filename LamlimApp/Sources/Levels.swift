@@ -14,7 +14,7 @@ struct Room: Identifiable {
 enum Rooms {
     static let all: [Room] = [
         Room(id: 0, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
-             cats: ["clock", "mug", "phone", "glasses", "ball", "controller", "perfume", "cap"]),
+             cats: ["clock", "mug", "phone", "glasses", "ball", "controller", "perfume", "cap", "shirt", "shemagh", "sneaker", "book", "snack"]),
     ]
     static let levelsPerRoom = 5
     static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
@@ -49,13 +49,13 @@ struct Level {
         let (_, info) = store.room(room.art)
 
         // which kinds of things, and how many baskets of each
-        let nCats = min(room.cats.count, index == 0 ? 3 : 3 + (index + 1) / 2 + (hard ? 1 : 0))
+        let nCats = min(room.cats.count, index == 0 ? 3 : 4 + index / 2 + (hard ? 1 : 0))
         let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         var baskets: [BasketSpec] = []
         for c in cats {
             let boxes = index < 3 ? 1 : (rng.next() % 3 == 0 ? 2 : 1)
             for _ in 0..<boxes {
-                let need = index == 0 ? 3 : Int(rng.next() % 3) + 3 + (index > 8 && rng.next() % 2 == 0 ? 1 : 0)
+                let need = index == 0 ? 4 : Int(rng.next() % 3) + 3 + (index > 6 && rng.next() % 2 == 0 ? 1 : 0)
                 baskets.append(BasketSpec(kind: c, need: need))
             }
         }
@@ -89,7 +89,7 @@ struct Level {
                 let y = S.y0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.y1 - S.y0 - 10)
                 let gap = placed.filter { $0.surface == s }.map { hypot($0.x - x, $0.y - y) }.min() ?? 999
                 if gap > bestGap { bestGap = gap; best = Placed(x: x, y: y, z: S.z, surface: s) }
-                if gap > 22 { break }
+                if gap > 30 { break }
             }
             placed.append(best!)
             result.append((cat, art, best!))

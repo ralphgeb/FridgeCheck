@@ -68,17 +68,19 @@ final class GameModel: ObservableObject {
 
     /// An item's picture frame on the room picture (picture points).
     func frame(_ i: Int) -> CGRect {
-        let it = board.items[i], art = ArtStore.shared.item(it.art), z = roomInfo.zoom
+        let it = board.items[i], art = ArtStore.shared.item(it.art), z = roomInfo.zoom * Self.itemScale
         return CGRect(x: it.pos.x - art.anchor.x * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
     }
+    /// Items are drawn a bit larger than life, like in a picture book, so they are easy to see and tap.
+    static let itemScale: CGFloat = 1.55
     func screenCenter(_ i: Int) -> CGPoint { let f = frame(i); return screen(CGPoint(x: f.midX, y: f.midY)) }
     func screenSize(_ i: Int) -> CGFloat { let f = frame(i); return max(f.width, f.height) * pileScale }
 
     /// The front-most item whose drawing covers this picture point. Tries an exact hit first, then a finger-sized one.
     func hit(_ p: CGPoint) -> Int? {
         let order = board.items.indices.filter { board.present[$0] }.sorted { board.items[$0].order > board.items[$1].order }
-        let z = roomInfo.zoom
-        for slack: CGFloat in [0, 5] {
+        let z = roomInfo.zoom * Self.itemScale
+        for slack: CGFloat in [0, 4] {
             for i in order {
                 let f = frame(i)
                 guard f.insetBy(dx: -slack * z, dy: -slack * z).contains(p) else { continue }

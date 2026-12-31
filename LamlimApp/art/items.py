@@ -554,3 +554,271 @@ def _(a):
 @item('cap', 'cap_green')
 def _(a):
     cap(a, '#3e9a5a', 180, brim='#ffd23f')
+
+
+# ================= CLOTHES (lying flat, a little rumpled) =================
+
+def flat(a, rot, draw, shadow=(18, 8)):
+    a.shadow(*shadow, op=0.13)
+    a.on_top(0, 0, 0.8, draw, rot)
+
+
+def tshirt_shape(s, col, w=30, h=30, sleeve=9):
+    hw = w / 2
+    pts = [(-hw * 0.62, -h / 2), (-hw * 0.25, -h / 2 - 1.5), (0, -h / 2 + 3.5), (hw * 0.25, -h / 2 - 1.5), (hw * 0.62, -h / 2),
+           (hw + 1, -h / 2 + 6), (hw - 3, -h / 2 + sleeve + 3), (hw * 0.6, -h / 2 + sleeve), (hw * 0.62, h / 2),
+           (-hw * 0.62, h / 2), (-hw * 0.6, -h / 2 + sleeve), (-hw + 3, -h / 2 + sleeve + 3), (-hw - 1, -h / 2 + 6)]
+    s.poly(pts, col, ink(col), 1.1)
+    s.path(f'M{-hw * 0.25:.1f},{-h / 2 - 1.5:.1f} Q0,{-h / 2 + 6:.1f} {hw * 0.25:.1f},{-h / 2 - 1.5:.1f}', 'none', shade(col, 0.75), 1.4)
+    # soft folds
+    s.path(f'M{-hw * 0.4:.1f},{h * 0.1:.1f} q6,-3 12,1', 'none', shade(col, 0.82), 1.0)
+    s.path(f'M{hw * 0.1:.1f},{h * 0.3:.1f} q5,-2 8,1', 'none', shade(col, 0.82), 1.0)
+
+
+@item('shirt', 'shirt_jersey')
+def _(a):
+    def d(s):
+        tshirt_shape(s, '#1f9d55')
+        for x in (-3, 0, 3):
+            s.line([(x, -9), (x, 13)], '#ffffff', 1.3, 0.85)
+        s.line([(10, -8), (13, -11)], '#ffffff', 1.4, 0.85)
+        s.line([(-10, -8), (-13, -11)], '#ffffff', 1.4, 0.85)
+    flat(a, 15, d)
+
+
+@item('shirt', 'shirt_rainbow')
+def _(a):
+    def d(s):
+        tshirt_shape(s, '#2b2d36')
+        for k, c in enumerate(('#e94e6b', '#ffd23f', '#58c27d', '#3a6fd8')):
+            s.path(f'M{-7 + k * 1.6:.1f},4 A{7 - k * 1.6:.1f},{7 - k * 1.6:.1f} 0 0 1 {7 - k * 1.6:.1f},4', 'none', c, 1.6)
+    flat(a, -25, d)
+
+
+@item('shirt', 'shirt_white')
+def _(a):
+    def d(s):
+        tshirt_shape(s, '#f4f1ea')
+        s.poly([(3, -6), (9, -6), (9, 0), (3, 0)], 'none', '#c8c2b6', 0.9)
+    flat(a, 40, d)
+
+
+@item('shirt', 'shirt_hoodie')
+def _(a):
+    def d(s):
+        tshirt_shape(s, '#e88a3a', 32, 32, 16)
+        s.ellipse(0, -11, 6, 4, shade('#e88a3a', 0.85), ink('#e88a3a'), 1)
+        s.poly([(-7, 4), (7, 4), (6, 11), (-6, 11)], shade('#e88a3a', 0.9), ink('#e88a3a'), 0.9)
+        s.line([(-1.5, -8), (-2, -1)], '#ffffff', 1.0)
+        s.line([(1.5, -8), (2, -1)], '#ffffff', 1.0)
+    flat(a, -60, d)
+
+
+@item('shirt', 'shirt_thobe')
+def _(a):
+    # a folded white thobe
+    def d(s):
+        s.poly([(-12, -15), (12, -15), (13, 15), (-13, 15)], '#fbfaf6', '#a59e92', 1.1)
+        s.poly([(-12, -15), (12, -15), (12, -9), (-12, -9)], '#f1efe8', '#a59e92', 0.9)
+        s.ellipse(0, -12, 3.5, 2.2, '#fbfaf6', '#a59e92', 0.9)
+        s.line([(0, -9.8), (0, 3)], '#a59e92', 0.8)
+        for y in (-6, -2, 2):
+            s.ellipse(0, y, 0.7, 0.7, '#d8d2c4', None)
+        s.line([(-11, 8), (11, 9)], '#e4e0d6', 1.2)
+    flat(a, 20, d)
+
+
+# ================= SHEMAGH / GHUTRA =================
+
+def folded_cloth(a, rot, base, check=None, agal=False):
+    def d(s):
+        tri = [(-16, -9), (16, -9), (0, 13)]
+        s.poly(tri, base, ink(base), 1.1)
+        if check:
+            gid = s.uid('pat')
+            s.defs.append(f'<pattern id="{gid}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+                          f'<rect width="4" height="4" fill="{base}"/><rect width="2" height="4" fill="{check}"/>'
+                          f'<rect width="4" height="2" fill="{check}" opacity="0.55"/></pattern>')
+            s.poly(tri, f'url(#{gid})', ink(check), 1.1)
+        # tassels along the edges
+        for k in range(7):
+            x = -13 + k * 4.3
+            s.line([(x, -9), (x - 0.5, -12)], check or shade(base, 0.8), 1.0)
+        s.path('M-14,-7 Q0,-3 14,-7', 'none', shade(base, 0.85), 0.9)
+        if agal:
+            s.ellipse(0, -1, 9, 6, 'none', '#1d1d22', 2.4)
+            s.ellipse(0, 1.5, 9, 6, 'none', '#1d1d22', 2.4)
+    flat(a, rot, d)
+
+
+@item('shemagh', 'shemagh_red')
+def _(a):
+    folded_cloth(a, 10, '#f7f4ee', '#d23a34')
+
+
+@item('shemagh', 'shemagh_white')
+def _(a):
+    folded_cloth(a, -30, '#fbfaf7')
+
+
+@item('shemagh', 'shemagh_agal')
+def _(a):
+    folded_cloth(a, 50, '#f7f4ee', '#d23a34', agal=True)
+
+
+@item('shemagh', 'shemagh_black')
+def _(a):
+    folded_cloth(a, -70, '#f3efe6', '#2a2a30')
+
+
+# ================= SNEAKERS =================
+
+def sneaker(a, col, side_name, sole='#ffffff', accent=None, lace='#ffffff'):
+    """A low trainer with real width: its side profile pushed back into a solid shoe."""
+    a.shadow(16, 6)
+    accent = accent or shade(col, 0.75)
+    body = [(-14, 0), (-14, -5), (-11, -9), (-4, -10), (2, -9), (8, -5), (13, -4), (15, -1), (15, 0)]
+    sole_pts = [(-15, 0.5), (16, 0.5), (16.5, 2), (16, 3.2), (-15, 3.2), (-15.5, 2)]
+    if side_name == 'left':
+        f, vec, z = L(0, 4, 3.2), depth_vec(9), 3.2
+    else:
+        f, vec, z = R(4, 0, 3.2), depth_vec_x(9), 3.2
+    extrude(a, mapped(f, sole_pts), vec, sole, side=shade(sole, 0.85))
+    extrude(a, mapped(f, body), vec, col, side=shade(col, 1.1))
+    # laces across the top opening
+    for k in range(3):
+        p0 = f(-6 + k * 3, -9.4)
+        a.line([p0, (p0[0] + vec[0] * 0.9, p0[1] + vec[1] * 0.9)], lace, 1.2)
+    a.line(mapped(f, [(-9, -2), (-2, -6), (6, -2)]), accent, 2.2)
+    a.poly(mapped(f, [(-14, -5), (-11, -9), (-9, -8), (-12, -4)]), shade(col, 0.85), None)
+
+
+@item('sneaker', 'sneaker_white')
+def _(a):
+    sneaker(a, '#f4f4f0', 'left', '#e8e2d6', '#3a6fd8')
+
+
+@item('sneaker', 'sneaker_red')
+def _(a):
+    sneaker(a, '#e0433b', 'right', '#ffffff', '#ffffff')
+
+
+@item('sneaker', 'sneaker_black')
+def _(a):
+    sneaker(a, '#2b2d36', 'left', '#f4f1ea', '#3fd18c')
+
+
+@item('sneaker', 'sneaker_blue')
+def _(a):
+    sneaker(a, '#3a7bd5', 'right', '#ffd23f', '#ffd23f')
+
+
+# ================= BOOKS =================
+
+def book(a, col, rot, thick=4, w=18, d=24, cover=None, deco=None):
+    a.shadow(16, 7, op=0.12)
+    t = T(-w / 2, -d / 2, 0, rot)
+
+    def at(u, v, z):
+        x, y = t(u, v); return (x, y - z)
+    base = [(0, 0), (w, 0), (w, d), (0, d)]
+    bot = [at(u, v, 0) for u, v in base]
+    top = [at(u, v, thick) for u, v in base]
+    a.poly(convex_hull(bot + top), '#f6efdf', ink(col))
+    # page lines on the side
+    for k in (1, 2):
+        a.line([at(w, 1, thick * k / 3), at(w, d - 1, thick * k / 3)], '#d8ccb2', 0.6)
+    a.poly(top, col, ink(col))
+    a.line([at(2.2, 0, thick + 0.1), at(2.2, d, thick + 0.1)], shade(col, 0.7), 1.2)
+    if deco:
+        deco(a, lambda u, v: at(u, v, thick + 0.2))
+
+
+@item('book', 'book_red')
+def _(a):
+    book(a, '#d9403a', 20, deco=lambda a, f: a.poly([f(7, 7), f(14, 7), f(14, 12), f(7, 12)], '#ffd23f', None))
+
+
+@item('book', 'book_blue')
+def _(a):
+    def deco(a, f):
+        c = f(10, 12)
+        a.ellipse(c[0], c[1], 4.5, 2.8, '#ffd23f', None)
+    book(a, '#2f5fb8', -35, thick=5, deco=deco)
+
+
+@item('book', 'book_green')
+def _(a):
+    book(a, '#3e9a5a', 70, thick=3.5, w=16, d=22, deco=lambda a, f: [a.line([f(5, 6 + k * 3), f(13, 6 + k * 3)], '#ffffff', 1.0, 0.8) for k in range(3)])
+
+
+@item('book', 'book_comic')
+def _(a):
+    def deco(a, f):
+        a.poly([f(4, 4), f(15, 4), f(15, 11), f(4, 11)], '#ffffff', None)
+        a.poly([f(4, 12), f(15, 12), f(15, 21), f(4, 21)], '#6fd3f0', None)
+        c = f(9.5, 16.5)
+        a.ellipse(c[0], c[1], 3, 2, '#ff6b4a', None)
+    book(a, '#f3b63a', -10, thick=1.6, deco=deco)
+
+
+# ================= SNACKS =================
+
+@item('snack', 'snack_chips')
+def _(a):
+    col = '#e94e3b'
+
+    def d(s):
+        s.path('M-11,-14 L11,-14 Q13,0 11,14 L-11,14 Q-13,0 -11,-14 Z', col, ink(col), 1.1)
+        for y in (-14, 14):
+            for k in range(8):
+                s.line([(-10 + k * 2.8, y - 1), (-9 + k * 2.8, y + 1)], shade(col, 0.75), 0.7)
+        s.ellipse(0, 1, 7, 6, '#ffd23f', ink('#ffd23f'), 0.9)
+        s.ellipse(-1, 0, 3.5, 2.5, '#f5a623', None)
+    flat(a, 25, d)
+
+
+@item('snack', 'snack_choc')
+def _(a):
+    def d(s):
+        s.poly([(-6, -15), (6, -15), (6, 15), (-6, 15)], '#6b3a8a', ink('#6b3a8a'), 1.1)
+        s.poly([(-6, -15), (6, -15), (6, -8), (-6, -8)], '#8a5a2b', ink('#8a5a2b'), 0.9)
+        s.line([(0, -15), (0, -8)], '#6b3f1f', 0.7)
+        s.raw('<text x="0" y="5" font-family="DejaVu Sans" font-weight="bold" font-size="5" fill="#ffd23f" text-anchor="middle" transform="rotate(-90 0 3)">CHOCO</text>')
+    flat(a, -40, d)
+
+
+@item('snack', 'snack_juice')
+def _(a):
+    a.shadow(9, 4)
+    col = '#58c27d'
+    a.box(-5, -4, 0, 10, 8, 17, col, top='#ffffff')
+    f = L(-5, 4, 17)
+    a.poly(mapped(f, [(2, 5), (8, 5), (8, 11), (2, 11)]), '#ff8a3a', None)
+    c = f(5, 8)
+    a.ellipse(c[0], c[1], 1.8, 1.8, '#ffd23f', None)
+    p = P(2, -1, 17)
+    a.line([p, (p[0] + 2, p[1] - 9)], '#ffffff', 1.6)
+    a.line([p, (p[0] + 2, p[1] - 9)], '#e94e6b', 0.7, 0.8)
+
+
+@item('snack', 'snack_can')
+def _(a):
+    a.shadow(8, 3)
+    col = '#d9403a'
+    cx, cy, rx, ry = a.cyl(0, 0, 0, 4.6, 15, col, top='#c9ccd4')
+    a.ellipse(cx + 0.8, cy, 1.6, 0.8, '#8a8f99', None)
+    b = P(0, 0, 0)
+    a.path(f'M{b[0] - rx:.1f},{b[1] - 9:.1f} q{rx:.1f},3 {2 * rx:.1f},-1', 'none', '#ffffff', 1.4, 0.9)
+
+
+@item('snack', 'snack_popcorn')
+def _(a):
+    a.shadow(10, 4)
+    cx, cy, rx, ry = a.cone_cyl(0, 0, 0, 5, 7, 15, '#ffffff', top='#fff2c2')
+    b = P(0, 0, 0)
+    for k in range(4):
+        x0 = b[0] - 6 + k * 3.6
+        a.poly([(x0, b[1] - 15 + 1), (x0 + 1.8, b[1] - 15 + 1), (x0 + 1.4, b[1]), (x0 + 0.4, b[1])], '#e94e3b', None, op=0.95)
+    for k, (dx, dy) in enumerate(((-4, -2), (0, -3.5), (4, -2), (-2, -0.5), (2.5, -0.5), (0, -6))):
+        a.ellipse(cx + dx, cy + dy, 2.6, 2.3, '#fff6d8', '#d9b46a', 0.7)

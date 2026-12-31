@@ -264,5 +264,159 @@
 "h": 18.44,
 "ax": 13.11,
 "ay": 13.11
+},
+"shirt_jersey": {
+"cat": "shirt",
+"w": 44.89,
+"h": 24.89,
+"ax": 22.44,
+"ay": 14.22
+},
+"shirt_rainbow": {
+"cat": "shirt",
+"w": 40.89,
+"h": 25.33,
+"ax": 18.0,
+"ay": 13.56
+},
+"shirt_white": {
+"cat": "shirt",
+"w": 41.56,
+"h": 23.56,
+"ax": 20.0,
+"ay": 13.11
+},
+"shirt_hoodie": {
+"cat": "shirt",
+"w": 42.0,
+"h": 26.44,
+"ax": 24.0,
+"ay": 14.0
+},
+"shirt_thobe": {
+"cat": "shirt",
+"w": 47.78,
+"h": 26.0,
+"ax": 24.22,
+"ay": 13.56
+},
+"shemagh_red": {
+"cat": "shemagh",
+"w": 39.33,
+"h": 22.22,
+"ax": 18.0,
+"ay": 14.22
+},
+"shemagh_white": {
+"cat": "shemagh",
+"w": 40.44,
+"h": 20.44,
+"ax": 18.0,
+"ay": 12.0
+},
+"shemagh_agal": {
+"cat": "shemagh",
+"w": 36.0,
+"h": 23.56,
+"ax": 18.0,
+"ay": 12.0
+},
+"shemagh_black": {
+"cat": "shemagh",
+"w": 41.11,
+"h": 20.67,
+"ax": 23.11,
+"ay": 12.67
+},
+"sneaker_white": {
+"cat": "sneaker",
+"w": 36.89,
+"h": 31.56,
+"ax": 17.56,
+"ay": 20.89
+},
+"sneaker_red": {
+"cat": "sneaker",
+"w": 36.89,
+"h": 27.11,
+"ax": 18.44,
+"ay": 16.89
+},
+"sneaker_black": {
+"cat": "sneaker",
+"w": 36.89,
+"h": 31.56,
+"ax": 17.56,
+"ay": 20.89
+},
+"sneaker_blue": {
+"cat": "sneaker",
+"w": 36.89,
+"h": 27.11,
+"ax": 18.44,
+"ay": 16.89
+},
+"book_red": {
+"cat": "book",
+"w": 37.33,
+"h": 24.0,
+"ax": 18.67,
+"ay": 14.0
+},
+"book_blue": {
+"cat": "book",
+"w": 32.0,
+"h": 25.33,
+"ax": 16.0,
+"ay": 15.11
+},
+"book_green": {
+"cat": "book",
+"w": 34.22,
+"h": 21.78,
+"ax": 17.11,
+"ay": 12.67
+},
+"book_comic": {
+"cat": "book",
+"w": 36.44,
+"h": 24.22,
+"ax": 18.22,
+"ay": 12.89
+},
+"snack_chips": {
+"cat": "snack",
+"w": 43.33,
+"h": 22.44,
+"ax": 21.56,
+"ay": 12.0
+},
+"snack_choc": {
+"cat": "snack",
+"w": 36.0,
+"h": 22.89,
+"ax": 18.0,
+"ay": 12.22
+},
+"snack_juice": {
+"cat": "snack",
+"w": 18.22,
+"h": 31.78,
+"ax": 9.11,
+"ay": 26.44
+},
+"snack_can": {
+"cat": "snack",
+"w": 16.0,
+"h": 22.89,
+"ax": 8.0,
+"ay": 18.89
+},
+"snack_popcorn": {
+"cat": "snack",
+"w": 20.0,
+"h": 28.0,
+"ax": 10.0,
+"ay": 23.78
 }
 }
