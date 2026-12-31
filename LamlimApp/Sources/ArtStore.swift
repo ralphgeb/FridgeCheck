@@ -138,7 +138,7 @@ final class ArtStore {
 /// Arabic names for each kind of thing.
 enum Names {
     static let category: [String: String] = [
-        "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس",
+        "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس", "tees": "ملابس",
         "blanket": "بطانيات", "cushion": "مخدات", "fruit": "فواكه", "plant": "نباتات", "candle": "شموع",
         "coffee": "قهوة وشاي", "snack": "سناكات", "shoes": "أحذية", "cap": "كابات", "glasses": "نظارات",
         "perfume": "عطور وبخور", "ball": "رياضة", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",

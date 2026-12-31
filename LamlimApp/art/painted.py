@@ -27,10 +27,16 @@ SHEETS = {
                          ('round', 14), ('tv', 16), ('porcelain', 18), ('brass', 16), ('cuckoo', 20)], False, ()),
     'sports': ('ball', [('basketball', 22), ('football', 26), ('soccer', 21), ('bat', 28), ('racket', 28),
                         ('shuttle', 12), ('skate', 30), ('volley', 21), ('dumbbell', 18), ('mitt', 24)], False, ()),
+    'tees': ('tees', [('strawberry', 30), ('butterfly', 30), ('rainbow', 30), ('daisy', 30), ('sun', 30),
+                         ('cloud', 30), ('heart', 30), ('stripe', 30), ('kitty', 30), ('dots', 30)], True, ()),
+    'shirts': ('clothes', [('grey', 32), ('green', 32), ('plaid', 32), ('pocket', 32), ('rugby', 32),
+                           ('denim', 32), ('cable', 32), ('sunset', 32), ('hoodie', 32), ('waffle', 32)], True, ()),
+    'caps': ('cap', [('navy', 24), ('pink', 24), ('trucker', 24), ('cord', 24), ('star', 24),
+                     ('denim', 24), ('mountain', 24), ('daisy', 24), ('shield', 24), ('mint', 24)], False, ()),
     'books': ('book', [('robot', 25), ('tree', 25), ('dragon', 25), ('compass', 25), ('butterfly', 25),
                        ('rocket', 25), ('fox', 25), ('mushroom', 25), ('castle', 25), ('whale', 25)], True, ()),
 }
-FLAT_TH = {'book': 3}
+FLAT_TH = {'book': 3, 'clothes': 5, 'tees': 5}
 
 
 def label(mask):
