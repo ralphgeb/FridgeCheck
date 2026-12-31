@@ -135,20 +135,20 @@ def poster_left(r, y0, z0, w, h, draw):
     a = r.a
     ox, oy = P(0.6, y0 + w, z0 + h)
     # left wall plane, seen from inside the room: u runs toward the corner (-y), v runs down
-    sub = Art(); sub.lw = 1.2
+    sub = Art(); sub.lw = 1.2; sub.n = a.n + 1000
     sub.poly([(0, 0), (w, 0), (w, h), (0, h)], '#ffffff', '#5a4a40', 1.2)
     draw(sub)
-    a.defs += sub.defs
+    a.defs += sub.defs; a.n = sub.n
     a.raw(f'<g transform="matrix({C:.5f} -0.5 0 1 {ox:.2f} {oy:.2f})">' + ''.join(sub.out) + '</g>')
 
 
 def poster_right(r, x0, z0, w, h, draw):
     a = r.a
     ox, oy = P(x0, 0.6, z0 + h)
-    sub = Art(); sub.lw = 1.2
+    sub = Art(); sub.lw = 1.2; sub.n = a.n + 1000
     sub.poly([(0, 0), (w, 0), (w, h), (0, h)], '#ffffff', '#5a4a40', 1.2)
     draw(sub)
-    a.defs += sub.defs
+    a.defs += sub.defs; a.n = sub.n
     a.raw(f'<g transform="matrix({C:.5f} 0.5 0 1 {ox:.2f} {oy:.2f})">' + ''.join(sub.out) + '</g>')
 
 
@@ -236,7 +236,7 @@ def beanbag(r, x0, y0, col='#7a4ad6'):
 def wall_clock_left(r, y0, z0):
     a = r.a
     ox, oy = P(0.6, y0, z0)
-    sub = Art(); sub.lw = 1.2
+    sub = Art(); sub.lw = 1.2; sub.n = a.n + 1000
     sub.ellipse(0, 0, 13, 13, '#2f6fb5', '#1d3f6e', 1.6)
     sub.ellipse(0, 0, 10.5, 10.5, '#fffaf0', '#1d3f6e', 1)
     for k in range(12):
@@ -244,7 +244,7 @@ def wall_clock_left(r, y0, z0):
         sub.line([(math.cos(t) * 8, math.sin(t) * 8), (math.cos(t) * 9.6, math.sin(t) * 9.6)], '#1d3f6e', 1)
     sub.line([(0, 0), (0, -7)], '#1d3f6e', 1.4)
     sub.line([(0, 0), (5, 2)], '#1d3f6e', 1.4)
-    a.defs += sub.defs
+    a.defs += sub.defs; a.n = sub.n
     a.raw(f'<g transform="matrix({C:.5f} -0.5 0 1 {ox:.2f} {oy:.2f})">' + ''.join(sub.out) + '</g>')
 
 def rug_sadu(r, x0, y0, w, d, main='#b8322f'):
@@ -272,7 +272,7 @@ def rug_sadu(r, x0, y0, w, d, main='#b8322f'):
         a.line3([(x, y0 + d, 0.3), (x, y0 + d + 6, 0.3)], '#f3e1bd', 1.6)
 
 
-def bed(r, x0, y0, w, d, frame='#c98b5a', sheet='#f7f3ea', blanket='#2f8f5b', pillow='#ffffff'):
+def bed(r, x0, y0, w, d, frame='#c98b5a', sheet='#f7f3ea', blanket='#2f8f5b', pillow='#ffffff', pattern='pitch'):
     a = r.a
     # headboard against the left wall
     a.box(x0, y0, 0, 8, d, 62, frame)
@@ -284,9 +284,16 @@ def bed(r, x0, y0, w, d, frame='#c98b5a', sheet='#f7f3ea', blanket='#2f8f5b', pi
     # stripes on the blanket top (football pitch lines)
     def lines(s):
         ww, dd = w - (bx - x0) + 1, d - 2
-        s.poly([(4, 4), (ww - 4, 4), (ww - 4, dd - 4), (4, dd - 4)], 'none', '#ffffff', 1.4)
-        s.line([(ww / 2, 4), (ww / 2, dd - 4)], '#ffffff', 1.4)
-        s.ellipse(ww / 2, dd / 2, 11, 11, 'none', '#ffffff', 1.4)
+        if pattern == 'pitch':
+            s.poly([(4, 4), (ww - 4, 4), (ww - 4, dd - 4), (4, dd - 4)], 'none', '#ffffff', 1.4)
+            s.line([(ww / 2, 4), (ww / 2, dd - 4)], '#ffffff', 1.4)
+            s.ellipse(ww / 2, dd / 2, 11, 11, 'none', '#ffffff', 1.4)
+        elif pattern == 'hearts':
+            for i in range(4):
+                for j in range(4):
+                    x, y = 10 + i * (ww - 20) / 3, 10 + j * (dd - 20) / 3
+                    s.path(f'M{x:.1f},{y - 3:.1f} c-4,3 -5,6 -2.5,7 c1.5,0.8 2.5,0 2.5,-1 c0,1 1,1.8 2.5,1 c2.5,-1 1.5,-4 -2.5,-7 Z', '#ffffff', None, 0.8)
+            s.poly([(3, 3), (ww - 3, 3), (ww - 3, dd - 3), (3, dd - 3)], 'none', shade(blanket, 0.85), 1.2)
     a.on_top(bx, y0 + 1, 27.6, lines)
     # pillow
     a.rbox(x0 + 10, y0 + d * 0.15, 26, 22, d * 0.7, 6, pillow, r=5)
@@ -383,6 +390,85 @@ def plant_big(r, x0, y0):
                f'Q{cx + math.cos(t) * ln * 0.5 + 6:.1f},{cy + math.sin(t) * ln * 0.5:.1f} {cx:.1f},{cy:.1f} Z', col, ink(col), 1.1)
 
 
+def wardrobe(r, x0, y0, w, d, h, col='#f6efe6', knob='#d9b24a'):
+    a = r.a
+    floor_shadow(r, x0, y0, w, d)
+    a.box(x0, y0, 0, w, d, h, col)
+    a.box(x0 - 1, y0 - 1, h, w + 2, d + 2, 4, shade(col, 0.95))
+    # two doors on the front (facing lower-left)
+    for k in range(2):
+        u0 = x0 + 3 + k * (w - 6) / 2
+        u1 = u0 + (w - 6) / 2 - 1.5
+        a.face([(u0, y0 + d + 0.1, 6), (u1, y0 + d + 0.1, 6), (u1, y0 + d + 0.1, h - 4), (u0, y0 + d + 0.1, h - 4)], shade(col, 1.03))
+        a.face([(u0 + 4, y0 + d + 0.2, 14), (u1 - 4, y0 + d + 0.2, 14), (u1 - 4, y0 + d + 0.2, h - 14), (u0 + 4, y0 + d + 0.2, h - 14)], shade(col, 0.96))
+        p = P(u1 - 2 if k == 0 else u0 + 2, y0 + d, h * 0.5)
+        a.ellipse(p[0], p[1], 1.8, 2.4, knob, ink(knob), 0.8)
+
+
+def vanity(r, x0, w, d, h, col='#ffffff', mirror_frame='#d9b24a'):
+    """A dressing table against the right wall with a big oval mirror above it."""
+    a = r.a
+    floor_shadow(r, x0, 0, w, d)
+    for lx in (x0 + 2, x0 + w - 6):
+        a.box(lx, d - 6, 0, 4, 4, h - 4, shade(col, 0.92))
+    a.box(x0, 0, h - 16, w, d, 12, col)
+    a.face([(x0 + 6, d + 0.1, h - 13), (x0 + w - 6, d + 0.1, h - 13), (x0 + w - 6, d + 0.1, h - 7), (x0 + 6, d + 0.1, h - 7)], shade(col, 0.96))
+    p = P(x0 + w / 2, d, h - 10)
+    a.ellipse(p[0], p[1], 2.2, 1.4, mirror_frame, None)
+    a.box(x0 - 1, -1, h - 4, w + 2, d + 2, 4, col)
+    # the mirror on the wall
+    cx = x0 + w / 2
+    f = lambda u, v: P(cx + u, 0.8, h + 60 - v)
+    outer = [f(math.cos(math.radians(t)) * 24, math.sin(math.radians(t)) * 32 + 2) for t in range(0, 361, 10)]
+    inner = [f(math.cos(math.radians(t)) * 20, math.sin(math.radians(t)) * 28 + 2) for t in range(0, 361, 10)]
+    a.poly(outer, mirror_frame)
+    g = a.grad([(0, '#e6f6fb'), (1, '#a9d8e8')], 0, 0, 1, 1)
+    a.poly(inner, g, ink(mirror_frame), 1)
+    a.line([f(-10, -10), f(4, -22)], '#ffffff', 2.4, 0.7)
+    a.line([f(-6, 6), f(8, -6)], '#ffffff', 1.6, 0.6)
+
+
+def stool(r, x0, y0, col='#f49ac1'):
+    a = r.a
+    floor_shadow(r, x0 - 6, y0 - 6, 14, 14, 4)
+    a.cyl(x0, y0, 0, 2, 22, '#d9b24a')
+    a.cyl(x0, y0, 22, 10, 7, col)
+
+
+def round_rug(r, cx, cy, rad, col='#f7c6da', inner='#fde3ee'):
+    a = r.a
+    pts = [P(cx + math.cos(math.radians(t)) * rad, cy + math.sin(math.radians(t)) * rad, 0.3) for t in range(0, 361, 6)]
+    a.poly(pts, col, ink(col), 1.4)
+    pts2 = [P(cx + math.cos(math.radians(t)) * rad * 0.72, cy + math.sin(math.radians(t)) * rad * 0.72, 0.4) for t in range(0, 361, 6)]
+    a.poly(pts2, inner, None)
+    for k in range(18):
+        t = math.radians(k * 20)
+        p = P(cx + math.cos(t) * rad * 0.86, cy + math.sin(t) * rad * 0.86, 0.5)
+        star(a, p, 3, '#ffffff', 0.8)
+
+
+def fairy_lights(r, wall='right', z=250, span=(20, 330)):
+    a = r.a
+    pts = []
+    for k in range(41):
+        t = span[0] + (span[1] - span[0]) * k / 40
+        sag = 14 * math.sin(math.pi * ((k % 10) / 10))
+        pts.append(P(t, 0.5, z - sag) if wall == 'right' else P(0.5, t, z - sag))
+    a.line(pts, '#6b5a50', 0.9, 0.8)
+    for k, p in enumerate(pts[::2]):
+        c = ['#ffe27a', '#ffffff', '#ffb3d9', '#b9f0ff'][k % 4]
+        a.ellipse(p[0], p[1] + 2.6, 4.5, 4.5, c, None, op=0.25)
+        a.ellipse(p[0], p[1] + 2.6, 1.8, 2.2, c, ink(c), 0.6)
+
+
+def floor_cushion(r, x0, y0, col):
+    a = r.a
+    floor_shadow(r, x0, y0, 30, 30, 3, 0.15)
+    a.rbox(x0, y0, 0, 30, 30, 7, col, r=8)
+    c = P(x0 + 15, y0 + 15, 7)
+    a.ellipse(c[0], c[1], 2, 1.2, shade(col, 0.75), None)
+
+
 # ================= ROOMS =================
 
 @room('brother')
@@ -442,6 +528,52 @@ def brother(r):
     r.surface('floor_front', 40, 120, 240, 330, 0, 1.0)
     r.surface('floor_right', 236, 330, 112, 150, 0, 0.9)
     r.surface('chair', 202, 222, 72, 92, 32, 0.3)
+
+
+@room('sister')
+def sister(r):
+    a = r.a
+    shell(r, '#f7c3d3', '#fbd5e1', '#e8c49a')
+    wall_pattern(r, '#f2aec4', 'left', spacing=40, size=3.5, z0=40)
+    wall_pattern(r, '#f6bfd1', 'right', spacing=40, size=3.5, z0=40)
+    window_right(r, 40, 120, 64, 96)
+    curtains_right(r, 40, 120, 64, 96, '#c7a6ee')
+    fairy_lights(r, 'left', 262, (20, 330))
+
+    def singer(s):
+        g = s.grad([(0, '#7a4ad6'), (1, '#e94e9b')], 0, 0, 0, 1)
+        s.poly([(3, 3), (57, 3), (57, 79), (3, 79)], g, None)
+        s.ellipse(30, 30, 11, 11, '#ffd9b8', None)
+        s.path('M17,30 Q18,14 30,14 Q42,14 43,30 L45,46 L15,46 Z', '#3a2418', None)
+        s.ellipse(30, 31, 9, 10, '#ffd9b8', None)
+        s.poly([(20, 52), (40, 52), (44, 79), (16, 79)], '#ffd23f', None)
+        s.line([(41, 40), (47, 56)], '#2a2a30', 2.4)
+        s.ellipse(40, 38, 3, 3, '#c0c4cc', '#2a2a30', 0.8)
+        for k in range(4):
+            s.ellipse(10 + k * 14, 8 + (k % 2) * 4, 1.6, 1.6, '#ffffff', None)
+    poster_left(r, 150, 130, 60, 82, singer)
+    wall_shelf_left(r, 40, 175, 60)
+
+    vanity(r, 112, 80, 34, 60)
+    stool(r, 152, 56)
+    wardrobe(r, 250, 0, 80, 40, 150)
+    floor_shadow(r, 0, 130, 140, 92, 8, 0.2)
+    bed(r, 0, 130, 140, 92, frame='#ffffff', sheet='#fff8fb', blanket='#b894f0', pillow='#ffd1e3', pattern='hearts')
+    floor_shadow(r, 0, 60, 36, 36)
+    nightstand(r, 0, 60, col='#ffffff')
+    round_rug(r, 215, 205, 78)
+    floor_cushion(r, 300, 90, '#f49ac1')
+    floor_cushion(r, 300, 128, '#b894f0')
+    plant_big(r, 225, 22)
+
+    r.surface('vanity', 116, 188, 6, 30, 60, 1.4)
+    r.surface('nightstand', 4, 32, 64, 92, 34, 0.5)
+    r.surface('bed', 62, 136, 136, 216, 28, 1.3)
+    r.surface('rug', 160, 280, 150, 270, 0.3, 1.6)
+    r.surface('cushions', 300, 326, 92, 154, 7, 0.4)
+    r.surface('floor_front', 40, 130, 240, 330, 0, 0.9)
+    r.surface('wardrobe_top', 256, 324, 4, 36, 154, 0.3)
+    r.surface('stool', 146, 158, 50, 62, 29, 0.15)
 
 
 def render(rid):

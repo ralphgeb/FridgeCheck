@@ -105,6 +105,7 @@ enum Names {
     static let category: [String: String] = [
         "clock": "ساعات", "mug": "أكواب", "phone": "جوالات", "glasses": "نظارات",
         "ball": "كور", "controller": "يد تحكم", "perfume": "عطور", "cap": "كابات",
+        "lipstick": "روج", "nail": "مناكير", "teddy": "دباديب", "bag": "شنط", "candle": "شموع", "hair": "إكسسوار شعر", "sheila": "شيل",
         "shirt": "تيشيرتات", "shemagh": "شمغ", "sneaker": "جزم", "book": "كتب", "snack": "سناكات",
     ]
     static func of(_ cat: String) -> String { category[cat] ?? cat }

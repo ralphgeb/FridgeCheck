@@ -822,3 +822,330 @@ def _(a):
         a.poly([(x0, b[1] - 15 + 1), (x0 + 1.8, b[1] - 15 + 1), (x0 + 1.4, b[1]), (x0 + 0.4, b[1])], '#e94e3b', None, op=0.95)
     for k, (dx, dy) in enumerate(((-4, -2), (0, -3.5), (4, -2), (-2, -0.5), (2.5, -0.5), (0, -6))):
         a.ellipse(cx + dx, cy + dy, 2.6, 2.3, '#fff6d8', '#d9b46a', 0.7)
+
+
+# ================= LIPSTICK =================
+
+def lipstick(a, case, bullet, rot_lying=None, cap_on=False):
+    if rot_lying is None:
+        a.shadow(6, 2.5)
+        a.cyl(0, 0, 0, 3, 9, case)
+        a.cyl(0, 0, 9, 2.6, 1.2, '#d9b24a')
+        cx, cy = P(0, 0, 10.2)
+        if cap_on:
+            a.cyl(0, 0, 10.2, 3, 7, case)
+        else:
+            a.path(f'M{cx - 2.4:.1f},{cy:.1f} L{cx - 2.4:.1f},{cy - 6:.1f} L{cx + 2.4:.1f},{cy - 9:.1f} L{cx + 2.4:.1f},{cy:.1f} Z', bullet, ink(bullet), 1)
+    else:
+        a.shadow(12, 4)
+        t = T(0, 0, 3, rot_lying)
+        pts = mapped(t, [(-11, -3), (5, -3), (5, 3), (-11, 3)])
+        a.poly(pts, case)
+        a.poly(mapped(t, [(5, -2.8), (7, -2.8), (7, 2.8), (5, 2.8)]), '#d9b24a')
+        a.poly(mapped(t, [(7, -2.4), (13, -2.4), (11, 2.4), (7, 2.4)]), bullet)
+        a.line(mapped(t, [(-10, -1.6), (3, -1.6)]), '#ffffff', 0.9, 0.5)
+
+
+@item('lipstick', 'lip_red')
+def _(a):
+    lipstick(a, '#1d1d22', '#d9203a')
+
+
+@item('lipstick', 'lip_pink')
+def _(a):
+    lipstick(a, '#f6c1d6', '#ff5a8a', rot_lying=20)
+
+
+@item('lipstick', 'lip_gold')
+def _(a):
+    lipstick(a, '#d9b24a', '#b8325a', cap_on=True)
+
+
+@item('lipstick', 'lip_nude')
+def _(a):
+    lipstick(a, '#7a4a3a', '#d98a6a', rot_lying=-50)
+
+
+@item('lipstick', 'lip_gloss')
+def _(a):
+    a.shadow(5, 2)
+    cx, cy, rx, ry = a.cyl(0, 0, 0, 2.6, 13, '#ff9ec4', top='#ffd1e3')
+    a.cyl(0, 0, 13, 2.2, 6, '#2a2a30')
+    b = P(0, 0, 0)
+    a.line([(b[0] - 1, b[1] - 2), (b[0] - 1, b[1] - 11)], '#ffffff', 1.0, 0.6)
+
+
+# ================= NAIL POLISH =================
+
+def polish(a, col, shape='round', cap='#2a2a30'):
+    a.shadow(6, 2.5)
+    if shape == 'round':
+        a.sphere(0, -5, 5, col)
+        a.ellipse(-1.6, -6.4, 1.2, 1.8, '#ffffff', None, op=0.6)
+        a.cyl(0, 0, 9.2, 2, 7, cap)
+    elif shape == 'square':
+        a.box(-4, -4, 0, 8, 8, 9, col, top=shade(col, 1.2))
+        a.cyl(0, 0, 9, 2, 8, cap)
+    else:
+        a.cone_cyl(0, 0, 0, 4.4, 3, 9, col)
+        a.cyl(0, 0, 9, 1.6, 9, cap)
+
+
+@item('nail', 'nail_red')
+def _(a):
+    polish(a, '#d9203a')
+
+
+@item('nail', 'nail_lilac')
+def _(a):
+    polish(a, '#b894f0', 'square', '#ffffff')
+
+
+@item('nail', 'nail_teal')
+def _(a):
+    polish(a, '#2bb3a8', 'cone')
+
+
+@item('nail', 'nail_gold')
+def _(a):
+    polish(a, '#f2c94c', 'round', '#d9b24a')
+
+
+# ================= TEDDIES =================
+
+def teddy(a, fur, muzzle='#f6e3c6', bow=None, ears='round'):
+    a.shadow(13, 5)
+    b = P(0, 0, 0)
+    x, y = b
+    # legs
+    for dx in (-6, 6):
+        a.ellipse(x + dx, y - 3, 4.6, 3.6, fur)
+        a.ellipse(x + dx, y - 2.5, 2.6, 2.0, muzzle, None)
+    a.ellipse(x, y - 11, 8, 8.5, fur)               # body
+    a.ellipse(x, y - 10, 4.6, 5, muzzle, None, op=0.85)
+    for dx in (-8, 8):                                # arms
+        a.ellipse(x + dx, y - 12, 3, 4.6, fur, rot=-20 if dx < 0 else 20)
+    if ears == 'round':
+        for dx in (-6, 6):
+            a.ellipse(x + dx, y - 31, 3.6, 3.6, fur)
+            a.ellipse(x + dx, y - 31, 1.8, 1.8, muzzle, None)
+    else:  # bunny
+        for dx in (-3.5, 3.5):
+            a.ellipse(x + dx, y - 36, 2.6, 8, fur, rot=-8 if dx < 0 else 8)
+            a.ellipse(x + dx, y - 36, 1.2, 5.5, '#ffb3cf', None)
+    a.ellipse(x, y - 24, 8.4, 7.6, fur)              # head
+    a.ellipse(x, y - 21.5, 3.6, 2.8, muzzle, ink(muzzle), 0.8)
+    a.ellipse(x, y - 22.6, 1.2, 0.9, '#2a1a10', None)
+    for dx in (-3.2, 3.2):
+        a.ellipse(x + dx, y - 25.5, 1.1, 1.3, '#2a1a10', None)
+    if bow:
+        a.poly([(x, y - 17), (x - 5, y - 19.5), (x - 5, y - 14.5)], bow)
+        a.poly([(x, y - 17), (x + 5, y - 19.5), (x + 5, y - 14.5)], bow)
+        a.ellipse(x, y - 17, 1.3, 1.3, shade(bow, 0.8), None)
+
+
+@item('teddy', 'teddy_brown')
+def _(a):
+    teddy(a, '#b9773f', bow='#e94e6b')
+
+
+@item('teddy', 'teddy_pink')
+def _(a):
+    teddy(a, '#f6a6c4', '#fde6ee', bow='#7a4ad6')
+
+
+@item('teddy', 'teddy_bunny')
+def _(a):
+    teddy(a, '#f4f1ea', '#ffffff', ears='bunny')
+
+
+@item('teddy', 'teddy_camel')
+def _(a):
+    # a little plush camel
+    fur = '#e3b06b'
+    a.shadow(14, 5)
+    x, y = P(0, 0, 0)
+    for dx in (-7, -3, 3, 7):
+        a.line([(x + dx, y - 1), (x + dx, y - 9)], ink(fur), 3.6)
+        a.line([(x + dx, y - 1.5), (x + dx, y - 9)], fur, 2.2)
+    a.ellipse(x, y - 13, 10, 6, fur)
+    a.ellipse(x - 2, y - 19, 4.6, 4, fur)
+    a.path(f'M{x + 8:.1f},{y - 15:.1f} q4,-6 2,-12', 'none', ink(fur), 4)
+    a.path(f'M{x + 8:.1f},{y - 15:.1f} q4,-6 2,-12', 'none', fur, 2.6)
+    a.ellipse(x + 11, y - 28, 4.2, 3, fur)
+    a.ellipse(x + 12, y - 29, 0.8, 0.8, '#2a1a10', None)
+    a.poly([(x - 9, y - 15), (x + 3, y - 15), (x + 3, y - 11), (x - 9, y - 11)], '#b8322f', None, op=0.9)
+
+
+# ================= HANDBAGS =================
+
+def handbag(a, col, w=20, h=13, d=7, strap='arc', clasp='#d9b24a'):
+    a.shadow(14, 5)
+    a.rbox(-w / 2, -d / 2, 0, w, d, h, col, r=2.5)
+    f = L(-w / 2, d / 2, h)
+    if strap == 'arc':
+        s0, s1 = P(-w / 2 + 4, 0, h), P(w / 2 - 4, 0, h)
+        a.path(f'M{s0[0]:.1f},{s0[1]:.1f} C{s0[0]:.1f},{s0[1] - 14:.1f} {s1[0]:.1f},{s1[1] - 14:.1f} {s1[0]:.1f},{s1[1]:.1f}', 'none', ink(col), 3)
+        a.path(f'M{s0[0]:.1f},{s0[1]:.1f} C{s0[0]:.1f},{s0[1] - 14:.1f} {s1[0]:.1f},{s1[1] - 14:.1f} {s1[0]:.1f},{s1[1]:.1f}', 'none', shade(col, 0.9), 1.6)
+    # flap and clasp
+    a.poly(mapped(f, [(0, -0.2), (w, -0.2), (w, 5), (w / 2, 7.5), (0, 5)]), shade(col, 0.9))
+    c = f(w / 2, 6.5)
+    a.ellipse(c[0], c[1], 1.8, 1.4, clasp, ink(clasp), 0.8)
+
+
+@item('bag', 'bag_pink')
+def _(a):
+    handbag(a, '#f07aa5')
+
+
+@item('bag', 'bag_black')
+def _(a):
+    handbag(a, '#2a2a30', 18, 12, 6, clasp='#e6e6ea')
+
+
+@item('bag', 'bag_tan')
+def _(a):
+    handbag(a, '#c98b5a', 22, 14, 8)
+
+
+@item('bag', 'bag_mint')
+def _(a):
+    handbag(a, '#8fd8c0', 16, 11, 6, clasp='#ffffff')
+
+
+# ================= CANDLES =================
+
+def candle(a, col, r=5, h=10, jar=None, flame=True):
+    a.shadow(r * 1.5, r * 0.55)
+    if jar:
+        a.cyl(0, 0, 0, r + 1.2, h + 2, jar)
+        cx, cy = P(0, 0, h + 2)
+        a.ellipse(cx, cy, (r + 0.2) * 1.22, (r + 0.2) * 0.7, col, ink(col), 0.8)
+        top = h + 2
+    else:
+        a.cyl(0, 0, 0, r, h, col)
+        top = h
+    cx, cy = P(0, 0, top)
+    a.line([(cx, cy), (cx, cy - 2.6)], '#2a1a10', 0.9)
+    if flame:
+        a.path(f'M{cx:.1f},{cy - 9:.1f} q2.6,4 0,6.4 q-2.6,-2.4 0,-6.4 Z', '#ffcf3f', '#e8862a', 0.7)
+        a.ellipse(cx, cy - 4.6, 0.9, 1.6, '#fff6c8', None)
+
+
+@item('candle', 'candle_white')
+def _(a):
+    candle(a, '#f7f3ea', 4.6, 14)
+
+
+@item('candle', 'candle_jar')
+def _(a):
+    candle(a, '#f6c1d6', 5, 9, jar='#c9e6f0')
+
+
+@item('candle', 'candle_tea')
+def _(a):
+    candle(a, '#fbf6e9', 4, 2.5, flame=True)
+
+
+@item('candle', 'candle_lilac')
+def _(a):
+    candle(a, '#c7a6ee', 5.5, 8, jar='#7a4ad6')
+
+
+@item('candle', 'candle_lantern')
+def _(a):
+    # a small Ramadan lantern holding a candle
+    gold = '#d9a43a'
+    a.shadow(9, 3.5)
+    a.box(-5, -5, 0, 10, 10, 2.5, gold)
+    a.box(-4.5, -4.5, 2.5, 9, 9, 14, '#fff3c9', top=gold, left='#ffe9a0', right='#f2d27a')
+    for u in (0, 4.5, 9):
+        a.line([P(-4.5 + u, 4.5, 2.5), P(-4.5 + u, 4.5, 16.5)], gold, 1.1)
+    cx, cy = P(0, 0, 16.5)
+    a.path(f'M{cx - 7.5:.1f},{cy:.1f} L{cx:.1f},{cy - 9:.1f} L{cx + 7.5:.1f},{cy:.1f} Z', gold, ink(gold), 1)
+    a.ellipse(cx, cy - 10, 1.4, 1.4, gold, ink(gold), 0.7)
+    c = P(0, 4.5, 9)
+    a.ellipse(c[0], c[1], 2, 3, '#ffb238', None, op=0.9)
+
+
+# ================= HAIR (scrunchies and clips) =================
+
+def scrunchie(a, col, rot=0):
+    a.shadow(10, 4)
+    t = T(0, 0, 1.5, rot)
+    for k in range(14):
+        ang = math.radians(k * 360 / 14)
+        c = t(math.cos(ang) * 6.5, math.sin(ang) * 6.5)
+        a.ellipse(c[0], c[1] - 1, 3.6, 2.8, col if k % 2 else shade(col, 0.9), ink(col), 0.8)
+    c = t(0, 0)
+    a.ellipse(c[0], c[1], 3.6, 2.0, '#2a1a10', None, op=0.25)
+
+
+@item('hair', 'hair_pink')
+def _(a):
+    scrunchie(a, '#f49ac1')
+
+
+@item('hair', 'hair_satin')
+def _(a):
+    scrunchie(a, '#e9d3b6', 30)
+
+
+@item('hair', 'hair_clip')
+def _(a):
+    col = '#e94e6b'
+    a.shadow(11, 4)
+    t = T(0, 0, 3, 25)
+    for side in (-1, 1):
+        pts = [(-9, side * 0.5), (-6, side * 4), (6, side * 4), (9, side * 0.5)]
+        a.poly(mapped(t, pts), col if side < 0 else shade(col, 0.85))
+    for k in range(-2, 3):
+        a.line(mapped(T(0, 0, 3.2, 25), [(k * 3, -3), (k * 3, 3)]), shade(col, 0.7), 1.0)
+
+
+@item('hair', 'hair_bow')
+def _(a):
+    col = '#7a4ad6'
+    a.shadow(11, 4)
+    x, y = P(0, 0, 3)
+    for side in (-1, 1):
+        a.path(f'M{x:.1f},{y:.1f} C{x + side * 6:.1f},{y - 9:.1f} {x + side * 13:.1f},{y - 6:.1f} {x + side * 12:.1f},{y:.1f} '
+               f'C{x + side * 13:.1f},{y + 6:.1f} {x + side * 6:.1f},{y + 7:.1f} {x:.1f},{y:.1f} Z', col, ink(col), 1.1)
+        a.path(f'M{x:.1f},{y:.1f} l{side * 4:.1f},9 l{side * 2:.1f},-1 Z', shade(col, 0.85), ink(col), 0.9)
+    a.ellipse(x, y, 2.6, 3, shade(col, 0.85), ink(col), 1)
+
+
+# ================= SHEILA (a folded head scarf) =================
+
+def sheila(a, col, rot, pattern=None):
+    def d(s):
+        pts = [(-13, -10), (13, -10), (14, 10), (-14, 10)]
+        s.poly(pts, col, ink(col), 1.1)
+        s.path('M-12,-3 Q0,0 12,-4', 'none', shade(col, 0.85), 1.1)
+        s.path('M-13,4 Q0,7 13,3', 'none', shade(col, 0.85), 1.1)
+        if pattern:
+            for k in range(6):
+                s.ellipse(-9 + k * 3.6, -6.5 + (k % 2) * 1.5, 0.9, 0.9, pattern, None)
+                s.ellipse(-8 + k * 3.6, 7 - (k % 2) * 1.5, 0.9, 0.9, pattern, None)
+        s.line([(-14, 10), (-16, 13)], ink(col), 0.9)
+    flat(a, rot, d, (17, 7))
+
+
+@item('sheila', 'sheila_black')
+def _(a):
+    sheila(a, '#26262c', 15, '#c9a13b')
+
+
+@item('sheila', 'sheila_rose')
+def _(a):
+    sheila(a, '#e8a7b5', -30)
+
+
+@item('sheila', 'sheila_sand')
+def _(a):
+    sheila(a, '#d8c3a0', 60, '#ffffff')
+
+
+@item('sheila', 'sheila_navy')
+def _(a):
+    sheila(a, '#2c3e6f', -70, '#8fb3ff')

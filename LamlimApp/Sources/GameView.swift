@@ -467,13 +467,25 @@ struct WinPanel: View {
     var onHome: () -> Void
     @State private var shown = 0
     @State private var burst = false
+    @State private var card = false          // first the clean room and a big "all clean!", then the reward card
+    @State private var banner = false
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
+            if card { Color.black.opacity(0.55).ignoresSafeArea().transition(.opacity) }
             Confetti(go: burst).ignoresSafeArea().allowsHitTesting(false)
+            if !card {
+                Sparkles().ignoresSafeArea().allowsHitTesting(false)
+                StrokeText(text: "كلّه نظيف!", size: 66, fill: Theme.gold, stroke: Color(hex: 0x8A3A10), width: 5)
+                    .rotationEffect(.degrees(-4))
+                    .scaleEffect(banner ? 1 : 0.2)
+                    .opacity(banner ? 1 : 0)
+                    .offset(y: -120)
+                    .transition(.scale.combined(with: .opacity))
+            }
+            if card {
             VStack(spacing: 14) {
-                StrokeText(text: "رتّبتها!", size: 60, fill: Theme.gold, width: 4)
+                StrokeText(text: model.starsEarned == 3 ? "ممتاز!" : "رتّبتها!", size: 60, fill: Theme.gold, width: 4)
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { i in
                         ZStack {
@@ -510,11 +522,14 @@ struct WinPanel: View {
                 }
                 .frame(width: 300)
             }
+            }
         }
         .onAppear {
             burst = true
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) { banner = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.easeInOut(duration: 0.3)) { card = true } }
             for i in 0..<3 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35 + Double(i) * 0.28) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.95 + Double(i) * 0.28) {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
                     if i < model.starsEarned { Sound.shared.play(.coin); Haptics.tap() }
                 }
@@ -603,6 +618,33 @@ struct PausePanel: View {
                 .overlay(Circle().strokeBorder(Theme.night, lineWidth: 3))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Twinkling stars all over the clean room.
+struct Sparkles: View {
+    @State private var start = Date()
+    private let bits: [(x: CGFloat, y: CGFloat, d: Double, s: CGFloat)] = (0..<40).map { _ in
+        (CGFloat.random(in: 0...1), CGFloat.random(in: 0.2...0.95), Double.random(in: 0...1.2), CGFloat.random(in: 8...20))
+    }
+    var body: some View {
+        TimelineView(.animation) { tl in
+            let t = tl.date.timeIntervalSince(start)
+            Canvas { ctx, size in
+                for b in bits {
+                    let k = sin(max(0, t - b.d) * 4)
+                    guard k > 0 else { continue }
+                    let r = b.s * k
+                    let c = CGPoint(x: b.x * size.width, y: b.y * size.height)
+                    var p = Path()
+                    p.move(to: CGPoint(x: c.x, y: c.y - r)); p.addQuadCurve(to: CGPoint(x: c.x + r, y: c.y), control: c)
+                    p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + r), control: c); p.addQuadCurve(to: CGPoint(x: c.x - r, y: c.y), control: c)
+                    p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: c)
+                    ctx.fill(p, with: .color(Color(hex: 0xFFF3B0).opacity(0.95)))
+                }
+            }
+        }
+        .onAppear { start = Date() }
     }
 }
 
