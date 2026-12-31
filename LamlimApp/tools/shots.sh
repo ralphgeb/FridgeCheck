@@ -31,6 +31,7 @@ ARGS=(
   store     "-level 3 -store"
   ad        "-level 3 -ad"
   unlocked  "-level 3 -noads -unlock"
+  zoom      "-level 3 -zoom 16"
 )
 WAIT=(win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
 NAMES=($@)

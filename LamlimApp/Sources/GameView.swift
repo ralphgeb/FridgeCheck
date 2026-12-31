@@ -44,13 +44,17 @@ struct GameScreen: View {
 
 struct RoomLayer: View {
     @ObservedObject var model: GameModel
+    @State private var zoom: CGFloat = 1          // pinch to look closer, up to 1.7 times
+    @GestureState private var pinch: CGFloat = 1
+    static let maxZoom: CGFloat = 1.7
     var body: some View {
         GeometryReader { g in
             let info = model.roomInfo
-            let k = g.size.height / info.h
+            let z = min(Self.maxZoom, max(1, zoom * pinch))
+            let k = g.size.height / info.h * z
             let img = ArtStore.shared.room(model.level.room.art).0
             ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 GeometryReader { room in
                 ZStack(alignment: .topLeading) {
                     Image(uiImage: img).resizable().frame(width: info.w * k, height: info.h * k)
@@ -96,6 +100,12 @@ struct RoomLayer: View {
             }
             .defaultScrollAnchor(.center)
             .scrollBounceBehavior(.basedOnSize)
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .updating($pinch) { v, st, _ in st = v.magnification }
+                    .onEnded { v in withAnimation(.spring(response: 0.3)) { zoom = min(Self.maxZoom, max(1, zoom * v.magnification)) } }
+            )
+            .onAppear { if let zz = Demo.value("-zoom") { zoom = CGFloat(zz) / 10 } }
             .onAppear {
                 // the first level in a room slides across it once, so you know there's more to either side
                 guard model.level.index % Rooms.levelsPerRoom == 0 else { return }
