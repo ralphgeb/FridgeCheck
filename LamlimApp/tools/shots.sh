@@ -35,7 +35,10 @@ for n in $NAMES; do
   A=${ARGS[$n]}
   [[ -z $A && $n == level<-> ]] && A="-level ${n#level}"
   xcrun simctl launch --terminate-running-process $SIM $APP ${=A} > /dev/null
-  sleep ${WAIT[$n]:-4}
+  W=${WAIT[$n]:-4}
+  # the first level in each room slides across the room first
+  [[ $n == level<-> ]] && (( (${n#level} - 1) % 5 == 0 )) && W=5.5
+  sleep $W
   xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
   echo "shot $n"
 done

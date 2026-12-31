@@ -6,16 +6,20 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 
 ## Basics
 - SwiftUI, iOS 17, right-to-left Arabic. Fonts: Lalezar (titles) and Baloo Bhaijaan 2 (body), both OFL, in `Sources/Fonts`.
-- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 316 (real-proportion rooms and items).
+- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 317 (22 kinds of things, about 10 designs each; three rooms with marked spots; layered piles; baskets at the bottom).
 - Numbers use Arabic-Indic digits via `ar(n)`.
 
 ## How it looks
 Rooms and items are drawn as tilted 3D (isometric) vector art in Python (`art/`), rendered to images in `Sources/ArtOut`.
-Everything is in real centimetres: rooms draw at `ZOOM` points per cm (`art/rooms.py`), items are scaled to their real size (`SIZE` in `art/render.py`) and shown at `GameModel.itemScale` (1.3) times life size. Outlines are thin (about 1.2 points) everywhere.
+Everything is in real centimetres: rooms draw at `ZOOM` points per cm (`art/rooms.py`). Items are scaled to their real size (`SIZE` in `art/render.py`, never under 10.5 cm so they stay tappable) and shown `ITEM_SCALE` (1.6) times larger than life, like toys in a doll's house. Outlines are thin (about 1.2 points) everywhere.
 - `art/iso.py`: the drawing toolkit (boxes, cylinders, flat pictures on walls and floors, dark outlines).
-- `art/items.py` and `art/items_soft.py`: every item. Each category has 4–5 different designs. `python3 art/render.py` renders them and writes `items.json` (size and resting point of each).
-- `art/rooms.py`: each room picture plus the surfaces items can rest on (`room_<id>.json`). `python3 art/rooms.py`.
+- `art/catalog.py`: every item the game uses: 22 kinds, about 10 designs each, all lined up with the room's walls (never at odd angles). The game mirrors some of them so they line up with the other wall. It reuses drawing helpers from `art/items.py` and `art/items_soft.py`. `python3 art/render.py` renders them and writes `items.json` (size, resting point, and `th`, how thick the flat soft things are, so others can be piled on them).
+- `art/rooms.py`: the rooms (المجلس living room, the boy's room, the girl's room) plus their spots (`room_<id>.json`). A spot is a strip on a surface where things get left, lined up with one wall, with an optional size limit (cubbies) or "small things only" (sofa arms, stools). Spots must be where nothing stands in front of them, and inside the band between the top bar and the tray. `python3 art/rooms.py [ids]`.
+- `art/ui.py`: the three woven baskets (with a Sadu cloth over the rim) the boxes are drawn as.
 Needs `pip install resvg-py pillow`. Run the renderers in the cloud container, commit the images; the Mac only builds.
+
+## How a level is made (`Levels.swift`)
+Boxes first (a few kinds, more boxes as levels go on), then the items. Things for the last boxes are laid down first, evenly along every spot's rows; things for the first boxes are piled on the flat soft things or squeezed in front of others, so they lie on top. `Blockers` works out what lies over what from the pictures' pixels: you can only pick something with nothing lying over it (tapping a buried thing shows "فيه شي فوقه" and a sad face). Every level is played through by `Solver` when it is made, and re-rolled if it can't be won without boosters. Check with the `-check 1 -to 80` launch arguments (prints which levels are won).
 
 ## Files
 - `Levels.swift`: rooms (and which categories each uses), the seeded level generator that scatters items over surfaces, the board rules.
@@ -25,8 +29,9 @@ Needs `pip install resvg-py pillow`. Run the renderers in the cloud container, c
 - `Sound.swift`: synthesised sounds and haptics. `Store.swift`: progress, coins and boosters.
 
 ## Tools (run on the Mac)
-- `zsh tools/shots.sh home level7 win lose`: builds and screenshots in the simulator into `screens/`.
+- `zsh tools/shots.sh home level7 win lose`: builds and screenshots in the simulator into `screens/` (any `levelN` works).
+- `swift tools/sheet.swift out.jpg 4 a.png b.png ...`: tiles screenshots into one sheet.
 - `zsh tools/upload.sh <build>`: archives and uploads to TestFlight.
 
 ## Launch arguments
-`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`.
+`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results).
