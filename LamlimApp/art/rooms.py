@@ -7,7 +7,7 @@ The picture is VIEW_W x VIEW_H points, ZOOM points per cm, with the corner at CO
 import math, json, io, os, random
 import resvg_py
 from PIL import Image
-from iso import Art, P, C, shade, ink, rounded_rect, circle_pts
+from iso import Art, P, C, shade, ink, rounded_rect, circle_pts, convex_hull
 
 VIEW_W, VIEW_H = 760, 852
 ZOOM = 2.0
@@ -353,10 +353,8 @@ def rug_sadu(r, x0, y0, w, d, main='#b8322f'):
                     s.poly([(x, band + 14), (x + 14, band + 14), (x + 7, band + 2)], '#e8b04a', None)
                 x += 14
                 flip = not flip
-        for k in range(int((w - 20) // 24)):
-            for v in (d * 0.3, d * 0.72):
-                u = 16 + k * 24
-                s.poly([(u, v), (u + 5, v - 5), (u + 10, v), (u + 5, v + 5)], '#f6ecd8', None, op=0.9)
+        for v in (d * 0.3 - 2, d * 0.72 - 6):
+            s.path(f'M8,{v} L{w - 8},{v}', 'none', '#f6ecd8', 0.8, 0.7, 'stroke-dasharray="3 2"')
     a.on_top(x0, y0, 0.4, pattern)
     for k in range(int(w // 6)):
         x = x0 + 3 + k * 6
@@ -586,6 +584,47 @@ def lantern_wall(r, wall, u, z, col='#c99a3a'):
     on_wall(a, wall, u, z, d)
 
 
+def puffy(a, x0, yf, z0, w, h, col, depth=12):
+    """A plump cushion standing up, seen from the front: soft bulging edges, a stitched seam, a soft shine."""
+    def edge(t, a0, a1, bulge):
+        return a0 + (a1 - a0) * t, bulge * math.sin(math.pi * t)
+    pts = []
+    m = 10
+    for i in range(m):                          # top edge, bulging up
+        u, b = edge(i / m, 3, w - 3, 0); pts.append((u, -math.sin(math.pi * i / m) * 2.2 + 3 - 3))
+    for i in range(m):                          # right side, bulging out
+        t = i / m; pts.append((w + math.sin(math.pi * t) * 1.6 - 0.5, 3 + (h - 6) * t))
+    for i in range(m):                          # bottom
+        t = i / m; pts.append((w - 3 - (w - 6) * t, h + math.sin(math.pi * t) * 1.2))
+    for i in range(m):                          # left side
+        t = i / m; pts.append((-math.sin(math.pi * t) * 1.6 + 0.5, h - 3 - (h - 6) * t))
+    sm = []
+    for i in range(len(pts)):
+        p, q = pts[i], pts[(i + 1) % len(pts)]
+        sm += [(p[0] * .75 + q[0] * .25, p[1] * .75 + q[1] * .25), (p[0] * .25 + q[0] * .75, p[1] * .25 + q[1] * .75)]
+    f = lambda u, v: P(x0 + u, yf - (h - v) * 0.12, z0 + h - v)       # leaning back a little
+    front = [f(u, v) for u, v in sm]
+    back = depth_vec_y(depth)
+    hull = convex_hull(front + [(x + back[0], y + back[1]) for x, y in front])
+    a.poly(hull, a.grad([(0, shade(col, 1.12)), (1, shade(col, 0.86))], 0, 0, 0, 1), ink(col))
+    gid = a.uid('rg')
+    a.defs.append(f'<radialGradient id="{gid}" cx="0.42" cy="0.34" r="0.8"><stop offset="0" stop-color="{shade(col, 1.22)}"/>'
+                  f'<stop offset="0.6" stop-color="{col}"/><stop offset="1" stop-color="{shade(col, 0.8)}"/></radialGradient>')
+    a.poly(front, f'url(#{gid})', ink(col))
+    seam = [f(w / 2 + (u - w / 2) * 0.86, h / 2 + (v - h / 2) * 0.84) for u, v in sm]
+    a.line(seam + seam[:1], shade(col, 0.68), 0.45, 0.9, dash='1.3 1')
+    # a soft dimple in the middle and a shine near the top
+    c = f(w / 2, h * 0.48)
+    a.ellipse(c[0], c[1], 1.1, 0.9, shade(col, 0.75), None)
+    a.line([f(w * 0.22, h * 0.2), f(w * 0.5, h * 0.14)], '#ffffff', 2.2, 0.35)
+
+
+def depth_vec_y(t):
+    x0, y0 = P(0, 0, 0)
+    x1, y1 = P(0, -t, 0)
+    return (x1 - x0, y1 - y0)
+
+
 def sofa(r, x0, y0, L, D, col='#2f8f8a', cushion=None, legs='#7a4a2a'):
     """A sofa against the right wall (its back along y0), seat facing the room. Returns (seat z, arm z, arm width)."""
     a = r.a
@@ -604,10 +643,15 @@ def sofa(r, x0, y0, L, D, col='#2f8f8a', cushion=None, legs='#7a4a2a'):
     n = 2 if L < 170 else 3
     cw = (L - 2 * arm_w) / n
     for k in range(n):
-        a.rbox(x0 + arm_w + k * cw + 1, y0 + 14, seat_z - 2, cw - 2, 14, back_z - seat_z - 4, cushion, r=6)
+        puffy(a, x0 + arm_w + k * cw - 1, y0 + 27, seat_z - 4, cw + 2, back_z - seat_z + 10, cushion, 13)
     for k in range(n):
-        a.rbox(x0 + arm_w + k * cw + 0.6, y0 + 26, 33, cw - 1.2, D - 26, seat_z - 33, cushion, r=5)
-        a.line3([(x0 + arm_w + k * cw + 5, y0 + D + 0.1, 38.5), (x0 + arm_w + (k + 1) * cw - 5, y0 + D + 0.1, 38.5)], shade(cushion, 0.82), 0.5)
+        xa = x0 + arm_w + k * cw + 0.6
+        a.rbox(xa, y0 + 26, 33, cw - 1.2, D - 26, seat_z - 33, cushion, r=5)
+        # piping and stitches round the cushion
+        a.line3([(xa + 3, y0 + D + 0.1, seat_z - 1.2), (xa + cw - 4, y0 + D + 0.1, seat_z - 1.2)], shade(cushion, 0.78), 0.9)
+        a.line3([(xa + 4, y0 + D + 0.1, 36.5), (xa + cw - 5, y0 + D + 0.1, 36.5)], shade(cushion, 0.7), 0.45, dash='1.2 0.9')
+        a.line3([(xa + 5, y0 + D - 4, seat_z), (xa + cw - 6, y0 + D - 4, seat_z)], shade(cushion, 0.82), 0.45, dash='1.2 0.9')
+        a.line3([(xa + 5, y0 + 31, seat_z), (xa + cw - 6, y0 + 31, seat_z)], '#ffffff', 1.2, 0.25)
     # right arm
     a.rbox(x0 + L - arm_w, y0 + 2, 9, arm_w, D - 2, arm_z - 9, shade(col, 0.96), r=6)
     for lx in (x0 + L - 9,):
@@ -753,21 +797,33 @@ def pouf(r, cx, cy, rad=17, h=38, col='#e9a23b', top=None):
     return h
 
 
-def stool_wood(r, cx, cy, rad=16, h=44, wood_col='#c98a4e', seat='#2f78c4'):
-    """A backless wooden stool with a cushion, so nothing hides behind it."""
+def stool_wood(r, cx, cy, rad=17, h=44, wood_col='#c98a4e', seat='#2f78c4'):
+    """A square wooden stool with splayed legs, rungs and a Sadu-striped cushion (wide enough to leave things on)."""
     a = r.a
-    contact(r, cx - rad, cy - rad, 2 * rad, 2 * rad, 0.2, 2)
-    for ang in (225, 315, 135, 45):
-        t = math.radians(ang)
-        bx, by = cx + math.cos(t) * rad * 0.95, cy + math.sin(t) * rad * 0.95
-        tx, ty = cx + math.cos(t) * rad * 0.6, cy + math.sin(t) * rad * 0.6
-        a.line([P(bx, by, 0), P(tx, ty, h - 6)], ink(wood_col), 3.2)
-        a.line([P(bx, by, 0), P(tx, ty, h - 6)], wood_col, 2.2)
-    ring = [P(cx + math.cos(math.radians(t)) * rad * 0.8, cy + math.sin(math.radians(t)) * rad * 0.8, 14) for t in range(0, 181, 10)]
-    a.line(ring, shade(wood_col, 0.8), 1.0)
-    a.cyl(cx, cy, h - 6, rad, 3, wood_col)
-    a.cyl(cx, cy, h - 3, rad - 1.5, 4, seat, top=shade(seat, 1.15))
-    return h + 1
+    x0, y0, w = cx - rad, cy - rad, 2 * rad
+    contact(r, x0, y0, w, w, 0.2, 2)
+    leg = 3.6
+    corners = [(x0 + 1, y0 + 1), (x0 + w - leg - 1, y0 + 1), (x0 + 1, y0 + w - leg - 1), (x0 + w - leg - 1, y0 + w - leg - 1)]
+    for i, (lx, ly) in enumerate(corners):
+        if i == 3:
+            continue
+        a.box(lx, ly, 0, leg, leg, h - 5, shade(wood_col, 0.92))
+    # rungs between the legs
+    a.box(x0 + 3, y0 + w - leg, 14, w - 6, 2.2, 2.4, shade(wood_col, 0.9))
+    a.box(x0 + w - leg, y0 + 3, 18, 2.2, w - 6, 2.4, shade(wood_col, 0.86))
+    lx, ly = corners[3]
+    a.box(lx, ly, 0, leg, leg, h - 5, wood_col)
+    a.box(x0 - 1, y0 - 1, h - 5, w + 2, w + 2, 3.2, wood_col)
+    a.rbox(x0 + 1, y0 + 1, h - 1.8, w - 2, w - 2, 3.6, seat, r=4)
+
+    def top(s):
+        s.lw = LW
+        for k, c in enumerate(('#f3e1bd', '#b8322f', '#f3e1bd')):
+            v = (w - 2) * (0.3 + k * 0.2)
+            s.poly([(3, v), (w - 5, v), (w - 5, v + 2.2), (3, v + 2.2)], c, None, op=0.9)
+        s.path(f'M3,3 L{w - 5},3 L{w - 5},{w - 5} L3,{w - 5} Z', 'none', shade(seat, 0.75), 0.4, 1, 'stroke-dasharray="1.2 0.9"')
+    a.on_top(x0 + 1, y0 + 1, h + 1.8, top)
+    return h + 2
 
 
 def vanity_cub(r, x0, w, d, h, col='#ffffff', mirror='#d9a43a'):
@@ -897,14 +953,15 @@ def living(r):
     pouf(r, 236, 150, 18, 36, '#2f8f8a')
 
     r.spot('seat', 44 + arm_w + 4, 44 + 176 - arm_w - 4, 42, 90, seat_z + 2, 'x', 1, 1.4)
+    r.spot('back', 44 + arm_w + 6, 44 + 176 - arm_w - 6, 15, 23, 95, 'x', 1, 0.5, small=True)
     r.spot('armL', 48, 57, 30, 88, arm_z, 'y', 1, 0.5, small=True)
     r.spot('armR', 44 + 176 - 13, 44 + 176 - 4, 30, 88, arm_z, 'y', 1, 0.4, small=True)
-    r.spot('table', 110, 188, 134, 180, 42, 'x', 2, 1.3)
+    r.spot('table', 110, 188, 134, 180, 42, 'x', 1, 1.3)
     r.spot('cabinet', 8, 34, 110, 210, 77, 'y', 1, 0.9)
     cubby_spots(r, 'cubby', cub, 'x', 42)
-    r.spot('rug', 96, 214, 196, 236, 0.4, 'x', 1, 1.1)
-    r.spot('floorL', 52, 90, 186, 240, 0, 'y', 1, 0.7)
-    r.spot('floorR', 214, 252, 106, 132, 0, 'x', 1, 0.4)
+    r.spot('rug', 96, 214, 192, 236, 0.4, 'x', 1, 1.1)
+    r.spot('floorL', 30, 96, 186, 270, 0, 'y', 1, 1.2)
+    r.spot('floorR', 224, 300, 40, 132, 0, 'x', 1, 1.2)
     r.spot('pouf', 228, 244, 142, 158, 36, 'x', 1, 0.2, small=True)
 
 
@@ -931,16 +988,18 @@ def brother(r):
     sadu = rug_sadu
     sadu(r, 96, 112, 140, 132)
     bed_x(r, 0, 4, 196, 98)
-    cub = desk_x(r, 0, 110, 62, 112, 75)
-    monitor_x(r, 2, 128, 75)
+    desk_x(r, 0, 110, 62, 112, 75)
+    monitor_x(r, 2, 120, 75, w=40)
     stool_wood(r, 92, 146)
 
-    r.spot('bed', 66, 190, 14, 96, 48, 'x', 2, 1.5)
-    r.spot('desk', 10, 56, 164, 216, 75, 'y', 1, 0.9)
-    cubby_spots(r, 'cubby', cub, 'x', 62)
-    r.spot('stool', 86, 98, 140, 152, 44, 'x', 1, 0.2, small=True)
-    r.spot('rug', 114, 226, 122, 206, 0.4, 'x', 2, 1.3)
-    r.spot('floorL', 64, 104, 182, 236, 0, 'y', 1, 0.6)
+    r.spot('bed', 66, 190, 14, 96, 48, 'x', 1, 1.5)
+    r.spot('pillow', 14, 40, 22, 82, 53, 'y', 1, 0.4, small=True)
+    r.spot('desk', 18, 56, 112, 216, 75, 'y', 1, 1.0)
+    r.spot('stool', 80, 104, 134, 158, 46, 'x', 1, 0.3, small=True)
+    r.spot('rug', 104, 230, 118, 236, 0.4, 'x', 1, 1.6)
+    r.spot('bedside', 110, 200, 104, 116, 0, 'x', 1, 0.6)
+    r.spot('floorR', 204, 300, 50, 120, 0, 'x', 1, 1.2)
+    r.spot('floorL', 36, 104, 196, 280, 0, 'y', 1, 1.2)
 
 
 def monitor_x(r, x0, y0, z, w=48, h=30):
@@ -975,16 +1034,18 @@ def sister(r):
     frame_pic(r, 'left', 150, 124, 40, 54, singer)
     star_art(r, 'right', 60, 136, 34, '#e94e9b', '#ffd23f')
     round_rug(r, 168, 160, 58)
-    plant(r, 236, 58, s=0.85, pot='#ffffff')
     bed_y(r, 0, 0, 98, 196)
     cub = vanity_cub(r, 112, 100, 46, 76)
     pouf(r, 236, 116, 16, 36, '#f49ac1', '#fde3ee')
 
-    r.spot('bed', 12, 94, 66, 190, 48, 'y', 2, 1.5)
+    r.spot('bed', 12, 94, 66, 190, 48, 'y', 1, 1.5)
+    r.spot('pillow', 22, 76, 14, 42, 53, 'x', 1, 0.4, small=True)
     r.spot('vanity', 118, 206, 8, 42, 76, 'x', 1, 0.9)
     cubby_spots(r, 'cubby', cub, 'y', 46)
-    r.spot('rug', 122, 214, 118, 206, 0.4, 'x', 2, 1.3)
-    r.spot('floorL', 104, 150, 210, 244, 0, 'x', 1, 0.5)
+    r.spot('rug', 124, 212, 116, 204, 0.4, 'x', 1, 1.4)
+    r.spot('between', 106, 204, 54, 98, 0, 'x', 1, 0.9)
+    r.spot('floorR', 252, 300, 40, 150, 0, 'y', 1, 0.8)
+    r.spot('floorL', 20, 116, 204, 290, 0, 'x', 1, 1.2)
     r.spot('pouf', 230, 242, 110, 122, 36, 'x', 1, 0.2, small=True)
 
 

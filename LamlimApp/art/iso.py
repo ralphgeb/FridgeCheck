@@ -52,6 +52,15 @@ class Art:
         self.defs = []
         self.n = 0
         self.lw = 1.3
+        self.auto = False          # give every flat colour a soft light-to-shade gradient (items)
+        self._gc = {}
+
+    def soft_fill(self, fill):
+        if not self.auto or not isinstance(fill, str) or not fill.startswith('#') or len(fill) != 7:
+            return fill
+        if fill not in self._gc:
+            self._gc[fill] = self.grad([(0, shade(fill, 1.13)), (0.55, fill), (1, shade(fill, 0.86))], 0.15, 0, 0.85, 1)
+        return self._gc[fill]
 
     def uid(self, p='g'):
         self.n += 1
@@ -61,6 +70,7 @@ class Art:
         self.out.append(s)
 
     def path(self, d, fill='none', stroke=None, sw=None, op=1, extra=''):
+        fill = self.soft_fill(fill)
         st = f' stroke="{stroke}" stroke-width="{sw or self.lw}" stroke-linejoin="round" stroke-linecap="round"' if stroke else ''
         o = f' opacity="{op}"' if op != 1 else ''
         self.out.append(f'<path d="{d}" fill="{fill}"{st}{o} {extra}/>')
@@ -88,6 +98,7 @@ class Art:
         st = f' stroke="{stroke}" stroke-width="{sw or self.lw}"' if stroke else ''
         o = f' opacity="{op}"' if op != 1 else ''
         t = f' transform="rotate({rot} {cx:.2f} {cy:.2f})"' if rot else ''
+        fill = self.soft_fill(fill) if rx > 1.2 else fill
         self.out.append(f'<ellipse cx="{cx:.2f}" cy="{cy:.2f}" rx="{rx:.2f}" ry="{ry:.2f}" fill="{fill}"{st}{o}{t}/>')
 
     def grad(self, stops, x1=0, y1=0, x2=1, y2=0):
@@ -131,13 +142,14 @@ class Art:
         sub = Art()
         sub.n = self.n + 1000
         sub.lw = self.lw
+        sub.auto = self.auto
         fn(sub)
         self.n = sub.n
         self.defs += sub.defs
         self.out.append(f'<g transform="{tr}">' + ''.join(sub.out) + '</g>')
 
     def group(self, fn, tr):
-        sub = Art(); sub.n = self.n + 1000; sub.lw = self.lw
+        sub = Art(); sub.n = self.n + 1000; sub.lw = self.lw; sub.auto = self.auto
         fn(sub)
         self.n = sub.n; self.defs += sub.defs
         self.out.append(f'<g transform="{tr}">' + ''.join(sub.out) + '</g>')

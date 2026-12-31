@@ -9,6 +9,7 @@ import resvg_py
 from PIL import Image
 from iso import Art
 from catalog import CAT
+from catalog2 import CAT as CAT2, TH
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'Sources', 'ArtOut')
 SCALE = 10           # pixels per centimetre; items show at about 3 points per cm, so this is crisp on a 3x screen
@@ -19,10 +20,15 @@ THICK = 1.7          # strokes wider than this (in drawing units) are shapes, no
 SIZE = {
     'clock': 14, 'mug': 12, 'book': 23, 'electronics': 16, 'clothes': 32, 'blanket': 36, 'cushion': 26, 'fruit': 9,
     'plant': 16, 'candle': 11, 'coffee': 14, 'snack': 15, 'shoes': 28, 'cap': 25, 'glasses': 15, 'perfume': 13,
-    'ball': 21, 'toy': 24, 'makeup': 9, 'bag': 26, 'hair': 10, 'scarf': 32,
+    'ball': 21, 'toy': 28, 'makeup': 9, 'bag': 30, 'hair': 10, 'scarf': 34, 'games': 30, 'towel': 46,
 }
+SIZE.update({'clothes': 38, 'blanket': 42, 'cushion': 32, 'book': 25})
+# the plain shoes give way to sneakers in pairs; a couple of house slippers stay
+for k in (0, 1, 2, 3, 4, 5, 6, 8):
+    CAT.pop(f'shoe{k}', None)
+CAT.update(CAT2)
 # flat soft things others can be piled on (they make the lower layers of a mess)
-BASE = {'blanket': 9, 'clothes': 4, 'book': 3, 'cushion': 4, 'scarf': 1.6}   # how thick each is, in cm
+BASE = {'blanket': 9, 'clothes': 4, 'book': 3, 'cushion': 4, 'scarf': 1.6, 'towel': 4}   # how thick each is, in cm
 
 def png(svg):
     data = resvg_py.svg_to_bytes(svg_string=svg)
@@ -31,6 +37,7 @@ def png(svg):
 
 def draw(fn):
     a = Art()
+    a.auto = True
     fn(a)
     return a
 
@@ -68,7 +75,7 @@ def main():
     for iid, (cat, fn, size_cm) in CAT.items():
         im, ox, oy = render_item(iid, cat, fn, size_cm)
         im.save(os.path.join(OUT, f'i_{iid}.png'), optimize=True)
-        manifest[iid] = {'cat': cat, 'w': round(im.width / SCALE, 2), 'h': round(im.height / SCALE, 2), 'ax': round(ox, 2), 'ay': round(oy, 2), 'th': BASE.get(cat, 0)}
+        manifest[iid] = {'cat': cat, 'w': round(im.width / SCALE, 2), 'h': round(im.height / SCALE, 2), 'ax': round(ox, 2), 'ay': round(oy, 2), 'th': TH.get(iid, BASE.get(cat, 0))}
     with open(os.path.join(OUT, 'items.json'), 'w') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=0)
     sheet(manifest)
