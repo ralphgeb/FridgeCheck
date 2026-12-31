@@ -103,12 +103,15 @@ struct Level {
             for _ in 0..<24 {
                 let x = S.x0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.x1 - S.x0 - 10)
                 let y = S.y0 + 5 + CGFloat(rng.next() % 1000) / 1000 * max(1, S.y1 - S.y0 - 10)
+                // stay clear of the buttons along the bottom of the screen
+                if info.picture(x: x, y: y, z: S.z).y > info.h * 0.74 { continue }
                 let gap = placed.filter { $0.surface == s }.map { hypot($0.x - x, $0.y - y) }.min() ?? 999
                 if gap > bestGap { bestGap = gap; best = Placed(x: x, y: y, z: S.z, surface: s) }
                 if gap > 30 { break }
             }
-            placed.append(best!)
-            result.append((cat, art, best!))
+            let spot = best ?? Placed(x: (S.x0 + S.x1) / 2, y: S.y0 + 4, z: S.z, surface: s)
+            placed.append(spot)
+            result.append((cat, art, spot))
         }
         // things nearer the viewer are drawn later
         let sorted = result.sorted { ($0.2.x + $0.2.y, $0.2.z) < ($1.2.x + $1.2.y, $1.2.z) }

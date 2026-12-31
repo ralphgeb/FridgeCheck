@@ -1,6 +1,6 @@
 # Lamlim (لملم)
 
-An Arabic tidy-up puzzle game for kids in the Gulf. Tap things in a messy room. Each one flies to a basket asking for it, or to the brass tray (صينية). If the tray's 7 spaces fill up, you lose.
+An Arabic tidy-up puzzle game for kids in the Gulf. Tap things in a messy room. Each one flies to a box asking for that kind of thing, or to the 7-space tray. If the tray fills up, you lose.
 
 The genre is like Tidy Room, but the art, name, rooms and items are our own. Ralph approved fictional stars only (no real celebrities or look-alikes).
 
@@ -9,17 +9,23 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 - It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 314.
 - Numbers use Arabic-Indic digits via `ar(n)`.
 
+## How it looks
+Rooms and items are drawn as tilted 3D (isometric) vector art in Python (`art/`), rendered to images in `Sources/ArtOut`:
+- `art/iso.py`: the drawing toolkit (boxes, cylinders, flat pictures on walls and floors, dark outlines).
+- `art/items.py`: every item. Each category has 4–5 different designs. `python3 art/render.py` renders them and writes `items.json` (size and resting point of each).
+- `art/rooms.py`: each room picture plus the surfaces items can rest on (`room_<id>.json`). `python3 art/rooms.py`.
+Needs `pip install resvg-py pillow`. Run the renderers in the cloud container, commit the images; the Mac only builds.
+
 ## Files
-- `Levels.swift`: rooms, the seeded level generator (every level is checked solvable) and the board rules.
-- `Game.swift`: `GameModel` (taps, flights, baskets, boosters, win and lose).
-- `GameView.swift`: the game screen. `HomeView.swift`: home. `RoomArt.swift`: room backgrounds drawn in code.
-- `Items.swift` and `CustomArt.swift`: the item catalogue (emoji plus hand-drawn Gulf items). `Sticker.swift` turns them into white-outlined stickers.
-- `Sound.swift`: all sounds are synthesised (Hijaz plucks, pops), plus haptics. `Store.swift`: progress, coins and boosters.
+- `Levels.swift`: rooms (and which categories each uses), the seeded level generator that scatters items over surfaces, the board rules.
+- `ArtStore.swift`: loads pictures, and the pixel masks used so taps hit exactly what you see; Arabic category names.
+- `Game.swift`: `GameModel` (taps, flights, boxes, boosters, win and lose).
+- `GameView.swift`: the game screen (sideways-panning room, boxes, tray). `HomeView.swift`: home.
+- `Sound.swift`: synthesised sounds and haptics. `Store.swift`: progress, coins and boosters.
 
 ## Tools (run on the Mac)
 - `zsh tools/shots.sh home level7 win lose`: builds and screenshots in the simulator into `screens/`.
 - `zsh tools/upload.sh <build>`: archives and uploads to TestFlight.
-- `swiftc -O -parse-as-library -o /tmp/lvl Sources/Levels.swift tools/levelcheck.swift && /tmp/lvl 60`: level stats.
 
 ## Launch arguments
 `-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`.
