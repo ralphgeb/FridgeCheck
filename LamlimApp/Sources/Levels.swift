@@ -131,6 +131,12 @@ struct Level {
         // so things sit side by side, just touching. Then the top layer: one small thing resting on one bigger
         // flat thing (a game on a blanket), or tucked partly behind a neighbour. Never piles three high.
         func radius(_ art: ItemArt) -> CGFloat { length(art) / 2 }
+        func fits(_ S: Surface, _ art: ItemArt) -> Bool {
+            if S.maxW > 0 && art.size.width * k > S.maxW { return false }
+            if S.maxH > 0 && art.size.height * k > S.maxH { return false }
+            if S.small && max(art.size.width, art.size.height) * k > 30 { return false }
+            return true
+        }
         let usable = info.surfaces.indices.filter { si in
             let S = info.surfaces[si]
             let mid = picture(P3(x: (S.x0 + S.x1) / 2, y: (S.y0 + S.y1) / 2, z: S.z))
