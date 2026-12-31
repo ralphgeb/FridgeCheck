@@ -11,7 +11,7 @@ from iso import Art, P, C, shade, ink, rounded_rect, circle_pts
 # The picture on screen is VIEW_W x VIEW_H points; the world is drawn ZOOM times bigger than its units.
 VIEW_W, VIEW_H = 680, 852
 ZOOM = 1.4
-VIEW_X, VIEW_Y = -205, -272        # top-left of the picture, in un-zoomed screen units (room corner = 0,0)
+VIEW_X, VIEW_Y = -205, -232        # top-left of the picture, in un-zoomed screen units (room corner = 0,0)
 WALL_H = 460
 OUT = os.path.join(os.path.dirname(__file__), '..', 'Sources', 'ArtOut')
 ROOMS = {}
@@ -153,6 +153,99 @@ def poster_right(r, x0, z0, w, h, draw):
 
 
 # ---------- furniture ----------
+
+def floor_shadow(r, x0, y0, w, d, grow=6, op=0.16):
+    """A soft shadow on the floor under a piece of furniture."""
+    a = r.a
+    gid = a.uid('blur')
+    a.defs.append(f'<filter id="{gid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>')
+    pts = [P(x0 - 2, y0 - 2, 0), P(x0 + w + grow, y0 - 2, 0), P(x0 + w + grow, y0 + d + grow, 0), P(x0 - 2, y0 + d + grow, 0)]
+    d_ = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + ' Z'
+    a.raw(f'<path d="{d_}" fill="#3a2010" opacity="{op}" filter="url(#{gid})"/>')
+
+
+def sunlight(r, x0, w):
+    """A patch of sunlight from the window falling across the floor."""
+    a = r.a
+    gid = a.uid('blur')
+    a.defs.append(f'<filter id="{gid}"><feGaussianBlur stdDeviation="6"/></filter>')
+    pts = [P(x0, 30, 0), P(x0 + w, 30, 0), P(x0 + w + 40, 190, 0), P(x0 + 40, 190, 0)]
+    d_ = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + ' Z'
+    a.raw(f'<path d="{d_}" fill="#fff6d6" opacity="0.28" filter="url(#{gid})"/>')
+
+
+def curtains_right(r, x0, z0, w, h, col='#f0b84a'):
+    """Two soft curtains on either side of a window in the right wall."""
+    a = r.a
+    for side in (-1, 1):
+        xa = x0 - 16 if side < 0 else x0 + w + 2
+        f = lambda u, v, xa=xa: P(xa + u, 1.5, z0 + h + 26 - v)
+        pts = [f(0, 0), f(16, 0), f(15, h * 0.55), f(18, h + 24), f(2, h + 24), f(4, h * 0.6)]
+        a.poly(pts, col)
+        for u in (5, 10):
+            a.line([f(u, 2), f(u + 1, h + 20)], shade(col, 0.85), 1.0)
+    rod0, rod1 = P(x0 - 22, 2, z0 + h + 28), P(x0 + w + 22, 2, z0 + h + 28)
+    a.line([rod0, rod1], '#8a5a32', 2.6)
+    for p in (rod0, rod1):
+        a.ellipse(p[0], p[1], 3, 3, '#c9a13b', '#6b4a20', 1)
+
+
+def wall_shelf_left(r, y0, z0, w):
+    """A floating shelf on the left wall with trophies and a model car."""
+    a = r.a
+    a.box(0, y0, z0, 12, w, 4, '#e9a664')
+    # a cup trophy
+    p = P(6, y0 + 10, z0 + 4)
+    a.cyl(6, y0 + 10, z0 + 4, 4, 3, '#6b4a20')
+    a.cone_cyl(6, y0 + 10, z0 + 7, 1.6, 1.6, 6, '#d9b24a')
+    a.cone_cyl(6, y0 + 10, z0 + 13, 2.6, 6, 9, '#f2c94c', top='#f7dc7a')
+    # a medal on a ribbon hanging from the shelf
+    q = P(1, y0 + w * 0.55, z0)
+    a.line([q, (q[0] - 2, q[1] + 12)], '#3a6fd8', 2.2)
+    a.line([q, (q[0] + 3, q[1] + 12)], '#e94e6b', 2.2)
+    a.ellipse(q[0] + 0.5, q[1] + 15, 4, 4, '#f2c94c', '#8a6a1a', 1)
+    # a little toy car
+    a.box(2, y0 + w - 22, z0 + 4, 8, 14, 4, '#e0433b')
+    a.box(3, y0 + w - 18, z0 + 8, 6, 7, 3, '#ffffff', top='#9ad7f0')
+
+
+def desk_lamp(r, x0, y0, z):
+    a = r.a
+    a.cyl(x0, y0, z, 5, 1.6, '#2a2d38')
+    b = P(x0, y0, z + 1.6)
+    m = (b[0] + 6, b[1] - 18)
+    t = (m[0] - 4, m[1] - 10)
+    a.line([b, m, t], '#2a2d38', 2.2)
+    a.ellipse(m[0], m[1], 1.6, 1.6, '#c9a13b', None)
+    a.path(f'M{t[0] - 9:.1f},{t[1] + 6:.1f} L{t[0] - 2:.1f},{t[1] - 5:.1f} L{t[0] + 6:.1f},{t[1] - 1:.1f} L{t[0] + 2:.1f},{t[1] + 9:.1f} Z', '#ffd23f', ink('#ffd23f'), 1.3)
+
+
+def beanbag(r, x0, y0, col='#7a4ad6'):
+    a = r.a
+    floor_shadow(r, x0 - 4, y0 - 4, 40, 40, 4, 0.2)
+    cx, cy = P(x0 + 16, y0 + 16, 0)
+    gid = a.uid('rg')
+    a.defs.append(f'<radialGradient id="{gid}" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="{shade(col, 1.3)}"/>'
+                  f'<stop offset="0.6" stop-color="{col}"/><stop offset="1" stop-color="{shade(col, 0.7)}"/></radialGradient>')
+    a.path(f'M{cx - 30:.1f},{cy:.1f} C{cx - 32:.1f},{cy - 30:.1f} {cx - 8:.1f},{cy - 44:.1f} {cx + 8:.1f},{cy - 38:.1f} '
+           f'C{cx + 26:.1f},{cy - 34:.1f} {cx + 32:.1f},{cy - 14:.1f} {cx + 30:.1f},{cy:.1f} C{cx + 26:.1f},{cy + 14:.1f} {cx - 26:.1f},{cy + 14:.1f} {cx - 30:.1f},{cy:.1f} Z',
+           f'url(#{gid})', ink(col), 1.6)
+    a.path(f'M{cx - 18:.1f},{cy - 14:.1f} C{cx - 8:.1f},{cy - 6:.1f} {cx + 8:.1f},{cy - 6:.1f} {cx + 18:.1f},{cy - 16:.1f}', 'none', shade(col, 0.75), 1.6)
+
+
+def wall_clock_left(r, y0, z0):
+    a = r.a
+    ox, oy = P(0.6, y0, z0)
+    sub = Art(); sub.lw = 1.2
+    sub.ellipse(0, 0, 13, 13, '#2f6fb5', '#1d3f6e', 1.6)
+    sub.ellipse(0, 0, 10.5, 10.5, '#fffaf0', '#1d3f6e', 1)
+    for k in range(12):
+        t = math.radians(k * 30)
+        sub.line([(math.cos(t) * 8, math.sin(t) * 8), (math.cos(t) * 9.6, math.sin(t) * 9.6)], '#1d3f6e', 1)
+    sub.line([(0, 0), (0, -7)], '#1d3f6e', 1.4)
+    sub.line([(0, 0), (5, 2)], '#1d3f6e', 1.4)
+    a.defs += sub.defs
+    a.raw(f'<g transform="matrix({C:.5f} -0.5 0 1 {ox:.2f} {oy:.2f})">' + ''.join(sub.out) + '</g>')
 
 def rug_sadu(r, x0, y0, w, d, main='#b8322f'):
     a = r.a
@@ -318,25 +411,37 @@ def brother(r):
         s.poly([(8, 44), (25, 32), (42, 44)], '#e94e6b', None)
     poster_right(r, 250, 140, 50, 60, flag_poster)
 
+    curtains_right(r, 120, 120, 70, 100)
+    wall_shelf_left(r, 30, 150, 70)
+    wall_clock_left(r, 112, 235)
+    sunlight(r, 120, 70)
+    floor_shadow(r, 236, 0, 84, 34)
     shelf(r, 236, 0, 84, 34, 120)
     books_row(r, 244, 4, 120, 9, ['#e94e6b', '#3a6fd8', '#f3b63a', '#2bb3a8', '#7a4ad6'])
+    floor_shadow(r, 40, 0, 150, 56)
     desk(r, 40, 0, 150, 56, 66)
     monitor(r, 120, 0, 66)
+    desk_lamp(r, 170, 12, 66)
+    floor_shadow(r, 0, 40, 36, 36)
     nightstand(r, 0, 40)
+    floor_shadow(r, 0, 120, 150, 96, 8, 0.2)
     bx = bed(r, 0, 120, 150, 96)
+    floor_shadow(r, 200, 70, 26, 26, 4)
     chair(r, 200, 70)
     rug_sadu(r, 120, 150, 190, 150)
+    beanbag(r, 262, 70)
     plant_big(r, 330, 30)
 
     # where things can go
-    r.surface('desk', 46, 118, 8, 50, 66, 1.3)
-    r.surface('desk_right', 162, 186, 8, 50, 66, 0.4)
+    r.surface('desk', 46, 118, 8, 50, 66, 1.6)
+    r.surface('desk_right', 160, 168, 20, 50, 66, 0.3)
     r.surface('nightstand', 4, 32, 44, 72, 34, 0.5)
     r.surface('shelf_top', 286, 316, 6, 30, 120, 0.4)
     r.surface('bed', 8 + 54, 146, 126, 210, 28, 1.3)
-    r.surface('rug', 158, 300, 160, 290, 0.3, 2.2)
+    r.surface('rug', 158, 290, 160, 260, 0.3, 1.3)
     r.surface('floor_front', 40, 120, 240, 330, 0, 1.0)
-    r.surface('floor_right', 230, 330, 110, 150, 0, 0.8)
+    r.surface('floor_right', 236, 330, 112, 150, 0, 0.9)
+    r.surface('chair', 202, 222, 72, 92, 32, 0.3)
 
 
 def render(rid):
