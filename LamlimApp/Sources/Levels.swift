@@ -49,11 +49,20 @@ struct Level {
     /// The part of the room picture between the top bar and the tray (fractions of its height).
     static let bandTop: CGFloat = 0.15, bandBottom: CGFloat = 0.74
 
-    /// Level `index` (0-based), always the same for the same number.
+    /// Level `index` (0-based), always the same for the same number. A few layouts are tried until
+    /// one that can be won without boosters turns up.
     @MainActor static func make(_ index: Int) -> Level {
+        for salt in 0..<8 {
+            let l = generate(index, salt: UInt64(salt))
+            if LevelCheck.play(l).0 { return l }
+        }
+        return generate(index, salt: 0)
+    }
+
+    @MainActor static func generate(_ index: Int, salt: UInt64) -> Level {
         let room = Rooms.room(forLevel: index)
         let hard = Level.isHard(index)
-        var rng = SplitMix(seed: UInt64(index) &* 0x9E3779B97F4A7C15 &+ 77)
+        var rng = SplitMix(seed: UInt64(index) &* 0x9E3779B97F4A7C15 &+ 77 &+ salt &* 0xD1B54A32D192ED03)
         let store = ArtStore.shared
         let (_, info) = store.room(room.art)
         func rand() -> CGFloat { CGFloat(rng.next() % 10_000) / 10_000 }
@@ -379,13 +388,50 @@ enum Solver {
     }
 }
 
+// MARK: - What lies over what
+
+enum Blockers {
+    /// An item's picture frame on the room picture (picture points).
+    @MainActor static func frame(_ it: PileItem, _ info: RoomArtInfo) -> CGRect {
+        let art = ArtStore.shared.item(it.art), z = info.zoom * info.itemScale
+        let ax = it.flip ? art.size.width - art.anchor.x : art.anchor.x
+        return CGRect(x: it.pos.x - ax * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
+    }
+
+    /// For each item, the things in front of it that hide a good part of it (or that rest on it).
+    /// You can only pick something up once nothing is lying over it.
+    @MainActor static func compute(_ items: [PileItem], _ info: RoomArtInfo) -> [[Int]] {
+        let frames = items.map { frame($0, info) }
+        let z = info.zoom * info.itemScale
+        let n = 12
+        return items.indices.map { i in
+            let fi = frames[i], ai = ArtStore.shared.item(items[i].art)
+            var mine: [CGPoint] = []
+            for gx in 0..<n { for gy in 0..<n {
+                let p = CGPoint(x: fi.minX + fi.width * (CGFloat(gx) + 0.5) / CGFloat(n), y: fi.minY + fi.height * (CGFloat(gy) + 0.5) / CGFloat(n))
+                if ai.solid(at: CGPoint(x: (p.x - fi.minX) / z, y: (p.y - fi.minY) / z), flip: items[i].flip) { mine.append(p) }
+            } }
+            var over: [Int] = []
+            for j in items.indices where items[j].order > items[i].order {
+                if items[j].under == i { over.append(j); continue }
+                let fj = frames[j]
+                guard fj.intersects(fi), !mine.isEmpty else { continue }
+                let aj = ArtStore.shared.item(items[j].art)
+                let covered = mine.filter { p in fj.contains(p) && aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip) }.count
+                if CGFloat(covered) / CGFloat(mine.count) > 0.2 { over.append(j) }
+            }
+            return over
+        }
+    }
+}
+
 // MARK: - Playing levels through without the screen (to check they can be won)
 
 enum LevelCheck {
     /// Plays a level with the Solver. Returns (won, items, moves, most things the tray held).
-    @MainActor static func play(_ n: Int) -> (Bool, Int, Int, Int) {
-        let m = GameModel(level: Level.make(n))
-        var b = m.board
+    @MainActor static func play(_ level: Level) -> (Bool, Int, Int, Int) {
+        var b = Board(level)
+        b.blockers = Blockers.compute(level.items, ArtStore.shared.room(level.room.art).1)
         var moves = 0, peak = 0
         func into(_ s: Int) {
             if b.land(inBasket: s) {
@@ -413,7 +459,7 @@ enum LevelCheck {
     @MainActor static func run(_ from: Int, _ to: Int) {
         var lost: [Int] = []
         for n in from...to {
-            let (won, items, moves, peak) = play(n - 1)
+            let (won, items, moves, peak) = play(Level.make(n - 1))
             print("LEVEL \(n) items=\(items) won=\(won) moves=\(moves) peakTray=\(peak)")
             if !won { lost.append(n) }
         }

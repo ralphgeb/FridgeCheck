@@ -75,40 +75,10 @@ final class GameModel: ObservableObject {
     func reference(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - pileOrigin.x) / pileScale, y: (p.y - pileOrigin.y) / pileScale) }
 
     /// An item's picture frame on the room picture (picture points).
-    func frame(_ i: Int) -> CGRect {
-        let it = board.items[i], art = ArtStore.shared.item(it.art), z = itemZoom
-        let ax = it.flip ? art.size.width - art.anchor.x : art.anchor.x
-        return CGRect(x: it.pos.x - ax * z, y: it.pos.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
-    }
+    func frame(_ i: Int) -> CGRect { Blockers.frame(board.items[i], roomInfo) }
     /// Items share the room's real scale (centimetres), drawn larger than life (like toys in a doll's house) so they are easy to see and tap.
     var itemZoom: CGFloat { roomInfo.zoom * roomInfo.itemScale }
-
-    /// For each item, the things in front of it that hide a good part of it (or that rest on it).
-    /// You can only pick something up once nothing is lying over it.
-    private func computeBlockers() -> [[Int]] {
-        let items = board.items
-        let frames = items.indices.map { frame($0) }
-        let z = itemZoom
-        let n = 12
-        return items.indices.map { i in
-            let fi = frames[i], ai = ArtStore.shared.item(items[i].art)
-            var mine: [CGPoint] = []
-            for gx in 0..<n { for gy in 0..<n {
-                let p = CGPoint(x: fi.minX + fi.width * (CGFloat(gx) + 0.5) / CGFloat(n), y: fi.minY + fi.height * (CGFloat(gy) + 0.5) / CGFloat(n))
-                if ai.solid(at: CGPoint(x: (p.x - fi.minX) / z, y: (p.y - fi.minY) / z), flip: items[i].flip) { mine.append(p) }
-            } }
-            var over: [Int] = []
-            for j in items.indices where items[j].order > items[i].order {
-                if items[j].under == i { over.append(j); continue }
-                let fj = frames[j]
-                guard fj.intersects(fi), !mine.isEmpty else { continue }
-                let aj = ArtStore.shared.item(items[j].art)
-                let covered = mine.filter { p in fj.contains(p) && aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip) }.count
-                if CGFloat(covered) / CGFloat(mine.count) > 0.2 { over.append(j) }
-            }
-            return over
-        }
-    }
+    private func computeBlockers() -> [[Int]] { Blockers.compute(board.items, roomInfo) }
     func screenCenter(_ i: Int) -> CGPoint { let f = frame(i); return screen(CGPoint(x: f.midX, y: f.midY)) }
     func screenSize(_ i: Int) -> CGFloat { let f = frame(i); return max(f.width, f.height) * pileScale }
 
