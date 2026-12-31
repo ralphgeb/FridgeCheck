@@ -494,6 +494,17 @@ enum LevelCheck {
         return (false, b.items.count, moves, peak)
     }
 
+    /// Prints each level's layout in one line (for drawing previews off the phone):
+    /// DUMP n room kind:need,... | art x y flip tilt ; ...
+    @MainActor static func dump(_ from: Int, _ to: Int) {
+        for n in from...to {
+            let l = Level.make(n - 1)
+            let b = l.baskets.map { "\($0.kind):\($0.need)" }.joined(separator: ",")
+            let its = l.items.map { "\($0.art) \(Int($0.pos.x)) \(Int($0.pos.y)) \($0.flip ? 1 : 0) \(Int($0.tilt))" }.joined(separator: ";")
+            print("DUMP \(n) \(l.room.art) \(l.hard ? 1 : 0) \(b)|\(its)")
+        }
+    }
+
     @MainActor static func run(_ from: Int, _ to: Int) {
         var lost: [Int] = []
         for n in from...to {

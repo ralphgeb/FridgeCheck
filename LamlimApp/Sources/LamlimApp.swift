@@ -36,6 +36,7 @@ struct Root: View {
         .onAppear {
             if Demo.args.contains("-store") { shop.open = true }
             if let a = Demo.value("-check"), let b = Demo.value("-to") { LevelCheck.run(a, b); exit(0) }
+            if let a = Demo.value("-dump"), let b = Demo.value("-to") { LevelCheck.dump(a, b); exit(0) }
             Sound.shared.start()
             if let lv = Demo.startLevel { screen = .game(lv, 0) }
         }
