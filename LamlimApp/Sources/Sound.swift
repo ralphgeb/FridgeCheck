@@ -2,7 +2,8 @@ import AVFoundation
 import UIKit
 
 /// Every sound in Lamlim is made in code when the app starts: plucked strings tuned to the Hijaz scale
-/// (an oud-like Middle Eastern sound), soft pops and wooden taps. No audio files to license.
+/// (an oud-like Middle Eastern sound), soft pops and wooden taps, and a composed Khaleeji-style tune with darbuka and claps.
+/// No audio files to license.
 final class Sound {
     static let shared = Sound()
 
@@ -13,8 +14,6 @@ final class Sound {
     private var next = 0
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
     private var cache: [Effect: AVAudioPCMBuffer] = [:]
-    private var musicTimer: Timer?
-    private var musicStep = 0
     private var started = false
 
     var effectsOn: Bool { !UserDefaults.standard.bool(forKey: "soundOff") }
@@ -58,30 +57,153 @@ final class Sound {
         if !p.isPlaying { p.play() }
     }
 
-    // MARK: Music: slow, gentle plucks wandering around the Hijaz scale
+    // MARK: Music: a cheerful Khaleeji-style tune, composed and rendered once, then looped
+
+    private var musicBuffer: AVAudioPCMBuffer?
+    private var musicPlaying = false
 
     func startMusic() {
-        guard started, musicTimer == nil else { return }
-        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.62, repeats: true) { [weak self] _ in self?.musicTick() }
-    }
-    func stopMusic() { musicTimer?.invalidate(); musicTimer = nil }
-
-    private var melody = 3
-    private func musicTick() {
-        guard musicOn, ready() else { return }
-        musicStep += 1
-        let p = players[players.count - 1 - (musicStep % 2)]
-        // a soft bass note on each bar, a wandering melody note most beats, rests in between
-        if musicStep % 8 == 0 {
-            let bass = [0, 3, 4, 0][(musicStep / 8) % 4]
-            p.volume = 0.22
-            p.scheduleBuffer(pluck(Self.hijaz[bass] / 2, length: 2.4, brightness: 0.35), at: nil)
-        } else if Int.random(in: 0..<10) < 6 {
-            melody = max(0, min(10, melody + [-2, -1, -1, 1, 1, 2, 0].randomElement()!))
-            p.volume = 0.13
-            p.scheduleBuffer(pluck(Self.hijaz[melody], length: 1.4, brightness: 0.5), at: nil)
+        guard started, !musicPlaying else { return }
+        musicPlaying = true
+        let p = players[players.count - 1]
+        if let b = musicBuffer { loop(b, on: p); return }
+        DispatchQueue.global(qos: .utility).async {
+            let b = self.buffer(Self.composeTune(self.sr, pluck: self.pluckSamples))
+            DispatchQueue.main.async {
+                self.musicBuffer = b
+                if self.musicPlaying { self.loop(b, on: p) }
+            }
         }
-        if !p.isPlaying { p.play() }
+    }
+    func stopMusic() {
+        musicPlaying = false
+        players.last?.stop()
+    }
+    private func loop(_ b: AVAudioPCMBuffer, on p: AVAudioPlayerNode) {
+        guard ready() else { return }
+        p.stop()
+        p.volume = 0.5
+        p.scheduleBuffer(b, at: nil, options: .loops, completionHandler: nil)
+        p.play()
+    }
+
+    /// Sixteen bars at 104 beats a minute: a qanun-like melody in Ajam (bright, major) that turns to Hijaz on A
+    /// for the second half, over an oud-like bass, darbuka (doum and tek), hand claps and riq jingles.
+    static func composeTune(_ sr: Double, pluck: (Double, Double, Double) -> [Float]) -> [Float] {
+        let eighth = 60.0 / 104 / 2
+        let bars = 16
+        let n = Int(Double(bars * 8) * eighth * sr)
+        var out = [Float](repeating: 0, count: n)
+        func add(_ s: [Float], at t: Double, _ gain: Float) {
+            let o = Int(t * sr)
+            for i in s.indices { let k = (o + i) % n; out[k] += s[i] * gain }      // wraps round, so the loop is seamless
+        }
+        func hz(_ m: Int) -> Double { 440 * pow(2, Double(m - 69) / 12) }
+
+        // the melody: (midi note, length in eighths); 0 is a rest
+        let D4 = 62, E4 = 64, F4 = 65, Fs4 = 66, G4 = 67, A4 = 69, Bb4 = 70, B4 = 71, Cs5 = 73, D5 = 74, E5 = 76, F5 = 77
+        let tune: [[(Int, Int)]] = [
+            [(D4, 1), (Fs4, 1), (A4, 2), (G4, 1), (Fs4, 1), (E4, 2)],
+            [(Fs4, 1), (G4, 1), (A4, 1), (B4, 1), (A4, 4)],
+            [(B4, 1), (A4, 1), (G4, 1), (Fs4, 1), (G4, 1), (A4, 1), (B4, 2)],
+            [(A4, 1), (G4, 1), (Fs4, 1), (E4, 1), (D4, 4)],
+            [(D5, 1), (Cs5, 1), (B4, 1), (A4, 1), (B4, 2), (A4, 2)],
+            [(G4, 1), (Fs4, 1), (G4, 1), (A4, 1), (Fs4, 4)],
+            [(E4, 1), (Fs4, 1), (G4, 1), (A4, 1), (B4, 1), (A4, 1), (G4, 1), (Fs4, 1)],
+            [(E4, 1), (D4, 1), (E4, 1), (Fs4, 1), (D4, 3), (0, 1)],
+            // Hijaz on A
+            [(A4, 1), (Bb4, 1), (Cs5, 2), (D5, 1), (Cs5, 1), (Bb4, 2)],
+            [(A4, 1), (Bb4, 1), (Cs5, 1), (D5, 1), (E5, 4)],
+            [(F5, 1), (E5, 1), (D5, 1), (Cs5, 1), (D5, 1), (E5, 1), (F5, 2)],
+            [(E5, 1), (D5, 1), (Cs5, 1), (Bb4, 1), (A4, 4)],
+            [(G4, 1), (A4, 1), (Bb4, 1), (Cs5, 1), (A4, 4)],
+            [(Bb4, 1), (A4, 1), (G4, 1), (F4, 1), (E4, 4)],
+            [(E4, 1), (F4, 1), (G4, 1), (A4, 1), (Bb4, 2), (A4, 2)],
+            [(G4, 1), (Fs4, 1), (E4, 1), (Fs4, 1), (A4, 3), (0, 1)],
+        ]
+        let roots = [D4, A4 - 12, G4 - 12, D4, G4 - 12, D4, G4 - 12, D4,
+                     A4 - 12, A4 - 12, D4, A4 - 12, G4 - 12, D4, A4 - 12, A4 - 12]
+        for (bar, notes) in tune.enumerated() {
+            var t = Double(bar * 8) * eighth
+            for (m, len) in notes {
+                if m > 0 {
+                    let f = hz(m)
+                    add(pluck(f, 1.3, 0.85), at: t, 0.34)
+                    add(pluck(f * 2, 0.6, 0.9), at: t + 0.004, 0.08)
+                    // long notes get the qanun's tremolo
+                    if len >= 3 {
+                        var k = 1
+                        while Double(k) * eighth / 2 < Double(len) * eighth - 0.05 {
+                            add(pluck(f, 0.5, 0.8), at: t + Double(k) * eighth / 2, 0.11)
+                            k += 1
+                        }
+                    }
+                }
+                t += Double(len) * eighth
+            }
+            // the bass: root, fifth, root, octave
+            let r = hz(roots[bar] - 12)
+            let t0 = Double(bar * 8) * eighth
+            for (step, mult, g) in [(0, 1.0, Float(0.42)), (3, 1.5, 0.3), (4, 1.0, 0.36), (6, 2.0, 0.26)] {
+                add(pluck(r * mult, 1.0, 0.35), at: t0 + Double(step) * eighth, g)
+            }
+            // darbuka: doum . tek . doum doum tek . ; claps on 2 and 4; riq on the off-beats
+            for (step, hit) in ["D", "", "T", "t", "D", "D", "T", "t"].enumerated() {
+                let ts = t0 + Double(step) * eighth
+                switch hit {
+                case "D": add(doum(sr), at: ts, 0.5)
+                case "T": add(tek(sr), at: ts, 0.32)
+                case "t": add(tek(sr), at: ts, 0.14)
+                default: break
+                }
+                if step == 2 || step == 6 { add(clap(sr), at: ts, 0.2) }
+                if step % 2 == 1 { add(riq(sr), at: ts, 0.07) }
+            }
+        }
+        let peak = out.map(abs).max() ?? 1
+        return out.map { $0 * 0.9 / max(peak, 0.001) }
+    }
+
+    /// The low "doum" of a darbuka: a falling sine with a soft thump.
+    private static func doum(_ sr: Double) -> [Float] {
+        let n = Int(sr * 0.35)
+        var ph = 0.0
+        return (0..<n).map { i in
+            let t = Double(i) / sr
+            ph += 2 * .pi * (65 + 70 * exp(-t * 30)) / sr
+            return Float(sin(ph) * exp(-t * 9) + Double.random(in: -1...1) * exp(-t * 200) * 0.2)
+        }
+    }
+    /// The bright "tek" at the drum's rim.
+    private static func tek(_ sr: Double) -> [Float] {
+        let n = Int(sr * 0.08)
+        var prev = 0.0
+        return (0..<n).map { i in
+            let t = Double(i) / sr
+            let w = Double.random(in: -1...1); let hp = w - prev; prev = w
+            return Float((hp * 0.5 + sin(2 * .pi * 820 * t) * 0.6) * exp(-t * 60))
+        }
+    }
+    /// A hand clap: a few quick bursts of noise.
+    private static func clap(_ sr: Double) -> [Float] {
+        let n = Int(sr * 0.18)
+        var prev = 0.0
+        return (0..<n).map { i in
+            let t = Double(i) / sr
+            let w = Double.random(in: -1...1); let hp = w - prev; prev = w
+            let env = t < 0.03 ? (sin(t * 2 * .pi * 100) > 0 ? 1.0 : 0.3) * exp(-t * 30) : exp(-(t - 0.03) * 22) * 0.7
+            return Float(hp * env * 0.7)
+        }
+    }
+    /// The jingles of a riq.
+    private static func riq(_ sr: Double) -> [Float] {
+        let n = Int(sr * 0.12)
+        var prev = 0.0
+        return (0..<n).map { i in
+            let t = Double(i) / sr
+            let w = Double.random(in: -1...1); let hp = w - prev; prev = w
+            return Float(hp * (0.6 + 0.4 * sin(2 * .pi * 5200 * t)) * exp(-t * 35) * 0.6)
+        }
     }
 
     // MARK: Synthesis
