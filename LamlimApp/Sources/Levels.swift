@@ -61,14 +61,17 @@ struct Level {
     /// Level `index` (0-based), always the same for the same number. A few layouts are tried until
     /// one that can be won without boosters turns up.
     @MainActor static func make(_ index: Int) -> Level {
-        for salt in 0..<24 {
-            let l = generate(index, salt: UInt64(salt))
-            if LevelCheck.play(l).0 { return l }
+        // a smaller room holds less: if no layout can be won, try again with one kind fewer
+        for fewer in 0...3 {
+            for salt in 0..<(fewer == 0 ? 24 : 12) {
+                let l = generate(index, salt: UInt64(salt + fewer * 100), fewer: fewer)
+                if LevelCheck.play(l).0 { return l }
+            }
         }
-        return generate(index, salt: 0)
+        return generate(index, salt: 0, fewer: 3)
     }
 
-    @MainActor static func generate(_ index: Int, salt: UInt64) -> Level {
+    @MainActor static func generate(_ index: Int, salt: UInt64, fewer: Int = 0) -> Level {
         let room = Rooms.room(forLevel: index)
         let hard = Level.isHard(index)
         var rng = SplitMix(seed: UInt64(index) &* 0x9E3779B97F4A7C15 &+ 77 &+ salt &* 0xD1B54A32D192ED03)
@@ -79,7 +82,7 @@ struct Level {
         let d = index == 0 ? 0 : index + 10
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = min(room.cats.count, d == 0 ? 2 : 8 + d / 10 + (hard ? 1 : 0))
+        let nCats = min(room.cats.count, d == 0 ? 2 : 8 + d / 10 + (hard ? 1 : 0) - fewer)
         let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
