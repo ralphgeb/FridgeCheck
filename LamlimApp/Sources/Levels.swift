@@ -82,7 +82,7 @@ struct Level {
         let d = index == 0 ? 0 : index + 10
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = min(room.cats.count, d == 0 ? 2 : 8 + d / 10 + (hard ? 1 : 0) - fewer)
+        let nCats = d == 0 ? 2 : max(4, min(room.cats.count, 8 + d / 10 + (hard ? 1 : 0)) - fewer)
         let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
