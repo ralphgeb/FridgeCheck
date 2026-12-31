@@ -6,13 +6,14 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 
 ## Basics
 - SwiftUI, iOS 17, right-to-left Arabic. Fonts: Lalezar (titles) and Baloo Bhaijaan 2 (body), both OFL, in `Sources/Fonts`.
-- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 315 (the redrawn version).
+- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 316 (real-proportion rooms and items).
 - Numbers use Arabic-Indic digits via `ar(n)`.
 
 ## How it looks
-Rooms and items are drawn as tilted 3D (isometric) vector art in Python (`art/`), rendered to images in `Sources/ArtOut`:
+Rooms and items are drawn as tilted 3D (isometric) vector art in Python (`art/`), rendered to images in `Sources/ArtOut`.
+Everything is in real centimetres: rooms draw at `ZOOM` points per cm (`art/rooms.py`), items are scaled to their real size (`SIZE` in `art/render.py`) and shown at `GameModel.itemScale` (1.3) times life size. Outlines are thin (about 1.2 points) everywhere.
 - `art/iso.py`: the drawing toolkit (boxes, cylinders, flat pictures on walls and floors, dark outlines).
-- `art/items.py`: every item. Each category has 4–5 different designs. `python3 art/render.py` renders them and writes `items.json` (size and resting point of each).
+- `art/items.py` and `art/items_soft.py`: every item. Each category has 4–5 different designs. `python3 art/render.py` renders them and writes `items.json` (size and resting point of each).
 - `art/rooms.py`: each room picture plus the surfaces items can rest on (`room_<id>.json`). `python3 art/rooms.py`.
 Needs `pip install resvg-py pillow`. Run the renderers in the cloud container, commit the images; the Mac only builds.
 
