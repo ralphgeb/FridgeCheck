@@ -24,7 +24,14 @@ struct ItemArt {
     }
 
     /// Is the picture solid at this point (in points from its top-left)? `slack` widens the test a little for fingers.
-    func solid(at q: CGPoint, slack: CGFloat = 0, flip: Bool = false) -> Bool {
+    func solid(at q0: CGPoint, slack: CGFloat = 0, flip: Bool = false, tilt: Double = 0) -> Bool {
+        var q = q0
+        if tilt != 0 {
+            // undo the turn (it turns about the resting point, after mirroring)
+            let cx = flip ? size.width - anchor.x : anchor.x, cy = anchor.y
+            let a = -tilt * .pi / 180, dx = q.x - cx, dy = q.y - cy
+            q = CGPoint(x: cx + dx * cos(a) - dy * sin(a), y: cy + dx * sin(a) + dy * cos(a))
+        }
         let p = flip ? CGPoint(x: size.width - q.x, y: q.y) : q
         let sx = CGFloat(mw) / size.width, sy = CGFloat(mh) / size.height
         let steps: [CGFloat] = slack > 0 ? [0, -slack, slack] : [0]
@@ -138,7 +145,7 @@ final class ArtStore {
 /// Arabic names for each kind of thing.
 enum Names {
     static let category: [String: String] = [
-        "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس", "tees": "ملابس",
+        "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس", "tees": "ملابس", "slippers": "شباشب", "packs": "شنط", "playthings": "ألعاب", "drinks": "مشروبات",
         "blanket": "بطانيات", "cushion": "مخدات", "fruit": "فواكه", "plant": "نباتات", "candle": "شموع",
         "coffee": "قهوة وشاي", "snack": "سناكات", "shoes": "أحذية", "cap": "كابات", "glasses": "نظارات",
         "perfume": "عطور وبخور", "ball": "رياضة", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",

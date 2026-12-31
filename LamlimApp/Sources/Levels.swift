@@ -14,11 +14,11 @@ struct Room: Identifiable {
 enum Rooms {
     static let all: [Room] = [
         Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
-             cats: ["cushion", "blanket", "coffee", "fruit", "book", "electronics", "games", "clock", "mug", "candle", "plant", "snack", "glasses", "perfume", "toy"]),
+             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings"]),
         Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
-             cats: ["clothes", "book", "cap", "ball", "games", "shoes", "snack", "clock", "mug", "glasses", "scarf", "perfume", "fruit", "blanket", "toy"]),
+             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"]),
         Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
-             cats: ["makeup", "hair", "toy", "bag", "candle", "scarf", "tees", "cushion", "perfume", "mug", "book", "shoes", "glasses", "plant"]),
+             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics"]),
     ]
     static let levelsPerRoom = 5
     static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
@@ -34,8 +34,9 @@ struct PileItem: Identifiable, Equatable {
     let art: String             // which drawing
     let pos: CGPoint            // where its base point sits on the room picture (picture points)
     let order: Int              // drawing order: higher is in front
-    let flip: Bool              // drawn mirrored, so it lines up with the other wall
+    let flip: Bool              // drawn mirrored
     let under: Int?             // the item it is resting on, if it's piled on something
+    var tilt: Double = 0        // turned a little (degrees), like it was dropped there
 }
 
 struct Level {
@@ -67,43 +68,19 @@ struct Level {
         let (_, info) = store.room(room.art)
         func rand() -> CGFloat { CGFloat(rng.next() % 10_000) / 10_000 }
 
-        // how many boxes, of how many kinds: a few things to start, then piles and piles
-        let nBoxes = index == 0 ? 3 : min(19, 4 + index * 2 / 3 + (hard ? 2 : 0))
-        let nCats = min(room.cats.count, index == 0 ? 3 : min(3 + index / 4, 7))
-        var cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
-        // after the first level, always something soft and flat for the mess to pile up on
-        let soft = Set(["blanket", "clothes", "tees", "book", "cushion", "scarf"])
-        if index > 0, !cats.contains(where: soft.contains), let s = room.cats.first(where: soft.contains) { cats[cats.count - 1] = s }
-        var perCat = Dictionary(uniqueKeysWithValues: cats.map { ($0, 1) })
-        for _ in 0..<max(0, nBoxes - cats.count) { perCat[cats[Int(rng.next() % UInt64(cats.count))], default: 1] += 1 }
-        var baskets: [BasketSpec] = []
-        for c in cats {
-            for _ in 0..<perCat[c]! {
-                let need = index == 0 ? 4 : Int(rng.next() % 3) + 3
-                baskets.append(BasketSpec(kind: c, need: need))
-            }
-        }
+        // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
+        let nCats = min(room.cats.count, index == 0 ? 2 : min(3 + index / 3, 9) + (hard ? 1 : 0))
+        let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
+        var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
-        // two boxes for the same thing shouldn't be open side by side
-        for i in 1..<max(1, baskets.count) {
-            let near = baskets[max(0, i - 2)..<i].map(\.kind)
-            if near.contains(baskets[i].kind), let j = baskets.indices.dropFirst(i + 1).first(where: { !near.contains(baskets[$0].kind) }) {
-                baskets.swapAt(i, j)
-            }
-        }
 
-        // every item, using each drawing in turn so no two neighbours look the same.
-        // Things for the last boxes are laid down first (the bottom of the mess); things for the first boxes
-        // go on top, so clearing them uncovers what the next boxes want.
-        var artsLeft = Dictionary(uniqueKeysWithValues: cats.map { ($0, (store.variants[$0] ?? [$0]).shuffled(using: &rng)) })
+        // every item: six different designs of each kind. Things for the last boxes are laid down first
+        // (the bottom of the mess); things for the first boxes go on top, so clearing them uncovers the rest.
         var keyed: [((String, String), CGFloat)] = []
         for (bi, b) in baskets.enumerated() {
-            for _ in 0..<b.need {
-                var list = artsLeft[b.kind]!
-                if list.isEmpty { list = (store.variants[b.kind] ?? [b.kind]).shuffled(using: &rng) }
-                let art = list.removeFirst()
-                artsLeft[b.kind] = list
-                keyed.append(((b.kind, art), CGFloat(bi) + CGFloat(rng.next() % 1000) / 1000 * 2.6))
+            let designs = (store.variants[b.kind] ?? [b.kind]).shuffled(using: &rng)
+            for i in 0..<b.need {
+                keyed.append(((b.kind, designs[i % designs.count]), CGFloat(bi) + CGFloat(rng.next() % 1000) / 1000 * 2.2))
             }
         }
         let wanted = keyed.sorted { $0.1 > $1.1 }.map(\.0)
@@ -114,7 +91,7 @@ struct Level {
         // soft flat ones (blankets, clothes, books...) and squeezed in front of others, so there are layers.
         let k = info.itemScale
         struct P3 { var x, y, z: CGFloat }
-        struct Placed { let cat, art: String; let p: P3; let flip: Bool; let under: Int?; let level: Int; let root: CGFloat; let spot: Int }
+        struct Placed { let cat, art: String; let p: P3; let flip: Bool; let under: Int?; let level: Int; let root: CGFloat; let spot: Int; var tilt: Double = 0 }
         var placed: [Placed] = []
         var stackTop: [Int: Int] = [:]          // item → how many things are piled on it
         func picture(_ p: P3) -> CGPoint { info.picture(x: p.x, y: p.y, z: p.z) }
@@ -131,6 +108,7 @@ struct Level {
         // so things sit side by side, just touching. Then the top layer: one small thing resting on one bigger
         // flat thing (a game on a blanket), or tucked partly behind a neighbour. Never piles three high.
         func radius(_ art: ItemArt) -> CGFloat { length(art) / 2 }
+        let floorOnly: Set<String> = ["plant", "shoes", "slippers", "packs"]
         func fits(_ S: Surface, _ art: ItemArt) -> Bool {
             if S.maxW > 0 && art.size.width * k > S.maxW { return false }
             if S.maxH > 0 && art.size.height * k > S.maxH { return false }
@@ -150,13 +128,15 @@ struct Level {
             return usable.last ?? 0
         }
         // the most open place for this thing; nil if it would overlap its neighbours by more than `overlap` (0...1 of its size)
-        func openPlace(_ art: ItemArt, overlap: CGFloat) -> (P3, Int)? {
+        func openPlace(_ art: ItemArt, _ kind: String, overlap: CGFloat) -> (P3, Int)? {
             let r = radius(art)
-            var best: (P3, Int, CGFloat)? = nil
+            var best: (P3, Int, CGFloat, CGFloat)? = nil
             for _ in 0..<28 {
                 let si = pickSurface()
                 let S = info.surfaces[si]
                 guard fits(S, art) else { continue }
+                // big standing things live on the floor (a plant on the sofa cushion looks wrong)
+                if floorOnly.contains(kind) && S.z > 8 { continue }
                 if S.maxW > 0 && placed.contains(where: { $0.spot == si }) { continue }
                 let m: CGFloat = S.small || S.maxW > 0 ? 0 : min(r * 0.5, 6)
                 let p = P3(x: S.x0 + m + rand() * max(0, S.x1 - S.x0 - 2 * m),
@@ -167,21 +147,31 @@ struct Level {
                     let d = hypot(q.p.x - p.x, q.p.y - p.y) - (r + radius(store.item(q.art)))
                     gap = min(gap, d / r)
                 }
-                if best == nil || gap > best!.2 { best = (p, si, gap) }
+                // things of a kind are spread around the room, not lined up together
+                var apart: CGFloat = 1
+                for q in placed where q.cat == kind { apart = min(apart, hypot(q.p.x - p.x, q.p.y - p.y) / 90) }
+                let score = min(gap, 1.5) + apart * 1.4
+                if best == nil || score > best!.3 { best = (p, si, gap, score) }
             }
             guard let b = best, b.2 >= -overlap else { return nil }
             return (b.0, b.1)
         }
         func flipFor(_ S: Surface) -> Bool { S.small || S.maxW > 0 ? S.axis == "y" : rng.next() % 2 == 0 }
+        // things lying flat can be turned a little, as if dropped; standing ones only a touch
+        func tiltFor(_ kind: String) -> Double {
+            let flat: Set<String> = ["book", "clothes", "tees", "glasses", "slippers", "shoes", "cap", "bag", "packs"]
+            let most: Double = flat.contains(kind) ? 16 : 5
+            return Double(rand() * 2 - 1) * most
+        }
 
         var left: [(String, String)] = []
         // the bottom layer: the things for the last boxes, each in the most open place
-        let firstCount = index == 0 ? wanted.count : Int(CGFloat(wanted.count) * (index < 4 ? 0.8 : 0.66))
+        let firstCount = index == 0 ? wanted.count : Int(CGFloat(wanted.count) * (index < 3 ? 0.75 : 0.55))
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            if let (p, si) = openPlace(art, overlap: 0.12) {
-                placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si))
+            if let (p, si) = openPlace(art, w.0, overlap: 0.3) {
+                placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             } else {
                 left.append(w)
             }
@@ -206,13 +196,13 @@ struct Level {
                 p.z += ba.thickness * k
                 if inBand(p, art) {
                     stackTop[b] = 1
-                    placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: b, level: 1, root: base.root, spot: base.spot))
+                    placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: b, level: 1, root: base.root, spot: base.spot, tilt: tiltFor(w.0)))
                     continue
                 }
             }
             // tucked in among the others, overlapping a neighbour a little so one hides part of the other
-            if let (p, si) = openPlace(art, overlap: 0.55) {
-                placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si))
+            if let (p, si) = openPlace(art, w.0, overlap: 0.7) {
+                placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             }
             // otherwise it's left out: a tidy-looking room beats a crammed one (its box only asks for what's there)
         }
@@ -229,14 +219,15 @@ struct Level {
         let items = sorted.enumerated().map { n, i in
             let e = placed[i]
             return PileItem(id: n, kind: e.cat, art: e.art, pos: info.picture(x: e.p.x, y: e.p.y, z: e.p.z), order: n, flip: e.flip,
-                            under: e.under.flatMap { newIndex[$0] })
+                            under: e.under.flatMap { newIndex[$0] }, tilt: e.tilt)
         }
         // only boxes for what made it into the room (a crowded room can leave a few things out)
         var have = Dictionary(grouping: items, by: \.kind).mapValues(\.count)
         var kept: [BasketSpec] = []
         for b in baskets {
             let n = have[b.kind] ?? 0
-            if n >= b.need { kept.append(b); have[b.kind] = n - b.need }
+            // a crowded room may fit only five: the box then asks for five
+            if n >= 3 { let need = min(n, b.need); kept.append(BasketSpec(kind: b.kind, need: need)); have[b.kind] = n - need }
         }
         var trimmed = items
         // drop leftovers that no box asks for
@@ -249,7 +240,7 @@ struct Level {
         }
         let remap = Dictionary(uniqueKeysWithValues: trimmed.enumerated().map { ($1.id, $0) })
         let final = trimmed.enumerated().map { n, it in
-            PileItem(id: n, kind: it.kind, art: it.art, pos: it.pos, order: n, flip: it.flip, under: it.under.flatMap { remap[$0] })
+            PileItem(id: n, kind: it.kind, art: it.art, pos: it.pos, order: n, flip: it.flip, under: it.under.flatMap { remap[$0] }, tilt: it.tilt)
         }
         return Level(index: index, room: room, hard: hard, baskets: kept, items: final)
     }
@@ -390,15 +381,15 @@ enum Blockers {
             var mine: [CGPoint] = []
             for gx in 0..<n { for gy in 0..<n {
                 let p = CGPoint(x: fi.minX + fi.width * (CGFloat(gx) + 0.5) / CGFloat(n), y: fi.minY + fi.height * (CGFloat(gy) + 0.5) / CGFloat(n))
-                if ai.solid(at: CGPoint(x: (p.x - fi.minX) / z, y: (p.y - fi.minY) / z), flip: items[i].flip) { mine.append(p) }
+                if ai.solid(at: CGPoint(x: (p.x - fi.minX) / z, y: (p.y - fi.minY) / z), flip: items[i].flip, tilt: items[i].tilt) { mine.append(p) }
             } }
             var over: [Int] = []
             for j in items.indices where items[j].order > items[i].order {
                 if items[j].under == i { over.append(j); continue }
                 let fj = frames[j]
-                guard fj.intersects(fi), !mine.isEmpty else { continue }
+                guard fj.insetBy(dx: -fj.width * 0.2, dy: -fj.height * 0.2).intersects(fi), !mine.isEmpty else { continue }
                 let aj = ArtStore.shared.item(items[j].art)
-                let covered = mine.filter { p in fj.contains(p) && aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip) }.count
+                let covered = mine.filter { p in aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip, tilt: items[j].tilt) }.count
                 if CGFloat(covered) / CGFloat(mine.count) > 0.2 { over.append(j) }
             }
             return over

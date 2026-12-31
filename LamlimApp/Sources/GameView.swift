@@ -65,7 +65,7 @@ struct RoomLayer: View {
                     ForEach(model.board.items) { it in
                         if model.board.present[it.id] {
                             let f = model.frame(it.id)
-                            PlacedItem(art: it.art, flip: it.flip, hinted: model.hint == it.id, shake: model.blocked?.item == it.id ? model.blocked?.id : nil)
+                            PlacedItem(art: it.art, flip: it.flip, tilt: it.tilt, hinted: model.hint == it.id, shake: model.blocked?.item == it.id ? model.blocked?.id : nil)
                                 .frame(width: f.width * k, height: f.height * k)
                                 .position(x: f.midX * k, y: f.midY * k)
                                 .zIndex(Double(it.order))
@@ -114,14 +114,21 @@ struct RoomLayer: View {
 struct PlacedItem: View {
     let art: String
     let flip: Bool
+    var tilt: Double = 0
     let hinted: Bool
     let shake: UUID?
     @State private var glow = false
     @State private var wobble: CGFloat = 0
+    private var turnPoint: UnitPoint {
+        let a = ArtStore.shared.item(art)
+        let x = a.anchor.x / max(1, a.size.width)
+        return UnitPoint(x: flip ? 1 - x : x, y: a.anchor.y / max(1, a.size.height))
+    }
     var body: some View {
         Image(uiImage: ArtStore.shared.item(art).image)
             .resizable()
             .scaleEffect(x: flip ? -1 : 1, y: 1)
+            .rotationEffect(.degrees(tilt), anchor: turnPoint)
             .offset(x: wobble)
             .onChange(of: shake) { _, s in
                 guard s != nil else { return }

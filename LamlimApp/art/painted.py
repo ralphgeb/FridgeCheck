@@ -20,19 +20,33 @@ SHEETS = {
                          ('pilea', 26), ('cactus', 22), ('pothos', 30), ('rubber', 32), ('anthurium', 30)], False, ()),
     'toys': ('toy', [('chick', 24), ('stego', 32), ('trike', 32), ('bunny', 30), ('bear', 30),
                      ('fox', 28), ('whale', 30), ('kitten', 26), ('penguin', 26), ('sheep', 28)], False, ()),
-    'tech': ('electronics', [('tablet', 25), ('laptop', 32), ('console', 27, 'games'), ('tower', 22, 'games'), ('phone', 15),
-                             ('headphones', 20), ('pad', 17, 'games'), ('switch', 21, 'games'), ('watch', 10.5), ('earbuds', 10.5)], False,
+    'tech': ('electronics', [('tablet', 25), ('laptop', 32), ('console', 27), ('tower', 22), ('phone', 15),
+                             ('headphones', 20), ('pad', 17), ('switch', 21), ('watch', 10.5), ('earbuds', 10.5)], False,
              [(1277, 211, 1306, 254), (1726, 264, 1760, 298), (806, 1098, 844, 1131)]),
     'clocks': ('clock', [('wood', 14), ('alarm', 16), ('carriage', 18), ('cat', 14), ('mantel', 20),
                          ('round', 14), ('tv', 16), ('porcelain', 18), ('brass', 16), ('cuckoo', 20)], False, ()),
     'sports': ('ball', [('basketball', 22), ('football', 26), ('soccer', 21), ('bat', 28), ('racket', 28),
-                        ('shuttle', 12), ('skate', 30), ('volley', 21), ('dumbbell', 18), ('mitt', 24)], False, ()),
+                        ('shuttle', 13.5), ('skate', 30), ('volley', 21), ('dumbbell', 18), ('mitt', 24)], False, ()),
     'tees': ('tees', [('strawberry', 30), ('butterfly', 30), ('rainbow', 30), ('daisy', 30), ('sun', 30),
                          ('cloud', 30), ('heart', 30), ('stripe', 30), ('kitty', 30), ('dots', 30)], True, ()),
     'shirts': ('clothes', [('grey', 32), ('green', 32), ('plaid', 32), ('pocket', 32), ('rugby', 32),
                            ('denim', 32), ('cable', 32), ('sunset', 32), ('hoodie', 32), ('waffle', 32)], True, ()),
     'caps': ('cap', [('navy', 24), ('pink', 24), ('trucker', 24), ('cord', 24), ('star', 24),
                      ('denim', 24), ('mountain', 24), ('daisy', 24), ('shield', 24), ('mint', 24)], False, ()),
+    'sneakers': ('shoes', [('max90', 30), ('checker', 30), ('boot', 30), ('jordan', 30), ('stripes', 30),
+                           ('chuck', 30), ('n990', 30), ('af1', 30), ('max97', 30), ('docs', 30)], False, ()),
+    'playthings': ('playthings', [('rings', 20), ('car', 22), ('train', 26), ('duck', 18), ('robot', 24),
+                                  ('blocks', 22), ('xylophone', 30), ('horse', 30), ('top', 16), ('cube', 12)], False, ()),
+    'cans': ('drinks', [('cola', 13.5), ('orange', 13.5), ('lemon', 13.5), ('grape', 13.5), ('strawberry', 12),
+                        ('peach', 13.5), ('cherry', 13.5), ('melon', 13.5), ('pineapple', 13.5), ('blueberry', 13.5)], False, ()),
+    'bags': ('bag', [('hobo', 28), ('tote', 30), ('knot', 30), ('quilted', 26), ('backpack', 32),
+                     ('straw', 30), ('satchel', 28), ('bucket', 28), ('bowling', 28), ('canvas', 32)], False, ()),
+    'packs': ('packs', [('school', 32), ('duffel', 36), ('sling', 30), ('skate', 32), ('rucksack', 32),
+                        ('drawstring', 30), ('waist', 26), ('holdall', 34), ('messenger', 30), ('tech', 32)], False, ()),
+    'slippers': ('slippers', [('fluffy', 24), ('bunny', 24), ('cross', 24), ('bear', 24), ('mint', 24),
+                              ('daisy', 24), ('rainbow', 24), ('bow', 24), ('slide', 24), ('dots', 24)], False, ()),
+    'glasses': ('glasses', [('tortoise', 15.5), ('round', 15.5), ('cateye', 15.5), ('black', 15.5), ('browline', 15.5),
+                            ('mint', 15.5), ('aviator', 15.5), ('heart', 15.5), ('beige', 15.5), ('hexagon', 15.5)], False, ()),
     'books': ('book', [('robot', 25), ('tree', 25), ('dragon', 25), ('compass', 25), ('butterfly', 25),
                        ('rocket', 25), ('fox', 25), ('mushroom', 25), ('castle', 25), ('whale', 25)], True, ()),
 }
@@ -104,7 +118,7 @@ def main():
     manifest = json.load(open(path))
     # the painted ones replace the drawn ones, in every category they cover
     cats = {d for d, _, _, _ in SHEETS.values()}   # 'games' keeps its drawn consoles too, so there are enough designs
-    for iid in [i for i, m in manifest.items() if m['cat'] in cats]:
+    for iid in list(manifest):   # only the painted designs are used now
         manifest.pop(iid)
         f = os.path.join(OUT, f'i_{iid}.png')
         if os.path.exists(f):

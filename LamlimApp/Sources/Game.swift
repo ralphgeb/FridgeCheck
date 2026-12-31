@@ -89,9 +89,9 @@ final class GameModel: ObservableObject {
         for slack: CGFloat in [0, 4] {
             for i in order {
                 let f = frame(i)
-                guard f.insetBy(dx: -slack * z, dy: -slack * z).contains(p) else { continue }
+                guard f.insetBy(dx: -slack * z - f.width * 0.2, dy: -slack * z - f.height * 0.2).contains(p) else { continue }
                 let art = ArtStore.shared.item(board.items[i].art)
-                if art.solid(at: CGPoint(x: (p.x - f.minX) / z, y: (p.y - f.minY) / z), slack: slack, flip: board.items[i].flip) { return i }
+                if art.solid(at: CGPoint(x: (p.x - f.minX) / z, y: (p.y - f.minY) / z), slack: slack, flip: board.items[i].flip, tilt: board.items[i].tilt) { return i }
             }
         }
         return nil
