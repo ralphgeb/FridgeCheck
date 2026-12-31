@@ -96,6 +96,15 @@ class Art:
         self.defs.append(f'<linearGradient id="{gid}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{s}</linearGradient>')
         return f'url(#{gid})'
 
+    def clip_open(self, d):
+        """Start a group that only shows inside path d (close it with clip_close)."""
+        cid = self.uid('cp')
+        self.defs.append(f'<clipPath id="{cid}"><path d="{d}"/></clipPath>')
+        self.out.append(f'<g clip-path="url(#{cid})">')
+
+    def clip_close(self):
+        self.out.append('</g>')
+
     # --- planes: draw flat 2D pictures onto a face of the 3D world ---
     def on_left(self, x0, y0, z0, fn):
         """A plane facing lower-left (constant y). u runs along +x, v runs downward (-z). Origin at (x0,y0,z0)."""

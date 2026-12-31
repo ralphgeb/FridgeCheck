@@ -8,10 +8,10 @@ import json, io, os, re
 import resvg_py
 from PIL import Image
 from iso import Art
-import items  # registers everything
+import items, items_soft  # registers everything
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'Sources', 'ArtOut')
-SCALE = 9            # pixels per centimetre; items show at about 2.7 points per cm, so this is crisp on a 3x screen
+SCALE = 10           # pixels per centimetre; items show at about 3 points per cm, so this is crisp on a 3x screen
 OUTLINE = 0.42       # final outline width in cm (about 1.1 points on screen)
 THICK = 1.7          # strokes wider than this (in drawing units) are shapes, not outlines, and scale with the drawing
 

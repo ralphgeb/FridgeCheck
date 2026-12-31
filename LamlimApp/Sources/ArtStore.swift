@@ -90,7 +90,7 @@ final class ArtStore {
     func room(_ id: String) -> (UIImage, RoomArtInfo) {
         if let r = rooms[id] { return r }
         let img = UIImage(named: "room_\(id).jpg") ?? UIImage()
-        var info = RoomArtInfo(w: 820, h: 852, zoom: 2, vx: -205, vy: -165, surfaces: [])
+        var info = RoomArtInfo(w: 900, h: 852, zoom: 2.5, vx: -180, vy: -120, surfaces: [])
         if let url = Bundle.main.url(forResource: "room_\(id)", withExtension: "json"),
            let data = try? Data(contentsOf: url), let i = try? JSONDecoder().decode(RoomArtInfo.self, from: data) { info = i }
         rooms[id] = (img, info)
