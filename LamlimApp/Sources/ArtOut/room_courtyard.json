@@ -131,6 +131,34 @@
 "maxW": 0,
 "maxH": 0,
 "small": false
+},
+{
+"name": "floorBack",
+"x0": 46,
+"x1": 150,
+"y0": 46,
+"y1": 74,
+"z": 0,
+"w": 1.0,
+"axis": "x",
+"rows": 1,
+"maxW": 0,
+"maxH": 0,
+"small": false
+},
+{
+"name": "floorDoor",
+"x0": 40,
+"x1": 74,
+"y0": 196,
+"y1": 250,
+"z": 0,
+"w": 0.8,
+"axis": "y",
+"rows": 1,
+"maxW": 0,
+"maxH": 0,
+"small": false
 }
 ],
 "blocks": [

@@ -62,13 +62,13 @@ struct Level {
     /// one that can be won without boosters turns up.
     @MainActor static func make(_ index: Int) -> Level {
         // a smaller room holds less: if no layout can be won, try again with one kind fewer
-        for fewer in 0...3 {
+        for fewer in 0...5 {
             for salt in 0..<(fewer == 0 ? 24 : 12) {
                 let l = generate(index, salt: UInt64(salt + fewer * 100), fewer: fewer)
                 if LevelCheck.play(l).0 { return l }
             }
         }
-        return generate(index, salt: 0, fewer: 3)
+        return generate(index, salt: 0, fewer: 5)
     }
 
     @MainActor static func generate(_ index: Int, salt: UInt64, fewer: Int = 0) -> Level {

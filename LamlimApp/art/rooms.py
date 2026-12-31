@@ -1580,6 +1580,8 @@ def courtyard(r):
     r.spot('floorW', 40, 76, 120, 196, 0, 'y', 1, 1.0)
     r.spot('floorF', 76, 146, 156, 230, 0, 'x', 2, 1.5)
     r.spot('floorR', 248, 280, 168, 230, 0, 'y', 1, 0.8)
+    r.spot('floorBack', 46, 150, 46, 74, 0, 'x', 1, 1.0)
+    r.spot('floorDoor', 40, 74, 196, 250, 0, 'y', 1, 0.8)
     r.block(150, 244, 4, 48, seat - 5)
     r.block(150, 244, 4, 22, seat + 30)
     r.block(76, 148, 76, 148, fh)
