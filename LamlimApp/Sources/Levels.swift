@@ -67,9 +67,11 @@ struct Level {
         let store = ArtStore.shared
         let (_, info) = store.room(room.art)
         func rand() -> CGFloat { CGFloat(rng.next() % 10_000) / 10_000 }
+        // how hard: level 1 is the tutorial, then it jumps straight in (level 2 plays like the old level 7)
+        let d = index == 0 ? 0 : index + 5
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = min(room.cats.count, index == 0 ? 2 : min(3 + index / 3, 9) + (hard ? 1 : 0))
+        let nCats = min(room.cats.count, d == 0 ? 2 : min(3 + d / 3, 9) + (hard ? 1 : 0))
         let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
         var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
@@ -166,7 +168,7 @@ struct Level {
 
         var left: [(String, String)] = []
         // the bottom layer: the things for the last boxes, each in the most open place
-        let firstCount = index == 0 ? wanted.count : Int(CGFloat(wanted.count) * (index < 3 ? 0.75 : 0.55))
+        let firstCount = d == 0 ? wanted.count : Int(CGFloat(wanted.count) * 0.55)
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
