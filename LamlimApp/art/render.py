@@ -73,7 +73,7 @@ def main():
             os.remove(os.path.join(OUT, f))
     manifest = {}
     import painted
-    skip = {c for c, _ in painted.SHEETS.values()}
+    skip = {c for d, names, _, _ in painted.SHEETS.values() for c in [d] + [n[2] for n in names if len(n) > 2]}
     for iid, (cat, fn, size_cm) in CAT.items():
         if cat in skip:
             continue

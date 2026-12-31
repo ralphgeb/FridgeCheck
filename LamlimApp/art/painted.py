@@ -12,14 +12,23 @@ HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, '..', 'Sources', 'ArtOut')
 PX_PER_CM = 12
 
+# sheet: (default category, [(id, size cm[, category])...], flat things lie down (their resting point is the middle), logo boxes to paint out)
 SHEETS = {
     'fruit': ('fruit', [('banana', 17), ('pear', 11), ('apple', 10), ('orange', 10), ('strawberry', 10.5),
-                        ('watermelon', 15), ('grapes', 13), ('peach', 10), ('cherries', 10.5), ('pineapple', 22)]),
+                        ('watermelon', 15), ('grapes', 13), ('peach', 10), ('cherries', 10.5), ('pineapple', 22)], False, ()),
     'plants': ('plant', [('lily', 34), ('monstera', 34), ('snake', 32), ('fern', 32), ('calathea', 30),
-                         ('pilea', 26), ('cactus', 22), ('pothos', 30), ('rubber', 32), ('anthurium', 30)]),
+                         ('pilea', 26), ('cactus', 22), ('pothos', 30), ('rubber', 32), ('anthurium', 30)], False, ()),
     'toys': ('toy', [('chick', 24), ('stego', 32), ('trike', 32), ('bunny', 30), ('bear', 30),
-                     ('fox', 28), ('whale', 30), ('kitten', 26), ('penguin', 26), ('sheep', 28)]),
+                     ('fox', 28), ('whale', 30), ('kitten', 26), ('penguin', 26), ('sheep', 28)], False, ()),
+    'tech': ('electronics', [('tablet', 25), ('laptop', 32), ('console', 36, 'games'), ('tower', 30, 'games'), ('phone', 15),
+                             ('headphones', 20), ('pad', 17, 'games'), ('switch', 24, 'games'), ('watch', 10.5), ('earbuds', 10.5)], False,
+             [(1277, 211, 1306, 254), (1726, 264, 1760, 298), (806, 1098, 844, 1131)]),
+    'clocks': ('clock', [('wood', 14), ('alarm', 16), ('carriage', 18), ('cat', 14), ('mantel', 20),
+                         ('round', 14), ('tv', 16), ('porcelain', 18), ('brass', 16), ('cuckoo', 20)], False, ()),
+    'books': ('book', [('robot', 25), ('tree', 25), ('dragon', 25), ('compass', 25), ('butterfly', 25),
+                       ('rocket', 25), ('fox', 25), ('mushroom', 25), ('castle', 25), ('whale', 25)], True, ()),
 }
+FLAT_TH = {'book': 3}
 
 
 def label(mask):
@@ -43,9 +52,23 @@ def label(mask):
     return lab, n
 
 
-def cut(path):
+def erase(im, boxes):
+    """Paints over small marks (brand logos) by blending across from the surface on either side, row by row."""
+    a = np.asarray(im).astype(float).copy()
+    for x0, y0, x1, y1 in boxes:
+        for y in range(y0, y1):
+            l, r = a[y, x0 - 3:x0].mean(0), a[y, x1:x1 + 3].mean(0)
+            for x in range(x0, x1):
+                t = (x - x0 + 0.5) / (x1 - x0)
+                a[y, x] = l * (1 - t) + r * t
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def cut(path, logos=()):
     """Returns the items on a transparent sheet as RGBA pictures, in reading order (their own transparency, untouched)."""
     im = Image.open(path).convert('RGBA')
+    if logos:
+        im = erase(im, logos)
     alpha = im.getchannel('A')
     # find the separate items on a small copy; grow a little so a whisker or tail tip stays with its owner
     small = alpha.resize((im.width // 6, im.height // 6)).filter(ImageFilter.MaxFilter(3))
@@ -71,23 +94,27 @@ def cut(path):
 def main():
     path = os.path.join(OUT, 'items.json')
     manifest = json.load(open(path))
-    for sheet, (cat, names) in SHEETS.items():
-        # the painted ones replace the drawn ones
-        for iid in [i for i, m in manifest.items() if m['cat'] == cat]:
-            manifest.pop(iid)
-            f = os.path.join(OUT, f'i_{iid}.png')
-            if os.path.exists(f):
-                os.remove(f)
-        pics = cut(os.path.join(HERE, 'sheets', f'{sheet}.png'))
+    # the painted ones replace the drawn ones, in every category they cover
+    cats = {c for d, names, _, _ in SHEETS.values() for c in [d] + [n[2] for n in names if len(n) > 2]}
+    for iid in [i for i, m in manifest.items() if m['cat'] in cats]:
+        manifest.pop(iid)
+        f = os.path.join(OUT, f'i_{iid}.png')
+        if os.path.exists(f):
+            os.remove(f)
+    for sheet, (cat, names, flat, logos) in SHEETS.items():
+        pics = cut(os.path.join(HERE, 'sheets', f'{sheet}.png'), logos)
         assert len(pics) == len(names), f'{sheet}: found {len(pics)} items, expected {len(names)}'
-        for pic, (name, cm) in zip(pics, names):
-            iid = f'{cat}_{name}'
+        for pic, entry in zip(pics, names):
+            name, cm = entry[0], entry[1]
+            c = entry[2] if len(entry) > 2 else cat
+            iid = f'{sheet}_{name}'
             k = cm / max(pic.width, pic.height)                # cm per sheet pixel
             w_cm, h_cm = pic.width * k, pic.height * k
             pic = pic.resize((max(1, round(w_cm * PX_PER_CM)), max(1, round(h_cm * PX_PER_CM))), Image.LANCZOS)
             pic.save(os.path.join(OUT, f'i_{iid}.png'), optimize=True)
-            # it rests on the middle of its bottom edge (a little up, where its feet or pot base are)
-            manifest[iid] = {'cat': cat, 'w': round(w_cm, 2), 'h': round(h_cm, 2), 'ax': round(w_cm / 2, 2), 'ay': round(h_cm * 0.94, 2), 'th': 0}
+            # standing things rest on the middle of their bottom edge; flat ones (books) on the middle of what you see
+            manifest[iid] = {'cat': c, 'w': round(w_cm, 2), 'h': round(h_cm, 2), 'ax': round(w_cm / 2, 2),
+                             'ay': round(h_cm * (0.6 if flat else 0.94), 2), 'th': FLAT_TH.get(c, 0) if flat else 0}
         print(sheet, len(pics), 'items')
     json.dump(manifest, open(path, 'w'), ensure_ascii=False, indent=0)
 
