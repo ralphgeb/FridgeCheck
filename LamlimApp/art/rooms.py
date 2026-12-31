@@ -1250,10 +1250,13 @@ def diwan(r):
     r.spot('rugL', 92, 128, 100, 196, 0.4, 'y', 1, 0.8)
     r.spot('floorL', 60, 92, 240, 292, 0, 'y', 1, 1.0)
     r.spot('floorR', 206, 262, 70, 140, 0, 'x', 1, 1.0)
-    r.block(0, 56, 0, 232, 58)
-    r.block(56, 184, 0, 56, 58)
+    r.block(0, 56, 0, 232, seat_l)           # seat cushions, then the cushions against the walls
+    r.block(0, 17, 0, 232, 58)
+    r.block(56, 184, 0, 56, seat_r)
+    r.block(56, 184, 0, 17, 58)
+    r.block(168, 184, 0, 56, 38)
     r.block(134, 198, 128, 192, tray_h)
-    r.block(190, 230, 4, 40, top + 26)
+    r.block(190, 230, 4, 40, top)
     r.block(238, 262, 28, 52, 60)
 
 
@@ -1455,16 +1458,18 @@ def courtyard(r):
     finjan(a, 136, 252, th)
 
     r.spot('bench', 156, 236, 18, 44, seat, 'x', 1, 1.0)
-    r.spot('rim', 92, 150, 156, 162, fh, 'x', 1, 0.5)
+    r.spot('rim', 106, 134, 152, 156, fh, 'x', 1, 0.4, small=True)
     r.spot('rugA', 76, 102, 206, 286, 0.4, 'y', 1, 0.7)
     r.spot('rugB', 154, 186, 206, 286, 0.4, 'y', 1, 0.7)
     r.spot('cushions', 212, 286, 214, 246, 11, 'x', 1, 0.5)
     r.spot('floorL', 40, 70, 160, 290, 0, 'y', 1, 1.0)
     r.spot('floorR', 196, 262, 66, 140, 0, 'x', 1, 1.0)
     r.spot('floorM', 70, 190, 170, 196, 0, 'x', 1, 0.8)
-    r.block(150, 244, 4, 48, seat)
+    r.block(150, 244, 4, 48, seat - 5)
+    r.block(150, 244, 4, 22, seat + 30)
     r.block(108, 148, 228, 268, th + 20)
-    r.block(80, 160, 80, 160, fh + 36)
+    r.block(80, 160, 80, 160, fh)
+    r.block(110, 130, 110, 130, fh + 36)
     r.block(8, 44, 8, 44, 34)
     r.block(232, 256, 138, 162, 60)
 
