@@ -352,12 +352,22 @@ struct Board {
 // MARK: - A simple player, for autoplay in screenshots
 
 enum Solver {
+    /// A sensible move: something a basket wants that you can reach; else whatever is lying on the most
+    /// wanted things (preferring kinds that are coming up soon, or that the tray already holds).
     static func nextMove(_ b: Board) -> Int? {
         let free = b.items.indices.filter { b.present[$0] && b.free($0) }
         let wanted = Set(b.slots.compactMap { s in s.flatMap { $0.closing || $0.full ? nil : $0.spec.kind } })
+        if let w = free.last(where: { wanted.contains(b.items[$0].kind) }) { return w }
         let order = b.queue.map(\.kind)
-        return free.last { wanted.contains(b.items[$0].kind) }
-            ?? free.min { (order.firstIndex(of: b.items[$0].kind) ?? 99) < (order.firstIndex(of: b.items[$1].kind) ?? 99) }
+        let inTray = Dictionary(grouping: b.tray, by: { b.items[$0].kind }).mapValues(\.count)
+        func cost(_ i: Int) -> Double {
+            let k = b.items[i].kind
+            // how many wanted things this one is lying on
+            let frees = b.items.indices.filter { j in b.present[j] && wanted.contains(b.items[j].kind) && j < b.blockers.count && b.blockers[j].contains(i) }.count
+            let soon = Double(order.firstIndex(of: k) ?? 30)
+            return -Double(frees) * 10 - Double(inTray[k] ?? 0) * 3 + soon * 0.5
+        }
+        return free.min { cost($0) < cost($1) }
     }
 }
 
