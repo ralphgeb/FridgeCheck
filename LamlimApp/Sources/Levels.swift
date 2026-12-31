@@ -45,7 +45,9 @@ struct Level {
     let hard: Bool
     let baskets: [BasketSpec]
     let items: [PileItem]
-    let trayCap = 7
+    /// Tray spaces open at the start; up to `trayMax` with ads (and one more with the booster).
+    let trayCap = 4
+    static let trayMax = 7
 
     /// The part of the room picture between the top bar and the tray (fractions of its height).
     static let bandTop: CGFloat = 0.15, bandBottom: CGFloat = 0.74
@@ -304,6 +306,7 @@ struct Board {
     var trayIncoming = 0
     var trayCap: Int
     var blockers: [[Int]] = []        // for each item, the things lying over it
+    var thirdLocked: Bool             // the third basket opens after watching an ad
 
     /// Nothing is lying on top of it.
     func free(_ i: Int) -> Bool { i >= blockers.count || blockers[i].allSatisfy { !present[$0] } }
@@ -311,13 +314,30 @@ struct Board {
     init(_ level: Level) {
         items = level.items
         present = Array(repeating: true, count: level.items.count)
-        let first = level.baskets.prefix(3).map { Basket(spec: $0) }
+        // two baskets open; the third waits behind a lock (the tutorial only has two kinds)
+        thirdLocked = level.baskets.count > 2
+        let first = level.baskets.prefix(2).map { Basket(spec: $0) }
         slots = first + Array(repeating: nil, count: 3 - first.count)
-        queue = Array(level.baskets.dropFirst(3))
+        queue = Array(level.baskets.dropFirst(2))
         trayCap = level.trayCap
     }
 
+    /// Opens the locked basket: it takes the next box in line. Returns the tray items that fly into it.
+    mutating func unlockThird() -> [Int] {
+        guard thirdLocked else { return [] }
+        thirdLocked = false
+        guard slots[2] == nil, !queue.isEmpty else { return [] }
+        return replace(2)
+    }
+
     var cleared: Bool { slots.allSatisfy { $0 == nil } && queue.isEmpty }
+
+    /// Puts the last `n` things in the tray back where they were lying. Returns them.
+    mutating func giveBack(_ n: Int) -> [Int] {
+        let back = Array(tray.suffix(n))
+        tray.removeAll { back.contains($0) }
+        return back
+    }
 
     /// Where a picked-up item goes: a basket that wants it, or the tray. Reserves the space.
     mutating func route(_ kind: String) -> Destination? {
@@ -356,7 +376,7 @@ struct Board {
 
     /// Swaps a filled basket for the next one and returns the tray items that now fly into it.
     mutating func replace(_ s: Int) -> [Int] {
-        slots[s] = queue.isEmpty ? nil : Basket(spec: queue.removeFirst())
+        slots[s] = queue.isEmpty || (s == 2 && thirdLocked) ? nil : Basket(spec: queue.removeFirst())
         guard let b = slots[s] else { return [] }
         let want = b.spec.need
         let moving = Array(tray.filter { items[$0].kind == b.spec.kind }.prefix(want))
