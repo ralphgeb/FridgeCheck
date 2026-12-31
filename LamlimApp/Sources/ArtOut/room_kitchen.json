@@ -187,6 +187,48 @@
 "maxW": 0,
 "maxH": 0,
 "small": false
+},
+{
+"name": "floorC",
+"x0": 46,
+"x1": 114,
+"y0": 110,
+"y1": 222,
+"z": 0,
+"w": 1.4,
+"axis": "y",
+"rows": 2,
+"maxW": 0,
+"maxH": 0,
+"small": false
+},
+{
+"name": "floorF",
+"x0": 222,
+"x1": 262,
+"y0": 150,
+"y1": 212,
+"z": 0,
+"w": 0.9,
+"axis": "y",
+"rows": 1,
+"maxW": 0,
+"maxH": 0,
+"small": false
+},
+{
+"name": "floorB",
+"x0": 62,
+"x1": 116,
+"y0": 62,
+"y1": 104,
+"z": 0,
+"w": 0.8,
+"axis": "x",
+"rows": 1,
+"maxW": 0,
+"maxH": 0,
+"small": false
 }
 ],
 "blocks": [

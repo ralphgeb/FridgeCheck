@@ -1089,41 +1089,109 @@ def sadu_band(a, pts_fn, length, height, cols=('#2a211d', '#f6ecd8', '#e8b04a', 
         k += 1
 
 
-def jalsa_y(r, x0, y0, y1, D=56, col='#8e2f3a', back='#c9483f'):
-    """Gulf floor seating along the left wall: a low base, a thick seat cushion with a Sadu band, cushions against the wall.
-    Returns the seat height."""
+def cushion(a, axis, ox, oy, z0, w, h, col, depth=12, band=None, tassel='#e8b04a', lean=0.14):
+    """A plump cushion standing against a wall, its face towards the room: bulging edges, piping,
+    a woven Sadu band across it and tassels at the corners. axis 'x': against the right wall, running along x from ox
+    (face at y = oy); axis 'y': against the left wall, running along y from oy (face at x = ox)."""
+    m = 10
+    pts = []
+    for i in range(m):
+        t = i / m; pts.append((3 + (w - 6) * t, -math.sin(math.pi * t) * 2.6))
+    for i in range(m):
+        t = i / m; pts.append((w + math.sin(math.pi * t) * 2.0 - 0.5, 3 + (h - 6) * t))
+    for i in range(m):
+        t = i / m; pts.append((w - 3 - (w - 6) * t, h + math.sin(math.pi * t) * 1.6))
+    for i in range(m):
+        t = i / m; pts.append((-math.sin(math.pi * t) * 2.0 + 0.5, h - 3 - (h - 6) * t))
+    sm = []
+    for i in range(len(pts)):
+        p, q = pts[i], pts[(i + 1) % len(pts)]
+        sm += [(p[0] * .75 + q[0] * .25, p[1] * .75 + q[1] * .25), (p[0] * .25 + q[0] * .75, p[1] * .25 + q[1] * .75)]
+    if axis == 'x':
+        f = lambda u, v: P(ox + u, oy - (h - v) * lean, z0 + h - v)
+        b0, b1 = P(0, 0, 0), P(0, -depth, 0)
+    else:
+        f = lambda u, v: P(ox - (h - v) * lean, oy + u, z0 + h - v)
+        b0, b1 = P(0, 0, 0), P(-depth, 0, 0)
+    back = (b1[0] - b0[0], b1[1] - b0[1])
+    front = [f(u, v) for u, v in sm]
+    hull = convex_hull(front + [(x + back[0], y + back[1]) for x, y in front])
+    a.poly(hull, a.grad([(0, shade(col, 1.05)), (1, shade(col, 0.7))], 0, 0, 0, 1), ink(col))
+    gid = a.uid('rg')
+    a.defs.append(f'<radialGradient id="{gid}" cx="0.4" cy="0.3" r="0.85"><stop offset="0" stop-color="{shade(col, 1.3)}"/>'
+                  f'<stop offset="0.55" stop-color="{col}"/><stop offset="1" stop-color="{shade(col, 0.74)}"/></radialGradient>')
+    a.poly(front, f'url(#{gid})', ink(col))
+    if band:
+        # a woven band across the middle, following the cushion's bulge
+        v0, v1 = h * 0.38, h * 0.62
+        a.poly([f(2, v0), f(w - 2, v0), f(w - 1.5, v1), f(1.5, v1)], band[0], None)
+        n = max(3, int(w / 7))
+        for k in range(n):
+            u0 = 2 + (w - 4) * k / n
+            u1 = 2 + (w - 4) * (k + 1) / n
+            c = band[1 + k % (len(band) - 1)]
+            if k % 2 == 0:
+                a.poly([f(u0, v1 - 1), f(u1, v1 - 1), f((u0 + u1) / 2, v0 + 1)], c, None)
+            else:
+                a.poly([f(u0, v0 + 1), f(u1, v0 + 1), f((u0 + u1) / 2, v1 - 1)], c, None)
+        a.line([f(2, v0), f(w - 2, v0)], shade(band[0], 1.8), 0.7, 0.8)
+        a.line([f(1.5, v1), f(w - 1.5, v1)], shade(band[0], 1.8), 0.7, 0.8)
+    piping = [f(w / 2 + (u - w / 2) * 0.9, h / 2 + (v - h / 2) * 0.88) for u, v in sm]
+    a.line(piping + piping[:1], shade(col, 0.62), 0.5, 0.9, dash='1.4 1')
+    a.line([f(w * 0.18, h * 0.16), f(w * 0.48, h * 0.1)], '#ffffff', 2.6, 0.4)
+    for u, v in ((1.5, 1.5), (w - 1.5, 1.5), (1.5, h - 1.5), (w - 1.5, h - 1.5)):
+        c = f(u, v)
+        a.ellipse(c[0], c[1], 1.6, 1.6, tassel, ink(tassel), 0.4)
+        a.path(f'M{c[0]:.1f},{c[1]:.1f} l-1.6,4.5 l3.2,0 Z', tassel, ink(tassel), 0.3)
+
+
+def jalsa_y(r, x0, y0, y1, D=56, col='#8e2f3a', backs=('#c9483f', '#f3e1bd', '#233a5e')):
+    """Gulf floor seating along the left wall: a low carved base, a thick seat with a Sadu band,
+    plump woven cushions against the wall. Returns the seat height."""
     a = r.a
     L = y1 - y0
     contact(r, x0, y0, D, L, 0.24)
     a.box(x0, y0, 0, D, L, 9, '#6b4a2a')
+    for k in range(int(L / 14)):
+        p = P(x0 + D + 0.1, y0 + 7 + k * 14, 4.5)
+        a.ellipse(p[0], p[1], 1.3, 1.6, '#e8b04a', None, op=0.8)
     a.rbox(x0, y0, 9, D, L, 13, col, r=5)
     sadu_band(a, lambda u, v: P(x0 + D + 0.2, y0 + 4 + u, 11 + v), L - 8, 7)
-    n = max(2, int(L / 56))
+    n = max(2, int(L / 54))
     cw = L / n
+    band = ('#2a211d', '#f6ecd8', '#e8b04a', '#b8322f')
     for k in range(n):
-        a.rbox(x0 + 1, y0 + k * cw + 1.5, 22, 15, cw - 3, 36, back, r=7)
-        c = P(x0 + 16, y0 + k * cw + cw / 2, 40)
-        a.ellipse(c[0], c[1], 1.4, 1.2, shade(back, 0.7), None)
-        a.line3([(x0 + 15.5, y0 + k * cw + 6, 54), (x0 + 15.5, y0 + k * cw + cw * 0.5, 55)], '#ffffff', 1.6, 0.3)
+        c = backs[k % len(backs)]
+        cushion(a, 'y', x0 + 17, y0 + k * cw + 1, 22, cw - 2, 40, c, 14, band if c != backs[1] else ('#8e2f3a', '#f6ecd8', '#e8b04a', '#233a5e'))
     return 22
 
 
-def jalsa_x(r, x0, x1, y0, D=56, col='#8e2f3a', back='#c9483f', arm=True):
+def jalsa_x(r, x0, x1, y0, D=56, col='#8e2f3a', backs=('#f3e1bd', '#c9483f', '#233a5e'), arm=True):
     """The same seating along the right wall, with a round armrest (masnad) at the open end."""
     a = r.a
     L = x1 - x0
     contact(r, x0, y0, L, D, 0.24)
     a.box(x0, y0, 0, L, D, 9, '#6b4a2a')
+    for k in range(int(L / 14)):
+        p = P(x0 + 7 + k * 14, y0 + D + 0.1, 4.5)
+        a.ellipse(p[0], p[1], 1.6, 1.3, '#e8b04a', None, op=0.8)
     a.rbox(x0, y0, 9, L, D, 13, col, r=5)
     sadu_band(a, lambda u, v: P(x0 + 4 + u, y0 + D + 0.2, 11 + v), L - 8, 7)
-    n = max(2, int(L / 56))
-    cw = L / n
+    n = max(2, int(L / 54))
+    cw = (L - (16 if arm else 0)) / n
+    band = ('#2a211d', '#f6ecd8', '#e8b04a', '#b8322f')
     for k in range(n):
-        puffy(a, x0 + k * cw + 1, y0 + 16, 21, cw - 2, 38, back, 12)
+        c = backs[k % len(backs)]
+        cushion(a, 'x', x0 + k * cw + 1, y0 + 17, 22, cw - 2, 40, c, 14, band if c != backs[0] else ('#8e2f3a', '#f6ecd8', '#e8b04a', '#233a5e'))
     if arm:
-        a.rbox(x1 - 16, y0 + 4, 22, 15, D - 6, 16, shade(col, 1.15), r=7)
+        # the masnad: a firm bolster with gold bands
+        a.rbox(x1 - 16, y0 + 4, 22, 15, D - 6, 18, '#233a5e', r=7.5)
         for k in range(3):
-            a.line3([(x1 - 15 + k * 6, y0 + D - 2, 24), (x1 - 15 + k * 6, y0 + D - 2, 37)], '#e8b04a', 1.2, 0.8)
+            yy = y0 + 10 + k * (D - 18) / 2
+            a.line3([(x1 - 16, yy, 31), (x1 - 1, yy, 31)], '#e8b04a', 1.4, 0.9)
+        e = P(x1 - 8.5, y0 + D - 2, 31)
+        a.ellipse(e[0], e[1], 6.5, 7.5, '#2c4a78', ink('#233a5e'))
+        a.ellipse(e[0], e[1], 3, 3.4, '#e8b04a', ink('#e8b04a'), 0.5)
     return 22
 
 
@@ -1241,6 +1309,8 @@ def diwan(r):
     for k in range(3):
         finjan(a, 216 + k * 5, 22 + (k % 2) * 4, top)
     plant(r, 250, 40, pot='#2c6f8f', s=0.9)
+    floor_cushion(r, 232, 120, '#e8b04a', 34)
+    floor_cushion(r, 236, 168, '#233a5e', 34)
 
     r.spot('seatL', 22, 50, 8, 222, seat_l, 'y', 1, 1.2)
     r.spot('seatR', 70, 168, 22, 50, seat_r, 'x', 1, 1.0)
@@ -1248,6 +1318,10 @@ def diwan(r):
     r.spot('corner', 196, 228, 28, 38, top, 'x', 1, 0.3, small=True)
     r.spot('rug', 94, 246, 200, 236, 0.4, 'x', 1, 1.2)
     r.spot('rugL', 92, 128, 100, 196, 0.4, 'y', 1, 0.8)
+    r.spot('rugN', 66, 226, 64, 118, 0.4, 'x', 2, 1.4)
+    r.spot('rugE', 200, 226, 126, 200, 0.4, 'y', 1, 0.8)
+    r.spot('cush', 236, 262, 124, 196, 11, 'y', 1, 0.6)
+    r.spot('floorC', 62, 90, 120, 236, 0, 'y', 1, 0.9)
     r.spot('floorL', 60, 92, 240, 292, 0, 'y', 1, 1.0)
     r.spot('floorR', 206, 262, 70, 140, 0, 'x', 1, 1.0)
     r.block(0, 56, 0, 232, seat_l)           # seat cushions, then the cushions against the walls
@@ -1258,6 +1332,7 @@ def diwan(r):
     r.block(134, 198, 128, 192, tray_h)
     r.block(190, 230, 4, 40, top)
     r.block(238, 262, 28, 52, 60)
+    r.block(232, 270, 120, 206, 11)
 
 
 def counter_run(r, x0, x1, y0=0, d=56, h=88, col='#2c6f8f', top='#f2ece2'):
@@ -1337,6 +1412,9 @@ def kitchen(r):
     r.spot('floorL', 50, 112, 226, 292, 0, 'y', 1, 1.0)
     r.spot('floorR', 222, 270, 70, 150, 0, 'x', 1, 1.0)
     r.spot('floorM', 120, 216, 112, 132, 0, 'x', 1, 0.6)
+    r.spot('floorC', 46, 114, 110, 222, 0, 'y', 2, 1.4)
+    r.spot('floorF', 222, 262, 150, 212, 0, 'y', 1, 0.9)
+    r.spot('floorB', 62, 116, 62, 104, 0, 'x', 1, 0.8)
     r.block(0, 58, 4, 68, 176)
     r.block(70, 300, 0, 56, 88)
     r.block(0, 40, 100, 216, 89)
@@ -1400,21 +1478,120 @@ def bougainvillea(r, wall, span, z):
             a.ellipse(p[0], p[1], 3.2, 2.6, c, ink(c), 0.3)
 
 
-def bench_x(r, x0, x1, y0=4, d=44, h=42, col='#8a5326', cushion='#2c6f8f'):
+def bench_x(r, x0, x1, y0=4, d=44, h=42, col='#8a5326', seat_col='#2c6f8f'):
     a = r.a
     L = x1 - x0
     contact(r, x0, y0, L, d, 0.24)
     for lx in (x0 + 3, x1 - 8):
         a.box(lx, y0 + 3, 0, 5, d - 6, h - 4, shade(col, 0.9))
     a.box(x0, y0, h - 6, L, d, 4, col)
-    a.rbox(x0 + 2, y0 + 2, h - 2, L - 4, d - 4, 7, cushion, r=4)
+    a.rbox(x0 + 2, y0 + 2, h - 2, L - 4, d - 4, 7, seat_col, r=4)
     sadu_band(a, lambda u, v: P(x0 + 6 + u, y0 + d - 1.8, h + v - 1), L - 12, 5)
     for k in range(2):
-        puffy(a, x0 + 10 + k * (L - 60), y0 + 14, h + 4, 40, 30, ['#e8b04a', '#b8322f'][k], 10)
+        cushion(a, 'x', x0 + 8 + k * (L - 56), y0 + 15, h + 4, 38, 30, ['#e8b04a', '#b8322f'][k], 11,
+                ('#2a211d', '#f6ecd8', '#2c6f8f', '#b8322f'))
     return h + 5
 
 
 @room('courtyard')
+def courtyard(r):
+    """The courtyard (الحوش): terracotta star tiles, a zellige dado, a studded door, bougainvillea and string lights,
+    a palm, clay water jars, a tiled fountain, a bench with cushions, and floor seating on a Sadu rug."""
+    a = r.a
+    plain_shell(r, '#e9cfa2', '#efd9b0', lambda: tiles(r, base='#e2b085', line='#c48a5e', star='#2c6f8f', s=36), skirting='#d9b98a')
+
+    def dado(length):
+        def d(s):
+            hh = 34
+            s.poly([(0, 0), (length, 0), (length, hh), (0, hh)], '#f4efe4', None)
+            t = 11
+            for i in range(int(length / t) + 1):
+                for j in range(3):
+                    x, y = i * t, j * t
+                    c = ['#2c6f8f', '#3fa3a0', '#e0b049'][(i + j) % 3]
+                    s.poly([(x + t / 2, y + 1.2), (x + t - 1.2, y + t / 2), (x + t / 2, y + t - 1.2), (x + 1.2, y + t / 2)], c, None, op=0.95)
+            s.poly([(0, -3), (length, -3), (length, 0), (0, 0)], '#c48a5e', None)
+            s.poly([(0, 0), (length, 0), (length, hh), (0, hh)], 'none', '#c9b8a6', 0.8)
+        return d
+    on_wall(a, 'right', 0, 37, dado(520))
+    on_wall(a, 'left', 0, 37, dado(116))
+    on_wall(a, 'left', 196, 37, dado(324))
+    door_arch(r, 'left', 120, 72, 150)
+    bougainvillea(r, 'right', (20, 300), 236)
+    bougainvillea(r, 'left', (10, 110), 226)
+    fairy_lights(r, 'right', 214, (40, 300))
+    fairy_lights(r, 'left', 214, (196, 300))
+    lantern_wall(r, 'left', 104, 150)
+    lantern_wall(r, 'left', 206, 150)
+    mashrabiya_panel(r, 'right', 40, 120, 56, 80)
+    arch_window(r, 'right', 130, 112, 60, 76, frame='#f4efe4', lattice='#2c6f8f')
+    # a palm in a big tiled pot in the far corner
+    a.cone_cyl(26, 26, 0, 18, 22, 34, '#2c6f8f', top='#5a3a22')
+    pp = P(26, 26, 17)
+    for k in range(-3, 4):
+        a.ellipse(pp[0] + k * 7, pp[1] + 4, 2.2, 2.2, '#f2ece2', None, op=0.9)
+    trunk = [P(26 + k * 0.8, 26, 34 + k * 10) for k in range(10)]
+    for k in range(9):
+        p0, p1 = trunk[k], trunk[k + 1]
+        a.path(f'M{p0[0] - 6:.1f},{p0[1]:.1f} L{p1[0] - 5:.1f},{p1[1]:.1f} L{p1[0] + 5:.1f},{p1[1]:.1f} L{p0[0] + 6:.1f},{p0[1]:.1f} Z', '#9a6a3a', '#5a3a1a', 0.6)
+        a.path(f'M{p0[0] - 6:.1f},{p0[1]:.1f} Q{p0[0]:.1f},{p0[1] - 5:.1f} {p0[0] + 6:.1f},{p0[1]:.1f}', 'none', '#5a3a1a', 1)
+    tx, ty = trunk[-1]
+    for ang in (-170, -145, -120, -95, -70, -45, -20, 5, 175, 150):
+        t = math.radians(ang)
+        ex, ey = tx + math.cos(t) * 62, ty + math.sin(t) * 26 + 30
+        mx, my = tx + math.cos(t) * 34, ty + math.sin(t) * 34 - 10
+        a.path(f'M{tx:.1f},{ty:.1f} Q{mx:.1f},{my:.1f} {ex:.1f},{ey:.1f}', 'none', '#2f6f2c', 8)
+        a.path(f'M{tx:.1f},{ty:.1f} Q{mx:.1f},{my:.1f} {ex:.1f},{ey:.1f}', 'none', '#5cb04a', 5)
+        for q in range(1, 7):
+            u = q / 7
+            bx = (1 - u) ** 2 * tx + 2 * (1 - u) * u * mx + u * u * ex
+            by = (1 - u) ** 2 * ty + 2 * (1 - u) * u * my + u * u * ey
+            a.line([(bx, by), (bx + math.cos(t + 1.2) * 9, by + 8)], '#3f8a3a', 2.2)
+            a.line([(bx, by), (bx + math.cos(t - 1.2) * 9, by + 8)], '#4f9a3a', 2.2)
+    for dx in (-5, 0, 5):
+        a.ellipse(tx + dx, ty + 6, 3.4, 3.4, '#c98a2a', ink('#c98a2a'))
+    # clay water jars on a little stand by the left wall
+    a.box(4, 62, 0, 30, 46, 12, '#8a5326')
+    for (y, s_, c) in ((72, 1.0, '#c9744a'), (94, 0.85, '#b8623a')):
+        a.cone_cyl(18, y, 12, 6 * s_, 11 * s_, 12 * s_, c)
+        a.cone_cyl(18, y, 12 + 12 * s_, 11 * s_, 5 * s_, 10 * s_, c)
+        a.cyl(18, y, 12 + 22 * s_, 4 * s_, 3, shade(c, 0.85))
+        q = P(18, y, 12 + 10 * s_)
+        a.line([(q[0] - 9 * s_, q[1]), (q[0] + 9 * s_, q[1])], '#f2ece2', 0.9, 0.8)
+    seat = bench_x(r, 150, 244, 4, 44, 42)
+    fh = fountain(r, 112, 112, 36, 24)
+    # a Sadu rug with floor cushions and a little brass tray: the outdoor majlis
+    rug_sadu(r, 150, 150, 96, 80, '#b8322f')
+    cushion(a, 'x', 156, 156, 0.5, 30, 22, '#233a5e', 10, ('#2a211d', '#f6ecd8', '#e8b04a', '#b8322f'), lean=0.3)
+    cushion(a, 'x', 192, 156, 0.5, 30, 22, '#e8b04a', 10, ('#8e2f3a', '#f6ecd8', '#2c6f8f', '#233a5e'), lean=0.3)
+    th = brass_tray_table(r, 210, 200, 18, 20)
+    dallah(a, 204, 196, th, 0.75)
+    finjan(a, 218, 204, th)
+    finjan(a, 214, 196, th)
+    plant(r, 268, 150, pot='#2c6f8f', s=0.9)
+    plant(r, 56, 210, pot='#c9744a', s=0.8)
+
+    r.spot('bench', 156, 236, 18, 44, seat, 'x', 1, 1.0)
+    r.spot('rim', 98, 126, 144, 148, fh, 'x', 1, 0.4, small=True)
+    r.spot('jars', 8, 30, 64, 104, 12, 'y', 1, 0.3, small=True)
+    r.spot('rug', 152, 240, 176, 186, 0.4, 'x', 1, 0.8)
+    r.spot('rugF', 152, 188, 190, 226, 0.4, 'x', 1, 0.6)
+    r.spot('floorN', 160, 262, 56, 140, 0, 'x', 2, 1.5)
+    r.spot('floorW', 40, 76, 120, 196, 0, 'y', 1, 1.0)
+    r.spot('floorF', 76, 146, 156, 230, 0, 'x', 2, 1.5)
+    r.spot('floorR', 248, 280, 168, 230, 0, 'y', 1, 0.8)
+    r.block(150, 244, 4, 48, seat - 5)
+    r.block(150, 244, 4, 22, seat + 30)
+    r.block(76, 148, 76, 148, fh)
+    r.block(104, 120, 104, 120, fh + 36)
+    r.block(8, 44, 8, 44, 34)
+    r.block(4, 34, 62, 108, 40)
+    r.block(152, 226, 150, 172, 22)
+    r.block(192, 228, 182, 218, th + 18)
+    r.block(256, 280, 138, 162, 56)
+    r.block(44, 68, 198, 222, 50)
+
+
 def courtyard(r):
     """The courtyard (الحوش): terracotta star tiles, a tiled fountain, a studded door, bougainvillea, a palm, a bench."""
     a = r.a
