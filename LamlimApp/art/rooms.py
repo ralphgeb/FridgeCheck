@@ -1653,6 +1653,357 @@ def courtyard(r):
     r.block(232, 256, 138, 162, 60)
 
 
+
+# ================= THREE MORE ROOMS: the desert tent, grandma's room, the rooftop =================
+
+def mandoos(r, x0, y0, w, d, h, face='y', col='#7a3f1c'):
+    """The Gulf bride's chest: dark wood covered in brass bands, studs and a star, on little feet.
+    face 'y' means its front looks into the room along +y (it stands against the right wall)."""
+    a = r.a
+    contact(r, x0, y0, w, d, 0.26)
+    for fx, fy in ((x0 + 1, y0 + 1), (x0 + w - 5, y0 + 1), (x0 + 1, y0 + d - 5), (x0 + w - 5, y0 + d - 5)):
+        a.box(fx, fy, 0, 4, 4, 5, '#3a1f0c')
+    a.box(x0, y0, 5, w, d, h - 11, col)
+    a.rbox(x0 - 1, y0 - 1, h - 6, w + 2, d + 2, 6, shade(col, 1.08), r=2)
+    gold = '#e0b049'
+    if face == 'y':
+        fy = y0 + d + 0.1
+        for zz in (9, h - 9):
+            a.face([(x0 + 1, fy, zz - 1.4), (x0 + w - 1, fy, zz - 1.4), (x0 + w - 1, fy, zz + 1.4), (x0 + 1, fy, zz + 1.4)], gold, ink(gold), 0.4)
+        n = int(w / 14)
+        for k in range(n + 1):
+            xx = x0 + 3 + k * (w - 6) / n
+            a.face([(xx - 1.2, fy, 10), (xx + 1.2, fy, 10), (xx + 1.2, fy, h - 10), (xx - 1.2, fy, h - 10)], gold, None, op=0.85)
+            for zz in (14, (h) / 2, h - 14):
+                p = P(xx, fy + 0.1, zz)
+                a.ellipse(p[0], p[1], 1.3, 1.3, '#fff0b0', ink(gold), 0.4)
+        c = P(x0 + w / 2, fy + 0.2, h / 2)
+        pts = [(c[0] + (7 if q % 2 == 0 else 4) * math.cos(math.radians(q * 22.5)), c[1] + (7 if q % 2 == 0 else 4) * math.sin(math.radians(q * 22.5))) for q in range(16)]
+        a.poly(pts, gold, ink(gold), 0.6)
+        a.ellipse(c[0], c[1], 2, 2, '#b8322f', None)
+    else:
+        fx = x0 + w + 0.1
+        for zz in (9, h - 9):
+            a.face([(fx, y0 + 1, zz - 1.4), (fx, y0 + d - 1, zz - 1.4), (fx, y0 + d - 1, zz + 1.4), (fx, y0 + 1, zz + 1.4)], gold, ink(gold), 0.4)
+        n = int(d / 14)
+        for k in range(n + 1):
+            yy = y0 + 3 + k * (d - 6) / n
+            a.face([(fx, yy - 1.2, 10), (fx, yy + 1.2, 10), (fx, yy + 1.2, h - 10), (fx, yy - 1.2, h - 10)], gold, None, op=0.85)
+            for zz in (14, h / 2, h - 14):
+                p = P(fx + 0.1, yy, zz)
+                a.ellipse(p[0], p[1], 1.3, 1.3, '#fff0b0', ink(gold), 0.4)
+        c = P(fx + 0.2, y0 + d / 2, h / 2)
+        pts = [(c[0] + (7 if q % 2 == 0 else 4) * math.cos(math.radians(q * 22.5)), c[1] + (7 if q % 2 == 0 else 4) * math.sin(math.radians(q * 22.5))) for q in range(16)]
+        a.poly(pts, gold, ink(gold), 0.6)
+        a.ellipse(c[0], c[1], 2, 2, '#b8322f', None)
+    return h
+
+
+def tent_walls(r):
+    """Bedouin tent walls: woven goat-hair stripes with Sadu triangle bands, tied to poles."""
+    a = r.a
+    big = 520
+    bands = [('#3a2a22', 34), ('#f1e2c4', 10), ('#b8322f', 22), ('#f1e2c4', 10), ('#2a211d', 44), ('#e8b04a', 8),
+             ('#3a2a22', 30), ('#f1e2c4', 10), ('#1f3b5c', 18), ('#f1e2c4', 10), ('#2a211d', 60), ('#b8322f', 12), ('#3a2a22', 60)]
+
+    def wall(s):
+        y = 0
+        for c, hh in bands:
+            s.poly([(0, y), (big, y), (big, y + hh), (0, y + hh)], c, None)
+            if c in ('#b8322f', '#1f3b5c') and hh > 14:
+                x, flip = 0, False
+                while x < big:
+                    if flip:
+                        s.poly([(x, y + 2), (x + 12, y + 2), (x + 6, y + hh - 2)], '#f6ecd8', None)
+                    else:
+                        s.poly([(x, y + hh - 2), (x + 12, y + hh - 2), (x + 6, y + 2)], '#e8b04a', None)
+                    x += 12
+                    flip = not flip
+            y += hh
+        # the weave: faint threads
+        for k in range(0, int(y), 4):
+            s.line([(0, k), (big, k)], '#000000', 0.3, 0.08)
+    on_wall(a, 'left', 0, WALL_H, wall)
+    on_wall(a, 'right', 0, WALL_H, wall)
+    a.line3([(0, 0, 0), (0, 0, WALL_H)], '#1a120d', 1.2)
+    # tent poles and the sag of the cloth between them
+    for wall_, u in (('left', 150), ('left', 300), ('right', 150), ('right', 300)):
+        p0 = (0.5, u, 0) if wall_ == 'left' else (u, 0.5, 0)
+        p1 = (0.5, u, WALL_H) if wall_ == 'left' else (u, 0.5, WALL_H)
+        a.line3([p0, p1], '#7a4a28', 5)
+        a.line3([p0, p1], '#a8693a', 2.6)
+    soft(a, [(0, 0, 0), (520, 0, 0), (520, 8, 0), (8, 8, 0), (8, 520, 0), (0, 520, 0)], op=0.3, sd=4)
+
+
+def sand_floor(r):
+    a = r.a
+    big = 520
+    a.face([(0, 0, 0), (big, 0, 0), (big, big, 0), (0, big, 0)], '#e7c48f', None)
+    rnd = random.Random(7)
+    for _ in range(900):
+        x, y = rnd.uniform(0, big), rnd.uniform(0, big)
+        p = P(x, y, 0)
+        a.ellipse(p[0], p[1], rnd.uniform(0.4, 1.2), rnd.uniform(0.3, 0.7), rnd.choice(['#d4ab72', '#f2d7a8', '#c99a62']), None, op=0.7)
+    for k in range(14):
+        y = 20 + k * 30
+        a.path('M' + ' L'.join(f'{P(x, y + 4 * math.sin(x / 30 + k), 0)[0]:.1f},{P(x, y + 4 * math.sin(x / 30 + k), 0)[1]:.1f}' for x in range(0, big, 10)), 'none', '#d4ab72', 0.8, 0.5)
+
+
+def fire_pit(r, cx, cy, s=22):
+    """A square brass-edged fire box (kanoon) on sand: glowing coals, a kettle and the dallah by the fire."""
+    a = r.a
+    contact(r, cx - s, cy - s, 2 * s, 2 * s, 0.28, 3)
+    a.box(cx - s, cy - s, 0, 2 * s, 2 * s, 14, '#8a5326', top='#5a3418')
+    a.box(cx - s - 1, cy - s - 1, 14, 2 * s + 2, 2 * s + 2, 2, '#e0b049')
+    a.face([(cx - s + 3, cy - s + 3, 16.1), (cx + s - 3, cy - s + 3, 16.1), (cx + s - 3, cy + s - 3, 16.1), (cx - s + 3, cy + s - 3, 16.1)], '#3a2418', None)
+    rnd = random.Random(3)
+    for _ in range(26):
+        x, y = cx + rnd.uniform(-s + 6, s - 6), cy + rnd.uniform(-s + 6, s - 6)
+        p = P(x, y, 16.4)
+        c = rnd.choice(['#ff7a1a', '#ffb347', '#d9381e', '#4a2a1a'])
+        a.ellipse(p[0], p[1], rnd.uniform(1.6, 3.2), rnd.uniform(1, 1.8), c, None)
+    g = P(cx, cy, 20)
+    a.ellipse(g[0], g[1], 24, 12, '#ff9a3a', None, op=0.2)
+    a.line3([(cx - s + 4, cy - s + 4, 16), (cx + s - 4, cy + s - 4, 16)], '#2b2e38', 1.4)
+    dallah(a, cx - 6, cy - 4, 16, 0.9, '#d9a43a')
+    return 16
+
+
+def folded_blankets(r, x0, y0, w, d, cols=('#b8322f', '#233a5e', '#e8b04a', '#f1e2c4')):
+    a = r.a
+    contact(r, x0, y0, w, d, 0.22)
+    z = 0
+    for k, c in enumerate(cols):
+        a.rbox(x0 + (k % 2), y0 + (k % 2), z, w - 1, d - 1, 9, c, r=3)
+        z += 9
+    return z
+
+
+@room('tent')
+def tent(r):
+    """The desert tent (البر): Sadu-striped walls, floor seating, a fire box with the dallah, a studded chest."""
+    a = r.a
+    tent_walls(r)
+    sand_floor(r)
+    persian_rug(r, 60, 70, 200, 180, main='#8e2f3a', border='#2a211d', field='#e8b04a')
+    rug_sadu(r, 70, 250, 150, 50, '#b8322f')
+    ceiling_lantern(r, 150, 110, 170, '#c99a3a')
+    ceiling_lantern(r, 90, 200, 180, '#c99a3a')
+    seat_l = jalsa_y(r, 0, 0, 240, 56, col='#233a5e', backs=('#b8322f', '#f1e2c4', '#e8b04a'))
+    top = mandoos(r, 80, 2, 96, 44, 54, 'y')
+    bl = folded_blankets(r, 196, 4, 56, 40)
+    fp = fire_pit(r, 160, 160, 22)
+    plant(r, 268, 40, pot='#c9744a', s=0.9)
+    floor_cushion(r, 230, 190, '#b8322f', 36)
+    floor_cushion(r, 230, 110, '#233a5e', 36)
+
+    r.spot('seatL', 22, 50, 8, 230, seat_l, 'y', 1, 1.3)
+    r.spot('chest', 86, 170, 10, 42, top, 'x', 1, 0.8)
+    r.spot('blankets', 202, 246, 10, 40, bl, 'x', 1, 0.4, small=True)
+    r.spot('rugN', 66, 254, 56, 120, 0.4, 'x', 2, 1.5)
+    r.spot('rugW', 68, 128, 120, 246, 0.4, 'y', 2, 1.4)
+    r.spot('rugS', 128, 222, 192, 246, 0.4, 'x', 1, 1.0)
+    r.spot('sadu', 76, 214, 256, 296, 0.5, 'x', 1, 0.9)
+    r.spot('cushA', 232, 262, 192, 222, 11, 'x', 1, 0.3, small=True)
+    r.spot('cushB', 232, 262, 112, 142, 11, 'x', 1, 0.3, small=True)
+    r.spot('floorR', 262, 300, 60, 180, 0, 'y', 1, 0.8)
+    r.spot('floorL', 40, 66, 246, 300, 0, 'y', 1, 0.7)
+    r.block(0, 56, 0, 240, seat_l)
+    r.block(0, 17, 0, 240, 58)
+    r.block(80, 176, 2, 46, top)
+    r.block(196, 252, 4, 44, bl)
+    r.block(138, 182, 138, 182, fp + 20)
+    r.block(256, 280, 28, 52, 56)
+    r.block(228, 268, 188, 228, 11)
+    r.block(228, 268, 108, 148, 11)
+
+
+def wallpaper(r, wall, col='#f4e4c8', motif='#d9b57a', band='#8e2f3a'):
+    """A patterned wall: little gold diamonds, a dado rail and a darker band below it."""
+    a = r.a
+
+    def d(s):
+        for i in range(0, 520, 26):
+            for j in range(0, 230, 30):
+                x, y = i + (13 if (j // 30) % 2 else 0), j + 10
+                s.poly([(x, y - 5), (x + 4, y), (x, y + 5), (x - 4, y)], motif, None, op=0.55)
+        s.poly([(0, 228), (520, 228), (520, 236), (0, 236)], '#ffffff', None, op=0.9)
+        s.poly([(0, 236), (520, 236), (520, 320), (0, 320)], band, None, op=0.9)
+        for i in range(0, 520, 20):
+            s.poly([(i, 250), (i + 10, 260), (i, 270), (i - 10, 260)], '#e0b049', None, op=0.5)
+    on_wall(a, wall, 0, WALL_H, d)
+
+
+def sewing_table(r, x0, y0, w=36, d=60, h=72):
+    """A treadle sewing machine on its iron-legged table, against the left wall."""
+    a = r.a
+    contact(r, x0, y0, w, d, 0.22)
+    for yy in (y0 + 3, y0 + d - 6):
+        a.box(x0 + 4, yy, 0, 3, 3, h - 4, '#2b2e38')
+        a.box(x0 + w - 8, yy, 0, 3, 3, h - 4, '#2b2e38')
+    a.box(x0 + 4, y0 + 3, 10, w - 9, 3, 3, '#2b2e38')
+    a.box(x0, y0, h - 4, w, d, 4, '#8a5326')
+    # the machine
+    a.rbox(x0 + 6, y0 + 10, h, 16, 38, 5, '#2b2e38', r=2)
+    a.rbox(x0 + 8, y0 + 12, h + 5, 10, 8, 18, '#2b2e38', r=3)
+    a.rbox(x0 + 8, y0 + 12, h + 18, 10, 34, 7, '#2b2e38', r=3)
+    a.box(x0 + 11, y0 + 40, h + 5, 4, 4, 13, '#c9d0d4')
+    p = P(x0 + 14, y0 + 26, h + 21)
+    a.path(f'M{p[0] - 8},{p[1]} q8,-5 16,0', 'none', '#e0b049', 1.2)
+    a.cyl(x0 + 13, y0 + 8, h + 14, 4, 3, '#c9d0d4')
+    return h
+
+
+@room('grandma')
+def grandma(r):
+    """Grandma's room (غرفة اليدّة): a carved wooden bed, the bride's chest, a sewing machine, old photos."""
+    a = r.a
+    shell(r, '#f4e4c8', '#f7ead2', '#c98f5c', seed=9)
+    wallpaper(r, 'left')
+    wallpaper(r, 'right')
+    arch_window(r, 'right', 210, 116, 64, 84, frame='#fbf7f0', lattice='#8a5326')
+    calligraphy(r, 'left', 206, 152, 58, 30)
+
+    def photo(s):
+        s.poly([(0, 0), (30, 0), (30, 38), (0, 38)], '#e8dcc0', None)
+        s.path('M8,24 Q9,10 15,10 Q21,10 22,24 Z', '#6b5a48', None)
+        s.ellipse(15, 18, 4.6, 5.4, '#d9c2a0', None)
+        s.poly([(6, 38), (24, 38), (22, 26), (8, 26)], '#8a7a66', None)
+    frame_pic(r, 'left', 96, 150, 30, 38, photo, border='#8a5326')
+    frame_pic(r, 'left', 136, 140, 30, 38, photo, border='#c99a3a')
+    persian_rug(r, 100, 118, 160, 140, main='#8e2f3a', border='#233a5e', field='#e8c06a')
+    bed = bed_x(r, 0, 4, 190, 96, frame='#7a4a28', sheet='#fbf4e6', blanket='#8e2f3a', pillow='#f6ecd8', pattern='stars')
+    st = mandoos(r, 0, 118, 46, 84, 52, 'x')
+    sw = sewing_table(r, 0, 212, 36, 58, 72)
+    pouf(r, 238, 136, 17, 34, '#e8b04a', '#f2d38a')
+    plant(r, 272, 60, pot='#2c6f8f', s=0.9)
+
+    r.spot('bed', 66, 184, 14, 94, bed, 'x', 1, 1.5)
+    r.spot('pillow', 14, 40, 22, 80, 53, 'y', 1, 0.4, small=True)
+    r.spot('chest', 8, 38, 124, 196, st, 'y', 1, 0.8)
+    r.spot('sew', 6, 30, 246, 266, sw, 'y', 1, 0.2, small=True)
+    r.spot('rug', 110, 250, 126, 250, 0.4, 'x', 2, 2.0)
+    r.spot('bedside', 100, 200, 104, 118, 0, 'x', 1, 0.6)
+    r.spot('floorR', 204, 300, 60, 116, 0, 'x', 1, 1.0)
+    r.spot('floorL', 52, 100, 130, 290, 0, 'y', 1, 1.2)
+    r.spot('pouf', 230, 246, 128, 144, 34, 'x', 1, 0.2, small=True)
+    r.block(0, 190, 4, 100, bed)
+    r.block(0, 12, 4, 100, 76)
+    r.block(0, 46, 118, 202, st)
+    r.block(0, 36, 212, 270, sw + 26)
+    r.block(221, 255, 119, 153, 34)
+    r.block(260, 284, 48, 72, 56)
+
+
+def rooftop_walls(r):
+    """A low parapet round the roof with a sunset sky above it: pink and orange, a crescent moon, far palms."""
+    a = r.a
+    big = 520
+    par = 96
+
+    def sky(s):
+        g = s.grad([(0, '#5b4aa8'), (0.45, '#e97a8c'), (0.8, '#f7b267'), (1, '#fbd58a')], 0, 0, 0, 1)
+        s.poly([(0, 0), (big, 0), (big, WALL_H - par), (0, WALL_H - par)], g, None)
+        for x, y in ((40, 20), (120, 36), (210, 14), (300, 40), (390, 22), (470, 34), (80, 60), (350, 70)):
+            s.ellipse(x, y, 1.2, 1.2, '#ffffff', None, op=0.85)
+        # far rooftops and palms on the skyline
+        base = WALL_H - par
+        x = 0
+        rnd = random.Random(5)
+        while x < big:
+            w, h = rnd.uniform(30, 60), rnd.uniform(14, 40)
+            s.poly([(x, base), (x, base - h), (x + w, base - h), (x + w, base)], '#8a5a7a', None, op=0.55)
+            x += w + rnd.uniform(0, 14)
+        for px in (70, 260, 430):
+            s.path(f'M{px},{base} q-2,-30 2,-56', 'none', '#5a3a5a', 3, 0.7)
+            for ang in (-160, -130, -100, -70, -40, -10):
+                t = math.radians(ang)
+                s.path(f'M{px + 2},{base - 56} q{math.cos(t) * 10:.1f},{math.sin(t) * 10 - 6:.1f} {math.cos(t) * 22:.1f},{math.sin(t) * 12 + 8:.1f}', 'none', '#5a3a5a', 2.4, 0.7)
+    on_wall(a, 'left', 0, WALL_H, sky)
+    on_wall(a, 'right', 0, WALL_H, sky)
+    # the moon
+    m = P(260, 0.6, 270)
+    a.ellipse(m[0], m[1], 11, 11, '#fff6d8', None)
+    a.ellipse(m[0] + 5, m[1] - 3, 10, 10, '#c87a9a', None)
+    # the parapet: plastered wall with a cap and little triangular crenels
+    a.face([(0, 0, 0), (0, big, 0), (0, big, par), (0, 0, par)], '#ecd9bb', None)
+    a.face([(0, 0, 0), (big, 0, 0), (big, 0, par), (0, 0, par)], '#f2e2c6', None)
+    a.box(-3, 0, par, 7, big, 5, '#f7ecd8', bevel=False)
+    a.box(0, -3, par, big, 7, 5, '#f7ecd8', bevel=False)
+    for u in range(8, big, 26):
+        for wall_ in ('l', 'r'):
+            pts = ([(0.5, u, par + 5), (0.5, u + 12, par + 5), (0.5, u + 6, par + 14)] if wall_ == 'l'
+                   else [(u, 0.5, par + 5), (u + 12, 0.5, par + 5), (u + 6, 0.5, par + 14)])
+            a.face(pts, '#f7ecd8', '#c9b08a', 0.5)
+    a.line3([(0, 0, 0), (0, 0, par + 5)], '#c9b08a', 0.8)
+
+
+def water_tank(r, cx, cy, rad=26, h=70):
+    a = r.a
+    a.box(cx - rad, cy - rad, 0, 2 * rad, 2 * rad, 10, '#9aa6ab')
+    a.cyl(cx, cy, 10, rad, h, '#f4f6f7', top='#e3e8ea')
+    for zz in (30, 55):
+        a.line3([(cx + rad * math.cos(math.radians(t)), cy + rad * math.sin(math.radians(t)), zz) for t in range(-45, 136, 10)], '#c9d0d4', 1.2)
+    a.cyl(cx, cy, 10 + h, 8, 4, '#2c6f8f')
+    return 10 + h
+
+
+def laundry_line(r, y, x0, x1, z=118):
+    """A washing line across the roof with a dishdasha, a ghutra and a towel pegged on it."""
+    a = r.a
+    a.line3([(x0, y, z), (x1, y, z)], '#6b5a48', 0.8)
+    for x in (x0, x1):
+        a.line3([(x, y, 0), (x, y, z + 6)], '#9aa6ab', 2.2)
+
+    def cloth(cx, w, h, col, stripe=None):
+        pts = [(cx - w / 2, y, z), (cx + w / 2, y, z), (cx + w / 2, y, z - h), (cx - w / 2, y, z - h)]
+        a.face(pts, col, ink(col), 0.6)
+        if stripe:
+            a.face([(cx - w / 2, y, z - h + 6), (cx + w / 2, y, z - h + 6), (cx + w / 2, y, z - h + 10), (cx - w / 2, y, z - h + 10)], stripe, None)
+        for px in (cx - w / 2 + 3, cx + w / 2 - 3):
+            a.face([(px - 1, y + 0.2, z + 2), (px + 1, y + 0.2, z + 2), (px + 1, y + 0.2, z - 4), (px - 1, y + 0.2, z - 4)], '#e0b049', None)
+    cloth(x0 + 40, 34, 70, '#ffffff')
+    cloth(x0 + 86, 30, 30, '#ffffff', '#b8322f')
+    cloth(x0 + 124, 26, 40, '#3fa3a0', '#f6ecd8')
+
+
+@room('roof')
+def roof(r):
+    """The rooftop (السطح) at sunset: a parapet, a water tank, a washing line, floor seating and fairy lights."""
+    a = r.a
+    rooftop_walls(r)
+    tiles(r, base='#e6d6c0', line='#c9b49a', star='#c9744a', s=44)
+    for wall_, span in (('left', (8, 300)), ('right', (8, 300))):
+        fairy_lights(r, wall_, 112, span)
+    wt = water_tank(r, 36, 36, 26, 70)
+    laundry_line(r, 4, 100, 260, 130)
+    rug_sadu(r, 90, 120, 150, 120, '#233a5e')
+    seat = jalsa_y(r, 0, 80, 250, 52, col='#b8322f', backs=('#f1e2c4', '#e8b04a', '#233a5e'))
+    tb = brass_tray_table(r, 166, 180, 26, 24)
+    dallah(a, 160, 176, tb, 0.8)
+    plant(r, 250, 36, pot='#c9744a', s=1.0)
+    plant(r, 282, 76, pot='#2c6f8f', s=0.8)
+    floor_cushion(r, 238, 150, '#e8b04a', 36)
+
+    r.spot('seat', 20, 48, 88, 240, seat, 'y', 1, 1.2)
+    r.spot('tray', 152, 182, 166, 194, tb, 'x', 1, 0.4)
+    r.spot('rugN', 96, 236, 124, 164, 0.4, 'x', 1, 1.2)
+    r.spot('rugW', 96, 140, 164, 236, 0.4, 'y', 1, 1.0)
+    r.spot('rugS', 194, 236, 164, 236, 0.4, 'y', 1, 0.8)
+    r.spot('back', 70, 236, 24, 110, 0, 'x', 2, 1.6)
+    r.spot('cush', 240, 270, 152, 182, 11, 'x', 1, 0.3, small=True)
+    r.spot('floorR', 252, 300, 96, 150, 0, 'x', 1, 0.8)
+    r.spot('floorF', 60, 220, 244, 290, 0, 'x', 1, 1.2)
+    r.spot('floorL', 56, 90, 120, 244, 0, 'y', 1, 0.9)
+    r.block(0, 52, 80, 250, seat)
+    r.block(0, 17, 80, 250, 58)
+    r.block(10, 62, 10, 62, wt)
+    r.block(140, 192, 154, 206, tb + 14)
+    r.block(236, 276, 148, 188, 11)
+    r.block(238, 262, 24, 48, 60)
+    r.block(270, 294, 64, 88, 50)
+
+
 def render(rid):
     r = Room()
     ROOMS[rid](r)
