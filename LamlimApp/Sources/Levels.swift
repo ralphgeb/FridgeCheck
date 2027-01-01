@@ -20,25 +20,25 @@ struct Room: Identifiable {
 enum Rooms {
     static let all: [Room] = [
         Room(id: 3, nameAr: "الديوانية", subtitleAr: "جلسة عربية ودلّة قهوة", nameEn: "Diwaniya", subtitleEn: "Floor seats and a coffee dallah", art: "diwan",
-             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant", "mug", "pastry", "candle"], late: ["food", "icecream", "bottle"], own: ["pastry"]),
+             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant", "mug", "pastry", "candle", "remote", "juice"], late: ["food", "icecream", "bottle"], own: ["pastry"]),
         Room(id: 0, nameAr: "المجلس", subtitleAr: "كنب وطاولة ودلة قهوة", nameEn: "Majlis", subtitleEn: "Sofa, table and Arabic coffee", art: "living",
-             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap", "mug", "candle", "bowl"], late: ["food", "icecream", "bottle"], own: ["mug"]),
+             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap", "mug", "candle", "bowl", "remote", "juice"], late: ["food", "icecream", "bottle"], own: ["mug"]),
         Room(id: 1, nameAr: "غرفة الأخو", subtitleAr: "كورة وبلايستيشن وفوضى!", nameEn: "Brother's Room", subtitleEn: "Football, games and chaos!", art: "brother",
-             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit", "pencil", "socks"], late: ["bottle", "food", "icecream"], own: ["pencil"]),
+             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit", "pencil", "socks", "pjboy", "pants", "hoodie"], late: ["bottle", "food", "icecream"], own: ["pjboy"]),
         Room(id: 2, nameAr: "غرفة الأخت", subtitleAr: "روج ودباديب وشموع", nameEn: "Sister's Room", subtitleEn: "Lipstick, teddies and candles", art: "sister",
-             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics", "candle", "pencil", "socks"], late: ["icecream", "bottle", "food"], own: ["candle"]),
+             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics", "candle", "pencil", "socks", "pjgirl", "hoodie"], late: ["icecream", "bottle", "food"], own: ["pjgirl"]),
         Room(id: 4, nameAr: "المطبخ", subtitleAr: "زليج ودلّة وريحة قهوة", nameEn: "Kitchen", subtitleEn: "Tiles, dallah and fresh coffee", art: "kitchen",
-             cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers", "appliance", "mug", "bowl", "pastry"], late: ["food", "cleaning", "icecream", "bottle"], own: ["appliance"]),
+             cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers", "appliance", "mug", "bowl", "pastry", "towel", "utensil", "juice"], late: ["food", "cleaning", "icecream", "bottle"], own: ["appliance", "utensil"]),
         Room(id: 5, nameAr: "الحوش", subtitleAr: "نافورة ونخلة ولعب برّا", nameEn: "Courtyard", subtitleEn: "Fountain, palm tree and outdoor play", art: "courtyard",
-             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics", "mug", "bowl"], late: ["bottle", "icecream", "beach"]),
+             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics", "mug", "bowl", "juice"], late: ["bottle", "icecream", "beach"]),
         Room(id: 6, nameAr: "غرفة النوم", subtitleAr: "سرير كبير ومندوس ولحاف نجوم", nameEn: "Bedroom", subtitleEn: "Big bed, mandoos and a starry quilt", art: "bedroom",
-             cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap", "socks", "candle", "pencil"], late: ["bottle", "icecream", "food"], own: ["socks"]),
+             cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap", "socks", "candle", "pencil", "remote", "hoodie", "pants"], late: ["bottle", "icecream", "food"], own: ["socks"]),
         Room(id: 7, nameAr: "البحر", subtitleAr: "برج المنقذ وشمسية وقلعة رمل", nameEn: "Beach", subtitleEn: "Lifeguard tower, umbrella and sandcastle", art: "beach",
-             cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag", "bowl"], late: ["beach", "icecream", "bottle", "food"]),
+             cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag", "bowl", "juice"], late: ["beach", "icecream", "bottle", "food"]),
         Room(id: 8, nameAr: "الحمّام", subtitleAr: "بانيو وفقاعات وزليج", nameEn: "Bathroom", subtitleEn: "Bathtub, bubbles and tiles", art: "bathroom",
-             cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap", "soap", "candle", "socks"], late: ["cleaning", "bottle"], own: ["soap"]),
+             cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap", "soap", "candle", "socks", "towel"], late: ["cleaning", "bottle"], own: ["soap"]),
         Room(id: 9, nameAr: "الليوان", subtitleAr: "باب خشب وفوانيس وصينية نحاس", nameEn: "Liwan", subtitleEn: "Carved door, lanterns and a brass tray", art: "liwan",
-             cats: ["book", "drinks", "fruit", "glasses", "clock", "slippers", "bag", "toy", "playthings", "electronics", "cap", "plant", "mug", "candle", "bowl", "pastry"], late: ["food", "icecream", "bottle"], own: ["mug"]),
+             cats: ["book", "drinks", "fruit", "glasses", "clock", "slippers", "bag", "toy", "playthings", "electronics", "cap", "plant", "mug", "candle", "bowl", "pastry", "remote", "juice"], late: ["food", "icecream", "bottle"], own: ["mug"]),
     ]
     static let levelsPerRoom = 5        // every fifth level is a hard one (the rooms themselves change every level)
     /// Every level is in a different room, round and round in this order (room ids): the liwan, kitchen, diwan, bedroom,
@@ -102,7 +102,7 @@ struct Level {
         let d = index == 0 ? 0 : index + 24
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = d == 0 ? 2 : max(4, min(room.cats.count + 1, 9 + d / 9 + (hard ? 1 : 0)) - fewer)
+        let nCats = d == 0 ? 2 : max(4, min(room.cats.count + 1, 10 + d / 9 + (hard ? 1 : 0)) - fewer)
         // the later kinds come in as the game gets harder: one from level 16, two from 31, and so on,
         // plus one more on each room's hard level
         let lateCount = d == 0 ? 0 : min(room.late.count, index / 15 + (hard ? 1 : 0), nCats - 2)

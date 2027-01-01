@@ -2390,5 +2390,637 @@
 "ax": 8.0,
 "ay": 9.96,
 "th": 0
+},
+"pjgirl_flowers": {
+"cat": "pjgirl",
+"w": 30.88,
+"h": 32.0,
+"ax": 15.44,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_moons": {
+"cat": "pjgirl",
+"w": 31.72,
+"h": 32.0,
+"ax": 15.86,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_unicorn": {
+"cat": "pjgirl",
+"w": 31.43,
+"h": 32.0,
+"ax": 15.72,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_dots": {
+"cat": "pjgirl",
+"w": 31.72,
+"h": 32.0,
+"ax": 15.86,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_kitty": {
+"cat": "pjgirl",
+"w": 31.25,
+"h": 32.0,
+"ax": 15.62,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_strawberry": {
+"cat": "pjgirl",
+"w": 30.64,
+"h": 32.0,
+"ax": 15.32,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_butterfly": {
+"cat": "pjgirl",
+"w": 26.21,
+"h": 28.0,
+"ax": 13.1,
+"ay": 16.8,
+"th": 5
+},
+"pjgirl_gingham": {
+"cat": "pjgirl",
+"w": 31.19,
+"h": 32.0,
+"ax": 15.59,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_hearts": {
+"cat": "pjgirl",
+"w": 31.44,
+"h": 32.0,
+"ax": 15.72,
+"ay": 19.2,
+"th": 5
+},
+"pjgirl_bunny": {
+"cat": "pjgirl",
+"w": 30.57,
+"h": 34.0,
+"ax": 15.29,
+"ay": 20.4,
+"th": 5
+},
+"pjboy_stripes": {
+"cat": "pjboy",
+"w": 30.88,
+"h": 32.0,
+"ax": 15.44,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_space": {
+"cat": "pjboy",
+"w": 31.16,
+"h": 32.0,
+"ax": 15.58,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_dino": {
+"cat": "pjboy",
+"w": 31.62,
+"h": 32.0,
+"ax": 15.81,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_plaid": {
+"cat": "pjboy",
+"w": 30.69,
+"h": 32.0,
+"ax": 15.35,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_football": {
+"cat": "pjboy",
+"w": 31.81,
+"h": 32.0,
+"ax": 15.9,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_forest": {
+"cat": "pjboy",
+"w": 31.34,
+"h": 32.0,
+"ax": 15.67,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_anchor": {
+"cat": "pjboy",
+"w": 24.71,
+"h": 28.0,
+"ax": 12.36,
+"ay": 16.8,
+"th": 5
+},
+"pjboy_trucks": {
+"cat": "pjboy",
+"w": 31.43,
+"h": 32.0,
+"ax": 15.72,
+"ay": 19.2,
+"th": 5
+},
+"pjboy_bear": {
+"cat": "pjboy",
+"w": 28.7,
+"h": 34.0,
+"ax": 14.35,
+"ay": 20.4,
+"th": 5
+},
+"pants_jeans": {
+"cat": "pants",
+"w": 27.67,
+"h": 28.0,
+"ax": 13.83,
+"ay": 16.8,
+"th": 5
+},
+"pants_chino": {
+"cat": "pants",
+"w": 27.5,
+"h": 28.0,
+"ax": 13.75,
+"ay": 16.8,
+"th": 5
+},
+"pants_jogger": {
+"cat": "pants",
+"w": 28.0,
+"h": 27.19,
+"ax": 14.0,
+"ay": 16.31,
+"th": 5
+},
+"pants_cargo": {
+"cat": "pants",
+"w": 27.59,
+"h": 28.0,
+"ax": 13.79,
+"ay": 16.8,
+"th": 5
+},
+"pants_cord": {
+"cat": "pants",
+"w": 27.75,
+"h": 28.0,
+"ax": 13.88,
+"ay": 16.8,
+"th": 5
+},
+"pants_denim": {
+"cat": "pants",
+"w": 28.13,
+"h": 32.0,
+"ax": 14.06,
+"ay": 19.2,
+"th": 5
+},
+"pants_sweat": {
+"cat": "pants",
+"w": 27.8,
+"h": 32.0,
+"ax": 13.9,
+"ay": 19.2,
+"th": 5
+},
+"pants_sand": {
+"cat": "pants",
+"w": 28.78,
+"h": 32.0,
+"ax": 14.39,
+"ay": 19.2,
+"th": 5
+},
+"pants_maroon": {
+"cat": "pants",
+"w": 28.49,
+"h": 32.0,
+"ax": 14.25,
+"ay": 19.2,
+"th": 5
+},
+"pants_olive": {
+"cat": "pants",
+"w": 28.73,
+"h": 32.0,
+"ax": 14.37,
+"ay": 19.2,
+"th": 5
+},
+"hoodies_grey": {
+"cat": "hoodie",
+"w": 30.0,
+"h": 29.55,
+"ax": 15.0,
+"ay": 17.73,
+"th": 6
+},
+"hoodies_navy": {
+"cat": "hoodie",
+"w": 29.91,
+"h": 30.0,
+"ax": 14.95,
+"ay": 18.0,
+"th": 6
+},
+"hoodies_yellow": {
+"cat": "hoodie",
+"w": 29.29,
+"h": 30.0,
+"ax": 14.64,
+"ay": 18.0,
+"th": 6
+},
+"hoodies_maroon": {
+"cat": "hoodie",
+"w": 30.0,
+"h": 29.73,
+"ax": 15.0,
+"ay": 17.84,
+"th": 6
+},
+"hoodies_olive": {
+"cat": "hoodie",
+"w": 30.0,
+"h": 29.91,
+"ax": 15.0,
+"ay": 17.95,
+"th": 6
+},
+"hoodies_teal": {
+"cat": "hoodie",
+"w": 29.75,
+"h": 32.0,
+"ax": 14.87,
+"ay": 19.2,
+"th": 6
+},
+"hoodies_orange": {
+"cat": "hoodie",
+"w": 29.04,
+"h": 32.0,
+"ax": 14.52,
+"ay": 19.2,
+"th": 6
+},
+"hoodies_black": {
+"cat": "hoodie",
+"w": 29.14,
+"h": 32.0,
+"ax": 14.57,
+"ay": 19.2,
+"th": 6
+},
+"hoodies_lilac": {
+"cat": "hoodie",
+"w": 29.84,
+"h": 32.0,
+"ax": 14.92,
+"ay": 19.2,
+"th": 6
+},
+"hoodies_red": {
+"cat": "hoodie",
+"w": 30.01,
+"h": 32.0,
+"ax": 15.01,
+"ay": 19.2,
+"th": 6
+},
+"teatowels_gingham": {
+"cat": "towel",
+"w": 23.84,
+"h": 26.0,
+"ax": 11.92,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_linen": {
+"cat": "towel",
+"w": 23.64,
+"h": 26.0,
+"ax": 11.82,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_waffle": {
+"cat": "towel",
+"w": 23.98,
+"h": 26.0,
+"ax": 11.99,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_rooster": {
+"cat": "towel",
+"w": 23.76,
+"h": 26.0,
+"ax": 11.88,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_herring": {
+"cat": "towel",
+"w": 23.84,
+"h": 26.0,
+"ax": 11.92,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_terry": {
+"cat": "towel",
+"w": 22.89,
+"h": 26.0,
+"ax": 11.44,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_olive": {
+"cat": "towel",
+"w": 23.79,
+"h": 26.0,
+"ax": 11.89,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_tartan": {
+"cat": "towel",
+"w": 24.4,
+"h": 26.0,
+"ax": 12.2,
+"ay": 15.6,
+"th": 3
+},
+"teatowels_dots": {
+"cat": "towel",
+"w": 12.35,
+"h": 22.0,
+"ax": 6.18,
+"ay": 13.2,
+"th": 3
+},
+"teatowels_hanging": {
+"cat": "towel",
+"w": 13.31,
+"h": 22.0,
+"ax": 6.65,
+"ay": 13.2,
+"th": 3
+},
+"remotes_stream": {
+"cat": "remote",
+"w": 16.21,
+"h": 18.0,
+"ax": 8.1,
+"ay": 10.8,
+"th": 0
+},
+"remotes_tv": {
+"cat": "remote",
+"w": 18.09,
+"h": 20.0,
+"ax": 9.05,
+"ay": 12.0,
+"th": 0
+},
+"remotes_cable": {
+"cat": "remote",
+"w": 18.88,
+"h": 21.0,
+"ax": 9.44,
+"ay": 12.6,
+"th": 0
+},
+"remotes_aircon": {
+"cat": "remote",
+"w": 14.9,
+"h": 16.0,
+"ax": 7.45,
+"ay": 9.6,
+"th": 0
+},
+"remotes_sound": {
+"cat": "remote",
+"w": 13.61,
+"h": 15.0,
+"ax": 6.8,
+"ay": 9.0,
+"th": 0
+},
+"remotes_white": {
+"cat": "remote",
+"w": 15.48,
+"h": 18.0,
+"ax": 7.74,
+"ay": 10.8,
+"th": 0
+},
+"remotes_stick": {
+"cat": "remote",
+"w": 14.49,
+"h": 16.0,
+"ax": 7.24,
+"ay": 9.6,
+"th": 0
+},
+"remotes_fan": {
+"cat": "remote",
+"w": 12.42,
+"h": 14.0,
+"ax": 6.21,
+"ay": 8.4,
+"th": 0
+},
+"remotes_key": {
+"cat": "remote",
+"w": 9.61,
+"h": 11.0,
+"ax": 4.81,
+"ay": 6.6,
+"th": 0
+},
+"remotes_silver": {
+"cat": "remote",
+"w": 16.34,
+"h": 18.0,
+"ax": 8.17,
+"ay": 10.8,
+"th": 0
+},
+"utensils_whisk": {
+"cat": "utensil",
+"w": 21.43,
+"h": 26.0,
+"ax": 10.72,
+"ay": 15.6,
+"th": 0
+},
+"utensils_spoon": {
+"cat": "utensil",
+"w": 23.19,
+"h": 28.0,
+"ax": 11.59,
+"ay": 16.8,
+"th": 0
+},
+"utensils_spatula": {
+"cat": "utensil",
+"w": 22.4,
+"h": 26.0,
+"ax": 11.2,
+"ay": 15.6,
+"th": 0
+},
+"utensils_ladle": {
+"cat": "utensil",
+"w": 24.95,
+"h": 30.0,
+"ax": 12.47,
+"ay": 18.0,
+"th": 0
+},
+"utensils_turner": {
+"cat": "utensil",
+"w": 26.79,
+"h": 30.0,
+"ax": 13.39,
+"ay": 18.0,
+"th": 0
+},
+"utensils_pin": {
+"cat": "utensil",
+"w": 31.23,
+"h": 36.0,
+"ax": 15.62,
+"ay": 21.6,
+"th": 0
+},
+"utensils_masher": {
+"cat": "utensil",
+"w": 21.81,
+"h": 26.0,
+"ax": 10.91,
+"ay": 15.6,
+"th": 0
+},
+"utensils_press": {
+"cat": "utensil",
+"w": 16.9,
+"h": 18.0,
+"ax": 8.45,
+"ay": 10.8,
+"th": 0
+},
+"utensils_peeler": {
+"cat": "utensil",
+"w": 14.04,
+"h": 16.0,
+"ax": 7.02,
+"ay": 9.6,
+"th": 0
+},
+"utensils_tongs": {
+"cat": "utensil",
+"w": 22.83,
+"h": 26.0,
+"ax": 11.42,
+"ay": 15.6,
+"th": 0
+},
+"juices_orange": {
+"cat": "juice",
+"w": 7.31,
+"h": 18.0,
+"ax": 3.65,
+"ay": 16.92,
+"th": 0
+},
+"juices_apple": {
+"cat": "juice",
+"w": 7.19,
+"h": 18.0,
+"ax": 3.6,
+"ay": 16.92,
+"th": 0
+},
+"juices_berry": {
+"cat": "juice",
+"w": 7.43,
+"h": 18.0,
+"ax": 3.71,
+"ay": 16.92,
+"th": 0
+},
+"juices_green": {
+"cat": "juice",
+"w": 7.37,
+"h": 18.0,
+"ax": 3.69,
+"ay": 16.92,
+"th": 0
+},
+"juices_tropical": {
+"cat": "juice",
+"w": 7.8,
+"h": 18.0,
+"ax": 3.9,
+"ay": 16.92,
+"th": 0
+},
+"juices_pomegranate": {
+"cat": "juice",
+"w": 7.88,
+"h": 18.0,
+"ax": 3.94,
+"ay": 16.92,
+"th": 0
+},
+"juices_grapefruit": {
+"cat": "juice",
+"w": 7.53,
+"h": 18.0,
+"ax": 3.77,
+"ay": 16.92,
+"th": 0
+},
+"juices_tomato": {
+"cat": "juice",
+"w": 7.26,
+"h": 18.0,
+"ax": 3.63,
+"ay": 16.92,
+"th": 0
+},
+"juices_smoothie": {
+"cat": "juice",
+"w": 7.71,
+"h": 18.0,
+"ax": 3.86,
+"ay": 16.92,
+"th": 0
+},
+"juices_lemon": {
+"cat": "juice",
+"w": 7.53,
+"h": 18.0,
+"ax": 3.77,
+"ay": 16.92,
+"th": 0
 }
 }

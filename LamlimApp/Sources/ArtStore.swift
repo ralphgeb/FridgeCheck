@@ -159,6 +159,7 @@ enum Names {
         "hair": "Hair things", "scarf": "Scarves",
         "bottle": "Bottles", "beach": "Beach things", "food": "Food", "cleaning": "Cleaning", "icecream": "Ice cream",
         "soap": "Soaps", "pencil": "Pencils", "socks": "Socks", "appliance": "Kitchen things", "pastry": "Pastries", "bowl": "Bowls",
+        "pjgirl": "Pyjamas", "pjboy": "Pyjamas", "pants": "Trousers", "hoodie": "Hoodies", "remote": "Remotes", "utensil": "Utensils", "juice": "Juices",
     ]
     static let categoryAr: [String: String] = [
         "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس", "tees": "ملابس", "slippers": "شباشب", "packs": "شنط", "playthings": "ألعاب", "drinks": "مشروبات",
@@ -168,6 +169,7 @@ enum Names {
         "hair": "إكسسوار شعر", "scarf": "شمغ وشيل",
         "bottle": "قوارير", "beach": "أغراض البحر", "food": "أكل", "cleaning": "منظفات", "icecream": "آيسكريم",
         "soap": "صابون", "pencil": "أقلام", "socks": "جوارب", "appliance": "أدوات المطبخ", "pastry": "مخبوزات", "bowl": "صحون",
+        "pjgirl": "بيجامات", "pjboy": "بيجامات", "pants": "بناطيل", "hoodie": "هوديات", "remote": "ريموتات", "utensil": "أدوات طبخ", "juice": "عصائر",
     ]
     static func of(_ cat: String) -> String { category[cat] ?? cat }
 }

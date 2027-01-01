@@ -77,8 +77,25 @@ SHEETS = {
                      ('cat', 12), ('diner', 11), ('red', 12), ('copper', 12), ('knit', 11)], False, ()),
     'bowls': ('bowl', [('blue', 15), ('wood', 15), ('wave', 14), ('steel', 16), ('glass', 15),
                        ('tea', 12), ('flower', 11), ('footed', 14), ('enamel', 15), ('clay', 16)], False, ()),
+    'pjgirl': ('pjgirl', [('flowers', 32), ('moons', 32), ('unicorn', 32), ('dots', 32), ('kitty', 32),
+                          ('strawberry', 32), ('butterfly', 28), ('gingham', 32), ('hearts', 32), ('bunny', 34)], True, ()),
+    # the superhero shield pyjamas are left out (someone else's character)
+    'pjboy': ('pjboy', [('stripes', 32), ('space', 32), ('dino', 32), ('plaid', 32), ('football', 32),
+                        None, ('forest', 32), ('anchor', 28), ('trucks', 32), ('bear', 34)], True, ()),
+    'pants': ('pants', [('jeans', 28), ('chino', 28), ('jogger', 28), ('cargo', 28), ('cord', 28),
+                        ('denim', 32), ('sweat', 32), ('sand', 32), ('maroon', 32), ('olive', 32)], True, ()),
+    'hoodies': ('hoodie', [('grey', 30), ('navy', 30), ('yellow', 30), ('maroon', 30), ('olive', 30),
+                           ('teal', 32), ('orange', 32), ('black', 32), ('lilac', 32), ('red', 32)], True, ()),
+    'teatowels': ('towel', [('gingham', 26), ('linen', 26), ('waffle', 26), ('rooster', 26), ('herring', 26),
+                            ('terry', 26), ('olive', 26), ('tartan', 26), ('dots', 22), ('hanging', 22)], True, ()),
+    'remotes': ('remote', [('stream', 18), ('tv', 20), ('cable', 21), ('aircon', 16), ('sound', 15),
+                           ('white', 18), ('stick', 16), ('fan', 14), ('key', 11), ('silver', 18)], True, ()),
+    'utensils': ('utensil', [('whisk', 26), ('spoon', 28), ('spatula', 26), ('ladle', 30), ('turner', 30),
+                             ('pin', 36), ('masher', 26), ('press', 18), ('peeler', 16), ('tongs', 26)], True, ()),
+    'juices': ('juice', [('orange', 18), ('apple', 18), ('berry', 18), ('green', 18), ('tropical', 18),
+                         ('pomegranate', 18), ('grapefruit', 18), ('tomato', 18), ('smoothie', 18), ('lemon', 18)], False, ()),
 }
-FLAT_TH = {'book': 3, 'clothes': 5, 'tees': 5}
+FLAT_TH = {'book': 3, 'clothes': 5, 'tees': 5, 'pjgirl': 5, 'pjboy': 5, 'pants': 5, 'hoodie': 6, 'towel': 3}
 
 
 def label(mask):

@@ -329,7 +329,7 @@ struct SettingsSheet: View {
                     Text(t("روح لأي مستوى (تست فلايت)", "Go to any level (TestFlight)")).font(Theme.body(16, .heavy))
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
-                            ForEach(0..<(Rooms.order.count * Rooms.levelsPerRoom), id: \.self) { n in
+                            ForEach(0..<100, id: \.self) { n in
                                 Button { Progress.shared.level = n; dismiss() } label: {
                                     VStack(spacing: 0) {
                                         Text(ar(n + 1)).font(Theme.body(15, .heavy))

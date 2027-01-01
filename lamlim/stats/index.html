@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lamlim · stats</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --bg: #f6f4ef; --surface-1: #ffffff; --line: #e6e1d6; --grid: #eeeae2;
+  --text-primary: #191919; --text-secondary: #666666;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --good: #008a17; --bad: #d63b3c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --line: #2c2c2c; --grid: #242424;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good: #0aac23; --bad: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.viz-root { background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--surface-1); flex-wrap: wrap; }
+header h1 { font-size: 18px; margin: 0; }
+header .sp { flex: 1; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 20px 60px; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.grid { display: grid; gap: 14px; margin-bottom: 14px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.two { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.kpi .l { color: var(--text-secondary); font-size: 13px; }
+.kpi .v { font-size: 26px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kpi .d { color: var(--text-secondary); font-size: 12px; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 14px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button.on { background: var(--text-primary); color: var(--surface-1); }
+label.chk { font-size: 13px; color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
+.chart { position: relative; height: 210px; }
+.chart svg { width: 100%; height: 100%; overflow: visible; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.tip { position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1); font-size: 12px; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); display: none; z-index: 5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+.scroll { max-height: 360px; overflow: auto; }
+.bar { height: 8px; border-radius: 4px; background: var(--series-1); min-width: 2px; }
+.rows .r { display: grid; grid-template-columns: 90px 1fr 60px; gap: 10px; align-items: center; font-size: 13px; padding: 3px 0; }
+.rows .r span:last-child { text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.login { max-width: 420px; margin: 60px auto; display: grid; gap: 10px; }
+.login input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text-primary); font: inherit; }
+.btn { padding: 10px 14px; border-radius: 10px; border: 0; background: var(--series-1); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.err { color: var(--bad); font-size: 13px; }
+.hidden { display: none !important; }
+.low { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header>
+  <h1>Lamlim · لملم — stats</h1>
+  <span class="sp"></span>
+  <div class="seg" id="range"><button data-d="7">7d</button><button data-d="30" class="on">30d</button><button data-d="90">90d</button><button data-d="365">1y</button></div>
+  <label class="chk"><input type="checkbox" id="test"> include TestFlight</label>
+  <button class="seg" id="logout" style="padding:6px 11px;background:transparent;color:var(--text-secondary);cursor:pointer">Sign out</button>
+</header>
+<main>
+  <div id="login" class="card login hidden">
+    <h2>Lamlim dashboard</h2>
+    <p class="sub" style="margin:0">The password is the GitHub secret <b>LAMLIM_STATS_KEY</b> (the stats service's ADMIN_KEY). It stays in this browser only.</p>
+    <input id="url" value="https://lamlim-stats.ralph-gebara.workers.dev" autocomplete="off" spellcheck="false">
+    <input id="key" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn" id="go">Open</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+  <div id="loading" class="sub hidden">Loading…</div>
+
+  <div id="dash" class="hidden">
+    <p class="sub" id="note"></p>
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid two">
+      <div class="card"><h2>Players each day</h2>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Active</span><span><i style="background:var(--series-2)"></i>New</span></div>
+        <div class="chart" id="cUsers"></div></div>
+      <div class="card"><h2>Minutes played each day</h2><div class="chart" id="cMinutes"></div></div>
+      <div class="card"><h2>Levels won each day</h2><div class="chart" id="cWins"></div></div>
+      <div class="card"><h2>Revenue each day (USD, before Apple's cut)</h2><div class="chart" id="cRevenue"></div></div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h2>Levels</h2><p class="sub">Where people play, win and get stuck. A low win rate in red means a level may be too hard.</p>
+        <div class="scroll"><table id="tLevels"></table></div></div>
+      <div class="card"><h2>Do they come back?</h2><p class="sub">Of the phones that first opened Lamlim on a day, the share that played again 1 and 7 days later.</p>
+        <div class="scroll"><table id="tRet"></table></div></div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h2>Countries (players)</h2><div class="rows" id="rCountries"></div></div>
+      <div class="card"><h2>Language · builds</h2><div class="rows" id="rLangs"></div><div style="height:12px"></div><div class="rows" id="rBuilds"></div></div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h2>Boosters used</h2><table id="tBoost"></table></div>
+      <div class="card"><h2>Ads (by where they're offered)</h2><table id="tAds"></table></div>
+      <div class="card"><h2>Coin packs bought</h2><table id="tBuy"></table></div>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var S = { url: localStorage.getItem("lamlim.url") || "", key: localStorage.getItem("lamlim.key") || "", days: 30, test: false };
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+var n = function (v) { return (v || 0).toLocaleString("en-US"); };
+var money = function (v) { return "$" + (v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "–"; };
+var flag = function (cc) { return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint.apply(null, cc.split("").map(function (c) { return 127397 + c.charCodeAt(0); })) + " " + cc : cc; };
+
+function show(which) { ["login", "loading", "dash"].forEach(function (k) { $(k).classList.toggle("hidden", k !== which); }); }
+
+function load() {
+  if (!S.url || !S.key) { show("login"); return; }
+  show("loading");
+  fetch(S.url.replace(/\/$/, "") + "/stats?days=" + S.days + (S.test ? "&test=1" : ""), { headers: { Authorization: "Bearer " + S.key } })
+    .then(function (r) { if (r.status === 401) throw new Error("Wrong password"); if (!r.ok) throw new Error("The stats service answered " + r.status); return r.json(); })
+    .then(render)
+    .catch(function (e) { show("login"); $("loginErr").textContent = e.message; });
+}
+
+function days(from, count) {
+  var out = [], d = new Date(from + "T00:00:00Z");
+  for (var i = 0; i < count; i++) { out.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+  return out;
+}
+
+// A line chart with a crosshair tooltip. series: [{name, color, values}]
+function lines(id, labels, series, fmt) {
+  var el = $(id), W = el.clientWidth || 500, H = el.clientHeight || 210, L = 38, R = 8, T = 8, B = 22;
+  var max = Math.max(1, Math.max.apply(null, series.map(function (s) { return Math.max.apply(null, s.values); })));
+  var nice = Math.pow(10, Math.floor(Math.log10(max))); max = Math.ceil(max / nice) * nice;
+  var x = function (i) { return L + (labels.length < 2 ? 0 : i * (W - L - R) / (labels.length - 1)); };
+  var y = function (v) { return T + (H - T - B) * (1 - v / max); };
+  var g = "";
+  for (var k = 0; k <= 4; k++) { var v = max * k / 4; g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--grid)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="var(--text-secondary)">' + (fmt ? fmt(v, true) : n(Math.round(v))) + "</text>"; }
+  var step = Math.max(1, Math.ceil(labels.length / 6));
+  labels.forEach(function (d, i) { if (i % step === 0) g += '<text x="' + x(i) + '" y="' + (H - 4) + '" font-size="11" text-anchor="middle" fill="var(--text-secondary)">' + d.slice(5) + "</text>"; });
+  series.forEach(function (s) {
+    var p = s.values.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); }).join("");
+    g += '<path d="' + p + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round"/>';
+  });
+  el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '">' + g + '<line id="' + id + 'x" y1="' + T + '" y2="' + (H - B) + '" stroke="var(--text-secondary)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip"></div>';
+  var svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cross = el.querySelector("#" + id + "x");
+  svg.addEventListener("mousemove", function (e) {
+    var b = svg.getBoundingClientRect(), px = (e.clientX - b.left) * W / b.width;
+    var i = Math.max(0, Math.min(labels.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, labels.length - 1)))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = "<b>" + labels[i] + "</b><br>" + series.map(function (s) { return esc(s.name) + ": " + (fmt ? fmt(s.values[i]) : n(s.values[i])); }).join("<br>");
+    tip.style.display = "block"; tip.style.left = (x(i) * b.width / W) + "px"; tip.style.top = (y(Math.max.apply(null, series.map(function (s) { return s.values[i]; }))) * b.height / H) + "px";
+  });
+  svg.addEventListener("mouseleave", function () { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+}
+
+function rows(id, list, label) {
+  var max = Math.max.apply(null, list.map(function (r) { return r.n; }).concat(1));
+  $(id).innerHTML = list.length ? list.map(function (r) { return '<div class="r"><span>' + esc(label ? label(r.k) : r.k) + '</span><div class="bar" style="width:' + (100 * r.n / max) + '%"></div><span>' + n(r.n) + "</span></div>"; }).join("") : '<p class="sub">Nothing yet</p>';
+}
+function table(id, head, list) {
+  $(id).innerHTML = "<tr>" + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr>" +
+    (list.length ? list.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") : '<tr><td colspan="' + head.length + '" style="text-align:left;color:var(--text-secondary)">Nothing yet</td></tr>');
+}
+
+function render(D) {
+  show("dash");
+  var T = D.totals || {}, by = {};
+  (D.daily || []).forEach(function (r) { by[r.day] = r; });
+  var today = new Date().toISOString().slice(0, 10);
+  var labels = days(D.from, D.days).filter(function (d) { return d <= today; });
+  var col = function (k) { return labels.map(function (d) { return (by[d] || {})[k] || 0; }); };
+  var newUsers = col("new_users").reduce(function (a, b) { return a + b; }, 0);
+  var sessions = T.sessions || 0, mins = T.minutes || 0;
+  $("note").textContent = "Last " + D.days + " days (from " + D.from + ", UTC)" + (D.test ? ", including TestFlight copies" : ", App Store copies only") + ".";
+  var k = [["Players", n(T.users), "opened the game"], ["New players", n(newUsers), "first time"], ["Sessions", n(sessions), ""],
+           ["Time played", n(Math.round(mins / 60)) + " h", sessions ? (mins / sessions).toFixed(1) + " min a session" : ""],
+           ["Levels won", n(T.wins), "furthest: level " + (T.furthest || "–")], ["Ads watched", n(T.ads), ""], ["Revenue", money(T.revenue), "coin packs, before Apple's cut"]];
+  $("kpis").innerHTML = k.map(function (x) { return '<div class="card kpi"><div class="l">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + esc(x[2]) + "</div></div>"; }).join("");
+  lines("cUsers", labels, [{ name: "Active", color: "var(--series-1)", values: col("active") }, { name: "New", color: "var(--series-2)", values: col("new_users") }]);
+  lines("cMinutes", labels, [{ name: "Minutes", color: "var(--series-1)", values: col("minutes") }]);
+  lines("cWins", labels, [{ name: "Won", color: "var(--series-1)", values: col("wins") }]);
+  lines("cRevenue", labels, [{ name: "Revenue", color: "var(--series-1)", values: col("revenue") }], function (v, axis) { return axis ? "$" + Math.round(v) : money(v); });
+
+  table("tLevels", ["Level", "Players", "Starts", "Won", "Win rate", "Tray full", "Boosters", "Avg win"],
+    (D.levels || []).map(function (r) {
+      var rate = r.starts ? r.wins / r.starts : 0, low = r.starts >= 10 && rate < 0.35;
+      return [r.level, n(r.players), n(r.starts), n(r.wins), '<span class="' + (low ? "low" : "") + '">' + pct(r.wins, r.starts) + "</span>", n(r.tray_full), n(r.boosters), r.win_seconds ? Math.round(r.win_seconds / 60 * 10) / 10 + " min" : "–"];
+    }));
+  table("tRet", ["First day", "New", "Day 1", "Day 7"], (D.retention || []).slice().reverse().map(function (r) { return [r.day, n(r.cohort), pct(r.d1, r.cohort), pct(r.d7, r.cohort)]; }));
+  rows("rCountries", D.countries || [], flag);
+  rows("rLangs", D.langs || [], function (k) { return k === "ar" ? "Arabic" : k === "en" ? "English" : k; });
+  rows("rBuilds", D.versions || [], function (k) { return "build " + k; });
+  table("tBoost", ["Booster", "Used", "Bought with coins"], (D.boosters || []).map(function (r) { return [esc(r.k), n(r.n), n(r.paid)]; }));
+  table("tAds", ["Where", "Started", "Watched", "Finished"], (D.ads || []).map(function (r) { return [esc(r.k), n(r.started), n(r.watched), pct(r.watched, r.started)]; }));
+  table("tBuy", ["Pack", "Bought", "Revenue"], (D.purchases || []).map(function (r) { return [esc(r.k.replace("com.ralphgeb.halo.", "")), n(r.n), money(r.revenue)]; }));
+}
+
+$("go").onclick = function () {
+  S.url = $("url").value.trim(); S.key = $("key").value;
+  localStorage.setItem("lamlim.url", S.url); localStorage.setItem("lamlim.key", S.key); $("loginErr").textContent = ""; load();
+};
+$("key").addEventListener("keydown", function (e) { if (e.key === "Enter") $("go").click(); });
+$("logout").onclick = function () { localStorage.removeItem("lamlim.key"); S.key = ""; show("login"); };
+$("test").onchange = function () { S.test = this.checked; load(); };
+[].forEach.call(document.querySelectorAll("#range button"), function (b) {
+  b.onclick = function () { [].forEach.call(document.querySelectorAll("#range button"), function (x) { x.classList.toggle("on", x === b); }); S.days = +b.dataset.d; load(); };
+});
+if (S.url) $("url").value = S.url;
+window.addEventListener("resize", function () { if (!$("dash").classList.contains("hidden")) load(); });
+load();
+</script>
+</body>
+</html>
