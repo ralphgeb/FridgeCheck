@@ -1,0 +1,50 @@
+name: "Lamlim – stats service"
+
+# Deploys LamlimApp/stats-worker to Cloudflare Workers with a D1 database, for the dashboard at halopro.xyz/lamlim/stats.
+# Needs GitHub secrets CLOUDFLARE_API_TOKEN (with Workers Scripts and D1 edit rights) and CLOUDFLARE_ACCOUNT_ID,
+# and LAMLIM_STATS_KEY: the dashboard's password (any long phrase you choose).
+on:
+  workflow_dispatch:   # run by hand once the secrets are in place
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: LamlimApp/stats-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STATS_KEY: ${{ secrets.LAMLIM_STATS_KEY }}
+        run: |
+          set -o pipefail
+          token=$(printf %s "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
+          account=$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
+          echo "::add-mask::$token"
+          if [ -z "$token" ] || [ -z "$account" ]; then echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID"; exit 1; fi
+          export CLOUDFLARE_API_TOKEN="$token" CLOUDFLARE_ACCOUNT_ID="$account"
+          W="npx --yes wrangler@3.80.0"
+          # the database: find it, or make it the first time
+          id=$($W d1 list --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const l=JSON.parse(s);const d=l.find(x=>x.name==="lamlim-stats");process.stdout.write(d?d.uuid:"")}catch(e){}})')
+          if [ -z "$id" ]; then
+            $W d1 create lamlim-stats 2>&1 | tee create.log
+            id=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' create.log | head -1)
+          fi
+          if [ -z "$id" ]; then echo "::error::Couldn't find or create the D1 database (does the API token have D1 edit rights?)"; exit 1; fi
+          sed -i "s/DATABASE_ID/$id/" wrangler.toml
+          $W d1 execute lamlim-stats --remote --file schema.sql
+          $W deploy 2>&1 | tee deploy.log
+          url=$(grep -oE "https://[a-zA-Z0-9.-]+\.workers\.dev" deploy.log | head -1)
+          echo "::notice::Lamlim stats service: $url"
+          if [ -n "$STATS_KEY" ]; then
+            printf %s "$STATS_KEY" | $W secret put ADMIN_KEY
+          else
+            echo "::warning::Add the GitHub secret LAMLIM_STATS_KEY (the dashboard password) and run this again"
+          fi
+          curl -s "$url/" ; echo

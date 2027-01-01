@@ -10,6 +10,7 @@ struct LamlimApp: App {
 /// Rebuilds everything when the language changes in settings.
 struct LangRoot: View {
     @AppStorage("lang") private var lang = ""
+    @Environment(\.scenePhase) private var phase
     var body: some View {
         Root()
             .environment(\.layoutDirection, Lang.direction)
@@ -17,6 +18,9 @@ struct LangRoot: View {
             .preferredColorScheme(.light)
             .statusBarHidden()
             .id(lang)
+            .onChange(of: phase, initial: true) { _, p in
+                if p == .active { Analytics.shared.began() } else if p == .background { Analytics.shared.ended() }
+            }
     }
 }
 
@@ -50,6 +54,7 @@ struct Root: View {
     }
 
     private func play(_ level: Int) {
+        Analytics.shared.log("level_start", level: level + 1, str: Rooms.room(forLevel: level).art)
         attempt += 1
         go(.game(level, attempt))
     }

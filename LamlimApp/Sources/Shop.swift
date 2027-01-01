@@ -22,7 +22,7 @@ final class Shop: ObservableObject {
     static let adCoins = 50
 
     @Published var products: [String: Product] = [:]
-    @Published var open = false
+    @Published var open = false { didSet { if open && !oldValue { Analytics.shared.log("store_open") } } }
     @Published var busy: String?
     @Published var message: String?
     private var updates: Task<Void, Never>?
@@ -67,6 +67,8 @@ final class Shop: ObservableObject {
         guard case .verified(let t) = r else { return }
         if let p = Self.packs.first(where: { $0.id == t.productID }), t.revocationDate == nil {
             withAnimation { Progress.shared.coins += p.coins * max(1, t.purchasedQuantity) }
+            let price = products[t.productID].map { NSDecimalNumber(decimal: $0.price).doubleValue } ?? 0
+            Analytics.shared.log("purchase", num: price, str: t.productID)
             Sound.shared.play(.coin)
             Haptics.success()
         }
@@ -74,7 +76,7 @@ final class Shop: ObservableObject {
     }
 
     func watchForCoins() {
-        Ads.shared.rewarded {
+        Ads.shared.rewarded("coins") {
             withAnimation { Progress.shared.coins += Self.adCoins }
             Sound.shared.play(.coin)
             Haptics.success()

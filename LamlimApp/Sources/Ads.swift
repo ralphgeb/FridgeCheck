@@ -9,9 +9,12 @@ final class Ads: ObservableObject {
 
     struct Showing: Identifiable { let id = UUID(); let reward: () -> Void }
     @Published var showing: Showing?
+    private var placement = "other"
 
     /// Shows an ad; `reward` runs only if it was watched to the end.
-    func rewarded(_ reward: @escaping () -> Void) {
+    func rewarded(_ placement: String = "other", _ reward: @escaping () -> Void) {
+        Analytics.shared.log("ad_start", str: placement)
+        self.placement = placement
         if Demo.args.contains("-noads") { reward(); return }
         withAnimation(.easeOut(duration: 0.2)) { showing = Showing(reward: reward) }
     }
@@ -19,6 +22,7 @@ final class Ads: ObservableObject {
     func finish(watched: Bool) {
         let s = showing
         withAnimation(.easeIn(duration: 0.2)) { showing = nil }
+        Analytics.shared.log("ad_done", num: watched ? 1 : 0, str: placement)
         if watched { s?.reward() }
     }
 }

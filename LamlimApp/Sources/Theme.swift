@@ -259,6 +259,7 @@ enum Lang {
     /// Switches the whole game (the root view rebuilds itself when `lang` changes in UserDefaults).
     static func set(english e: Bool) {
         english = e
+        Analytics.shared.log("language", str: e ? "en" : "ar")
         UserDefaults.standard.set(e ? "en" : "ar", forKey: "lang")
     }
     static var direction: LayoutDirection { english ? .leftToRight : .rightToLeft }

@@ -1,0 +1,10 @@
+# Lamlim's stats service (a Cloudflare Worker). Deployed by .github/workflows/lamlim-stats-worker.yml,
+# which creates the D1 database the first time and fills in its id below.
+name = "lamlim-stats"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lamlim-stats"
+database_id = "DATABASE_ID"

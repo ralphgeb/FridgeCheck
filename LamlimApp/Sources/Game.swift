@@ -55,6 +55,7 @@ final class GameModel: ObservableObject {
     var trayFrames: [CGRect] = []
 
     private var peakTray = 0
+    private let startedAt = Date()
     private var combo = 0
     private var lastCorrect = Date.distantPast
     private var lastTrayItem: Int?
@@ -243,6 +244,7 @@ final class GameModel: ObservableObject {
             guard self.state == .playing, self.board.stuck, self.flights.isEmpty else { return }
             Sound.shared.play(.fail)
             Haptics.fail()
+            Analytics.shared.log("tray_full", level: self.level.index + 1)
             withAnimation(.spring) { self.state = .rescue }
         }
     }
@@ -250,6 +252,7 @@ final class GameModel: ObservableObject {
     private func win() {
         guard state == .playing else { return }
         starsEarned = peakTray <= 5 ? 3 : peakTray <= 6 ? 2 : 1
+        Analytics.shared.log("level_win", level: level.index + 1, num: Date().timeIntervalSince(startedAt).rounded(), str: "\(starsEarned)")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             self.reward = Progress.shared.finish(level: self.level.index, stars: self.starsEarned)
             Sound.shared.play(.win)
@@ -391,13 +394,13 @@ final class GameModel: ObservableObject {
     /// A locked tray space: watch an ad, it opens.
     func unlockTraySpace() {
         guard board.trayCap < Level.trayMax else { return }
-        Ads.shared.rewarded { [weak self] in self?.addSlot() }
+        Ads.shared.rewarded("tray_space") { [weak self] in self?.addSlot() }
     }
 
     /// The third basket: watch an ad, it opens and takes the next box in line.
     func unlockBasket() {
         guard board.thirdLocked else { return }
-        Ads.shared.rewarded { [weak self] in
+        Ads.shared.rewarded("basket") { [weak self] in
             guard let self else { return }
             let before = self.board.tray
             var moving: [Int] = []
@@ -433,16 +436,23 @@ final class GameModel: ObservableObject {
         scheduleHint()
     }
 
-    func rescueWithAd() { Ads.shared.rewarded { [weak self] in self?.giveBack(1) } }
+    func rescueWithAd() {
+        Analytics.shared.log("rescue", level: level.index + 1, str: "ad")
+        Ads.shared.rewarded("rescue") { [weak self] in self?.giveBack(1) }
+    }
 
     /// Returns false if there aren't enough coins (the store opens instead).
     func rescueWithCoins() -> Bool {
         guard Progress.shared.coins >= Self.rescueCoins else { return false }
         withAnimation { Progress.shared.coins -= Self.rescueCoins }
         Sound.shared.play(.coin)
+        Analytics.shared.log("rescue", level: level.index + 1, num: Double(Self.rescueCoins), str: "coins")
         giveBack(3)
         return true
     }
 
-    func giveUp() { withAnimation(.spring) { state = .lost } }
+    func giveUp() {
+        Analytics.shared.log("level_lose", level: level.index + 1, num: Date().timeIntervalSince(startedAt).rounded())
+        withAnimation(.spring) { state = .lost }
+    }
 }

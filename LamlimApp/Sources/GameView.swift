@@ -260,10 +260,14 @@ struct TopBar: View {
 
     /// Uses a booster if you have one; otherwise buys one for `Progress.boosterPrice` coins (or opens the store).
     private func spend(_ key: ReferenceWritableKeyPath<Progress, Int>, _ use: () -> Bool) {
+        let kind = String(describing: key).components(separatedBy: ".").last ?? "booster"
         if progress[keyPath: key] > 0 {
-            if use() { progress[keyPath: key] -= 1 }
+            if use() { progress[keyPath: key] -= 1; Analytics.shared.log("booster", level: model.level.index + 1, num: 0, str: kind) }
         } else if progress.coins >= Progress.boosterPrice {
-            if use() { withAnimation { progress.coins -= Progress.boosterPrice }; Sound.shared.play(.coin) }
+            if use() {
+                withAnimation { progress.coins -= Progress.boosterPrice }; Sound.shared.play(.coin)
+                Analytics.shared.log("booster", level: model.level.index + 1, num: Double(Progress.boosterPrice), str: kind)
+            }
         } else {
             Haptics.fail()
             withAnimation(.spring(response: 0.3)) { Shop.shared.open = true }
@@ -674,10 +678,14 @@ struct BoosterBar: View {
 
     /// Uses a booster if you have one; otherwise buys one for `Progress.boosterPrice` coins (or opens the store).
     private func spend(_ key: ReferenceWritableKeyPath<Progress, Int>, _ use: () -> Bool) {
+        let kind = String(describing: key).components(separatedBy: ".").last ?? "booster"
         if progress[keyPath: key] > 0 {
-            if use() { progress[keyPath: key] -= 1 }
+            if use() { progress[keyPath: key] -= 1; Analytics.shared.log("booster", level: model.level.index + 1, num: 0, str: kind) }
         } else if progress.coins >= Progress.boosterPrice {
-            if use() { withAnimation { progress.coins -= Progress.boosterPrice }; Sound.shared.play(.coin) }
+            if use() {
+                withAnimation { progress.coins -= Progress.boosterPrice }; Sound.shared.play(.coin)
+                Analytics.shared.log("booster", level: model.level.index + 1, num: Double(Progress.boosterPrice), str: kind)
+            }
         } else {
             Haptics.fail()
             withAnimation(.spring(response: 0.3)) { Shop.shared.open = true }
