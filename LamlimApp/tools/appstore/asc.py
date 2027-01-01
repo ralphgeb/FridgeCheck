@@ -155,6 +155,27 @@ def upload_set(loc_id, display, folder):
     print(f"  {display}: {len(ids)} pictures from {folder} {states}")
 
 
+def age_rating(info):
+    """The age rating answers: a cartoon tidy-up game with no violence, no web, no chat, optional ads.
+    Ralph wants the game for 12 and up (not made for young children), so the 13+ override is asked for
+    where the API offers it; each newer answer is tried on its own, as Apple adds and renames them."""
+    d = get(f"/appInfos/{info['id']}/ageRatingDeclaration").get("data")
+    if not d:
+        print("::warning::no age rating declaration to fill"); return
+    def put(attrs):
+        return call("PATCH", f"/ageRatingDeclarations/{d['id']}", {"data": {"type": "ageRatingDeclarations", "id": d["id"], "attributes": attrs}}, soft=True)
+    none = {k: "NONE" for k in ("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "horrorOrFearThemes",
+            "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
+            "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic")}
+    put({**none, "unrestrictedWebAccess": False, "kidsAgeBand": None})
+    for k, v in (("gambling", False), ("lootBox", False), ("gunsOrOtherWeapons", "NONE"), ("advertising", True),
+                 ("messagingAndChat", False), ("userGeneratedContent", False), ("parentalControls", False),
+                 ("ageAssurance", False), ("healthOrWellnessTopics", False), ("ageRatingOverrideV2", "THIRTEEN_PLUS")):
+        put({k: v})
+    a = get(f"/ageRatingDeclarations/{d['id']}")["data"]["attributes"]
+    print("Age rating:", {k: v for k, v in a.items() if v not in (None, "NONE", False)} or "all none")
+
+
 def apply(listing):
     app = app_id()
     # the app as a whole: no third-party content
@@ -165,6 +186,7 @@ def apply(listing):
     call("PATCH", f"/appInfos/{info['id']}", {"data": {"type": "appInfos", "id": info["id"], "relationships": {
         k: rel("appCategories", v) for k, v in c.items()}}}, soft=True)
     print("Category:", c)
+    age_rating(info)
     vid = the_version(app, listing["version"])
     call("PATCH", f"/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"copyright": listing["copyright"]}}}, soft=True)
     wanted = listing["languages"]
