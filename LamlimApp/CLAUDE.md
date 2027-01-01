@@ -6,7 +6,7 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 
 ## Basics
 - SwiftUI, iOS 17, right-to-left Arabic. Fonts: Lalezar (titles) and Baloo Bhaijaan 2 (body), both OFL, in `Sources/Fonts`.
-- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 320 (three new rooms, 2 open baskets + a third by ad, 4 tray spaces + more by ad, the rescue screen, coin store, new music, pinch zoom; before that 319: Ralph's painted rooms, TestFlight-only restart in settings; before that 318: only hand-painted items, 17 kinds; one box of six per kind; curated, tilted, overlapping mess; level 1 tutorial then a hard start).
+- It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 321 (Ralph's painted rooms for all nine, lighter text with no heavy shadows, the LAMLIM/لملم title plate, TestFlight-only level picker in settings; coin packs set up in App Store Connect; before that 320: three new rooms, 2 open baskets + a third by ad, 4 tray spaces + more by ad, the rescue screen, coin store, new music, pinch zoom; before that 319: Ralph's painted rooms, TestFlight-only restart in settings; before that 318: only hand-painted items, 17 kinds; one box of six per kind; curated, tilted, overlapping mess; level 1 tutorial then a hard start).
 - Numbers use Arabic-Indic digits via `ar(n)`.
 
 ## How it looks
@@ -25,7 +25,7 @@ Then the top layer (things for the first boxes): one small thing resting on one 
 `Blockers` works out what lies over what from the pictures' pixels: you can only pick something with nothing lying over it (tapping a buried thing shows "فيه شي فوقه" and a sad face). Every level is played through by `Solver` when it is made, and re-rolled if it can't be won without boosters. Check with the `-check 1 -to 80` launch arguments (prints which levels are won).
 
 ## Rooms
-Nine rooms, five levels each, then they repeat: living 1–5, brother 6–10, sister 11–15, then three drawn by Claude with a Gulf touch (Ralph may paint them later): الديوانية `diwan` 16–20 (floor jalsa, dallah, brass tray), المطبخ `kitchen` 21–25 (zellige, fridge, counter, table and stools), الحوش `courtyard` 26–30 (fountain, palm, Sadu rug, bougainvillea). Then غرفة النوم `bedroom` 31–35 (carved double bed, mandoos), البحر `beach` 36–40 (sea all round, lifeguard tower, umbrella, sandcastle), الحمّام `bathroom` 41–45 (zellige, bubble bath, double vanity, toilet).
+Nine rooms, five levels each, then they repeat: living 1–5, brother 6–10, sister 11–15, then three with a Gulf touch (all nine are now painted by Ralph, `art/sheets/room_<id>.jpg`): الديوانية `diwan` 16–20 (floor jalsa, dallah, brass tray), المطبخ `kitchen` 21–25 (zellige, fridge, counter, table and stools), الحوش `courtyard` 26–30 (fountain, palm, Sadu rug, bougainvillea). Then غرفة النوم `bedroom` 31–35 (carved double bed, mandoos), البحر `beach` 36–40 (sea all round, lifeguard tower, umbrella, sandcastle), الحمّام `bathroom` 41–45 (zellige, bubble bath, double vanity, toilet).
 `room_<id>.json` also lists `blocks`: furniture boxes `{x0,x1,y0,y1,top}`. A thing whose picture would sit mostly behind or under a block is never placed there (cubbies excepted). Split furniture into a seat-height block and a taller back block so things on seats count as visible.
 A smaller room holds fewer kinds: `Level.make` tries the full number of kinds (24 seeds), then one fewer, and so on, up to five fewer, until the solver can win.
 
@@ -33,7 +33,7 @@ A smaller room holds fewer kinds: `Level.make` tries the full number of kinds (2
 - Only 2 baskets start open; the third opens by watching an ad. The tray has 4 open spaces (`Level.trayCap`), and each ad opens one more, up to 7 (`trayMax`).
 - When the tray fills, `RescuePanel` ("الصينية امتلت!") offers 3 things back for 900 coins, 1 for an ad, or give up.
 - `Ads.swift`: a 5-second stand-in ad (`-noads` skips it). There is no real ad SDK yet: put AdMob behind `Ads.shared.rewarded`.
-- `Shop.swift`: StoreKit 2 coin store, 4 consumables `com.ralphgeb.halo.coins500/1200/3500/8000` ($0.99/1.99/4.99/9.99), plus +50 coins for an ad. The products are created in App Store Connect by the "Lamlim – set up the coin packs" workflow (`tools/asc_coins_setup.py`, run by hand with input CREATE).
+- `Shop.swift`: StoreKit 2 coin store, 4 consumables `com.ralphgeb.halo.coins500/1200/3500/8000` ($0.99/1.99/4.99/9.99), plus +50 coins for an ad. The products are created in App Store Connect by the "Lamlim – set up the coin packs" workflow (`tools/asc_coins_setup.py`, run by hand with input CREATE). All four are Ready to Submit: send them for review with the next app version (the first IAPs must go with a version), and the Paid Apps Agreement must be active.
 - `art/coins.py` draws the coin, the four coin heaps and the ad badge.
 - Music (`Sound.swift` `composeTune`): 16 bars at 104 BPM, Ajam then Hijaz, qanun-like plucks, oud bass, darbuka and riq.
 - The room can be pinched to zoom (1–1.7×).
