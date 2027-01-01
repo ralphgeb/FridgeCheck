@@ -5,7 +5,9 @@
 import AppKit
 import CoreText
 
-let W: CGFloat = 1320, H: CGFloat = 2868
+// --ipad: landscape pages, 2752 x 2064 (the 13" iPad size), from iPad screenshots
+let ipad = CommandLine.arguments.contains("--ipad")
+let W: CGFloat = ipad ? 2752 : 1320, H: CGFloat = ipad ? 2064 : 2868
 let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 let app = here.deletingLastPathComponent().deletingLastPathComponent()
 for f in ["Lalezar-Regular.ttf", "BalooBhaijaan2.ttf"] {
@@ -58,7 +60,7 @@ func image(_ path: String) -> CGImage? {
     return i.cgImage(forProposedRect: &r, context: nil, hints: nil)
 }
 
-let args = CommandLine.arguments
+let args = CommandLine.arguments.filter { $0 != "--ipad" }
 guard args.count >= 3 else { print("pages <shots dir> <out dir> [langs]"); exit(1) }
 let shots = args[1], out = args[2]
 let langs = args.count > 3 ? Array(args[3...]) : ["ar", "en"]
@@ -76,7 +78,7 @@ for lang in langs {
         let g = CGGradient(colorsSpace: nil, colors: [color(p.top), color(p.bottom)] as CFArray, locations: [0, 1])!
         ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: H), end: CGPoint(x: 0, y: 0), options: [])
         ctx.saveGState()
-        ctx.translateBy(x: W / 2, y: H - 520)
+        ctx.translateBy(x: W / 2, y: H - (ipad ? 420 : 520))
         for i in 0..<14 {
             ctx.rotate(by: .pi / 7)
             ctx.move(to: .zero); ctx.addLine(to: CGPoint(x: -120, y: 2400)); ctx.addLine(to: CGPoint(x: 120, y: 2400)); ctx.closePath()
@@ -86,19 +88,20 @@ for lang in langs {
         // headline and line under it
         let (t1, t2) = lang == "en" ? p.en : p.ar
         let ink = color(0x3B2314)
-        text(ctx, t1, font: "Lalezar", size: lang == "en" ? 128 : 150, color: color(0xFFFFFF), cx: W / 2, y: H - 300, maxW: W - 120, stroke: ink)
-        text(ctx, t2, font: "Baloo", size: 72, color: ink, cx: W / 2, y: H - 420, maxW: W - 140)
+        text(ctx, t1, font: "Lalezar", size: lang == "en" ? 128 : 150, color: color(0xFFFFFF), cx: W / 2, y: H - (ipad ? 200 : 300), maxW: W - 120, stroke: ink)
+        text(ctx, t2, font: "Baloo", size: 72, color: ink, cx: W / 2, y: H - (ipad ? 310 : 420), maxW: W - 140)
         // the phone: the screenshot with rounded corners, a dark bezel and a soft shadow
-        let sw: CGFloat = 1010, sh = sw * CGFloat(shot.height) / CGFloat(shot.width)
-        let frame = CGRect(x: (W - sw) / 2, y: H - 520 - sh - 20, width: sw, height: sh)
-        let bezel = frame.insetBy(dx: -26, dy: -26)
+        let sw: CGFloat = ipad ? 2000 : 1010, sh = sw * CGFloat(shot.height) / CGFloat(shot.width)
+        let frame = CGRect(x: (W - sw) / 2, y: H - (ipad ? 400 : 520) - sh - 20, width: sw, height: sh)
+        let bezel = frame.insetBy(dx: ipad ? -34 : -26, dy: ipad ? -34 : -26)
+        let (rb, rs): (CGFloat, CGFloat) = ipad ? (80, 50) : (150, 126)
         ctx.saveGState()
         ctx.setShadow(offset: CGSize(width: 0, height: -30), blur: 80, color: CGColor(gray: 0, alpha: 0.35))
-        ctx.addPath(CGPath(roundedRect: bezel, cornerWidth: 150, cornerHeight: 150, transform: nil))
+        ctx.addPath(CGPath(roundedRect: bezel, cornerWidth: rb, cornerHeight: rb, transform: nil))
         ctx.setFillColor(color(0x1C1C1E)); ctx.fillPath()
         ctx.restoreGState()
         ctx.saveGState()
-        ctx.addPath(CGPath(roundedRect: frame, cornerWidth: 126, cornerHeight: 126, transform: nil)); ctx.clip()
+        ctx.addPath(CGPath(roundedRect: frame, cornerWidth: rs, cornerHeight: rs, transform: nil)); ctx.clip()
         ctx.draw(shot, in: frame)
         ctx.restoreGState()
         // painted things peeking from the sides
@@ -107,7 +110,8 @@ for lang in langs {
             let s: CGFloat = 300 / CGFloat(max(im.width, im.height))
             let w = CGFloat(im.width) * s, h = CGFloat(im.height) * s
             let left = i % 2 == 0
-            let r = CGRect(x: left ? 10 : W - w - 10, y: H - 760 - CGFloat(i) * 820, width: w, height: h)
+            let r = ipad ? CGRect(x: left ? 30 : W - w - 30, y: H - 900 - CGFloat(i) * 700, width: w, height: h)
+                         : CGRect(x: left ? 10 : W - w - 10, y: H - 760 - CGFloat(i) * 820, width: w, height: h)
             ctx.saveGState()
             ctx.translateBy(x: r.midX, y: r.midY); ctx.rotate(by: left ? 0.2 : -0.2); ctx.translateBy(x: -r.midX, y: -r.midY)
             ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: CGColor(gray: 0, alpha: 0.3))

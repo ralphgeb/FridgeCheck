@@ -13,7 +13,8 @@ xcrun simctl boot $SIM 2>/dev/null || true
 xcrun simctl bootstatus $SIM -b > /dev/null
 xcrun simctl status_bar $SIM override --time 08:30 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 xcrun simctl install $SIM build/dd/Build/Products/Debug-iphonesimulator/Lamlim.app
-mkdir -p screens
+OUT=${OUT:-screens}   # SIM=<iPad> OUT=screens/ipad ROTATE=270 for iPad pages (the simulator saves landscape sideways)
+mkdir -p $OUT
 typeset -A ARGS
 typeset -A WAIT
 ARGS=(
@@ -63,6 +64,7 @@ for n in $NAMES; do
   # the first level in each room slides across the room first
   [[ $b == level<-> ]] && W=5.5
   sleep $(( W * ${SLOW:-1} ))
-  xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
+  xcrun simctl io $SIM screenshot $OUT/$n.png > /dev/null 2>&1
+  [[ -n $ROTATE ]] && sips -r $ROTATE $OUT/$n.png > /dev/null
   echo "shot $n"
 done

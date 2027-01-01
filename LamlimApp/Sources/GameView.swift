@@ -50,13 +50,14 @@ struct GameScreen: View {
                     }
                 }
                 .clipped()
-                VStack(spacing: 14) {
-                    Spacer()
+                VStack(spacing: 18) {
                     TrayView(model: model).padding(.horizontal, 10)
                     BasketsRow(model: model).padding(.horizontal, 8)
-                    Spacer()
                 }
-                .frame(width: 440)
+                .frame(width: 400)
+                .scaleEffect(1.35)       // phone-sized pieces, drawn larger on the iPad
+                .frame(maxHeight: .infinity)
+                .frame(width: 560)
                 .background(
                     LinearGradient(colors: [Color(hex: 0xF3E3C8), Color(hex: 0xE2C9A0)], startPoint: .top, endPoint: .bottom)
                         .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0x8A5A2B).opacity(0.35)).frame(width: 3) }
