@@ -69,13 +69,13 @@ struct Level {
     /// one that can be won without boosters turns up.
     @MainActor static func make(_ index: Int) -> Level {
         // a smaller room holds less: if no layout can be won, try again with one kind fewer
-        for fewer in 0...5 {
-            for salt in 0..<(fewer == 0 ? 24 : 12) {
+        for fewer in 0...7 {
+            for salt in 0..<(fewer == 0 ? 24 : 16) {
                 let l = generate(index, salt: UInt64(salt + fewer * 100), fewer: fewer)
                 if LevelCheck.play(l).0 { return l }
             }
         }
-        return generate(index, salt: 0, fewer: 5)
+        return generate(index, salt: 0, fewer: 7)
     }
 
     @MainActor static func generate(_ index: Int, salt: UInt64, fewer: Int = 0) -> Level {
@@ -468,8 +468,8 @@ enum Blockers {
                 guard fj.insetBy(dx: -fj.width * 0.2, dy: -fj.height * 0.2).intersects(fi), !mine.isEmpty else { continue }
                 let aj = ArtStore.shared.item(items[j].art)
                 let covered = mine.filter { p in aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip, tilt: items[j].tilt) }.count
-                // any visible overlap counts (a sliver at the very edge aside): if you can see it lying on top, it blocks
-                if covered >= max(2, Int(CGFloat(mine.count) * 0.025)) { over.append(j) }
+                // any clear overlap counts (a sliver at the very edge aside): if you can see it lying on top, it blocks
+                if covered >= max(3, Int(CGFloat(mine.count) * 0.06)) { over.append(j) }
             }
             return over
         }
