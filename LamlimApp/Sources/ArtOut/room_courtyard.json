@@ -1,5 +1,5 @@
 {
- "itemScale": 1.12,
+ "itemScale": 1.4,
  "w": 760,
  "h": 852,
  "zoom": 2.0,
@@ -155,6 +155,20 @@
    "z": 0,
    "w": 0.8,
    "axis": "y",
+   "rows": 1,
+   "maxW": 0,
+   "maxH": 0,
+   "small": false
+  },
+  {
+   "name": "floorE",
+   "x0": 244,
+   "x1": 300,
+   "y0": 140,
+   "y1": 168,
+   "z": 0,
+   "w": 0.5,
+   "axis": "x",
    "rows": 1,
    "maxW": 0,
    "maxH": 0,

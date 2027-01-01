@@ -14,7 +14,7 @@ permissions:
 jobs:
   screens:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: LamlimApp
@@ -52,14 +52,14 @@ jobs:
 
       - name: Photograph
         run: |
-          N=""; for i in $(seq 1 45); do N="$N level$i"; done
+          N=""; for i in $(seq 1 50); do N="$N level$i"; done
           # the CI simulator is much slower than a Mac: wait longer for each screen
           SLOW=4 zsh tools/shots.sh $N home settings rescue store unlocked
 
       - name: Check every level can be won
         run: |
           mkdir -p screens/ci
-          timeout 1500 xcrun simctl launch --console-pty --terminate-running-process "$SIM" com.ralphgeb.halo -check 1 -to 45 2>&1 \
+          timeout 1500 xcrun simctl launch --console-pty --terminate-running-process "$SIM" com.ralphgeb.halo -check 1 -to 50 2>&1 \
             | grep -E "^LEVEL|^LOST" | tee screens/ci/check.txt || true
 
       - name: Contact sheets
@@ -70,7 +70,8 @@ jobs:
           swift ../tools/sheet.swift ci/levels01-10.jpg 5 $(L 1 10)
           swift ../tools/sheet.swift ci/levels11-20.jpg 5 $(L 11 20)
           swift ../tools/sheet.swift ci/levels21-30.jpg 5 $(L 21 30)
-          swift ../tools/sheet.swift ci/levels31-45.jpg 5 $(L 31 45)
+          swift ../tools/sheet.swift ci/levels31-40.jpg 5 $(L 31 40)
+          swift ../tools/sheet.swift ci/levels41-50.jpg 5 $(L 41 50)
           swift ../tools/sheet.swift ci/screens.jpg 5 home.png settings.png rescue.png store.png unlocked.png
           for f in ci/*.jpg; do sips -Z 2400 -s formatOptions 70 $f --out $f > /dev/null; done
           ls -la ci

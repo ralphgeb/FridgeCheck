@@ -72,7 +72,18 @@ struct Surface: Decodable {
 }
 
 /// Solid furniture (world box): nothing may be left behind or under it, where the flat room picture would show it on top.
-struct Block: Decodable { let x0, x1, y0, y1, top: CGFloat }
+/// Furniture as a box; `bottom` > 0 for things held up in the air (an umbrella's canopy, a wall shelf).
+struct Block: Decodable {
+    let x0, x1, y0, y1, top: CGFloat
+    var bottom: CGFloat = 0
+    enum CodingKeys: String, CodingKey { case x0, x1, y0, y1, top, bottom }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        x0 = try c.decode(CGFloat.self, forKey: .x0); x1 = try c.decode(CGFloat.self, forKey: .x1)
+        y0 = try c.decode(CGFloat.self, forKey: .y0); y1 = try c.decode(CGFloat.self, forKey: .y1)
+        top = try c.decode(CGFloat.self, forKey: .top); bottom = try c.decodeIfPresent(CGFloat.self, forKey: .bottom) ?? 0
+    }
+}
 
 /// A room picture and the flat surfaces in it that things can rest on.
 struct RoomArtInfo: Decodable {

@@ -149,6 +149,9 @@ struct Level {
         // flat thing (a game on a blanket), or tucked partly behind a neighbour. Never piles three high.
         func radius(_ art: ItemArt) -> CGFloat { length(art) / 2 }
         let floorOnly: Set<String> = ["plant", "shoes", "slippers", "packs"]
+        // things that look silly on a bed, pillow or sofa seat
+        let notSoft: Set<String> = ["appliance", "utensil", "bowl", "cleaning", "food", "pastry", "juice", "soap", "plant"]
+        func softSpot(_ S: Surface) -> Bool { ["bed", "pillow", "seat", "sofa", "seatL", "seatR", "back"].contains(S.name) }
         func fits(_ S: Surface, _ art: ItemArt) -> Bool {
             if S.maxW > 0 && art.size.width * k > S.maxW { return false }
             if S.maxH > 0 && art.size.height * k > S.maxH { return false }
@@ -178,7 +181,7 @@ struct Level {
         }
         let blockHulls = info.blocks.map { b -> [CGPoint] in
             var pts: [CGPoint] = []
-            for x in [b.x0, b.x1] { for y in [b.y0, b.y1] { for z in [0, b.top] { pts.append(info.picture(x: x, y: y, z: z)) } } }
+            for x in [b.x0, b.x1] { for y in [b.y0, b.y1] { for z in [b.bottom, b.top] { pts.append(info.picture(x: x, y: y, z: z)) } } }
             return hull(pts)
         }
         func inside(_ p: CGPoint, _ h: [CGPoint]) -> Bool {
@@ -214,6 +217,7 @@ struct Level {
                 guard fits(S, art) else { continue }
                 // big standing things live on the floor (a plant on the sofa cushion looks wrong)
                 if floorOnly.contains(kind) && S.z > 8 { continue }
+                if notSoft.contains(kind) && softSpot(S) { continue }
                 if S.maxW > 0 && placed.contains(where: { $0.spot == si }) { continue }
                 let m: CGFloat = S.small || S.maxW > 0 ? 0 : min(r * 0.5, 6)
                 let p = P3(x: S.x0 + m + rand() * max(0, S.x1 - S.x0 - 2 * m),
@@ -245,11 +249,11 @@ struct Level {
 
         var left: [(String, String)] = []
         // the bottom layer: the things for the last boxes, each in the most open place
-        let firstCount = d == 0 ? wanted.count : Int(CGFloat(wanted.count) * 0.55)
+        let firstCount = d == 0 ? wanted.count : Int(CGFloat(wanted.count) * 0.5)
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            if let (p, si) = openPlace(art, w.0, overlap: 0.5, nestle: d == 0 ? -0.2 : 0.05) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.7, nestle: d == 0 ? -0.2 : 0.3) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             } else {
                 left.append(w)
@@ -262,8 +266,8 @@ struct Level {
             let bases = placed.indices.filter { b in
                 let a = store.item(placed[b].art), S = info.surfaces[placed[b].spot]
                 // only on something flat and bigger than itself (a game can go on a blanket, never a blanket on a game)
-                return a.thickness > 0 && a.size.width >= art.size.width * 1.15 && (stackTop[b] ?? 0) == 0
-                    && placed[b].level == 0 && !S.small && S.maxW == 0
+                return a.thickness > 0 && a.size.width >= art.size.width * 0.95 && (stackTop[b] ?? 0) == 0
+                    && placed[b].level < 2 && !S.small && S.maxW == 0
             }
             if !bases.isEmpty && rand() < 0.85 {
                 let b = bases[Int(rng.next() % UInt64(bases.count))]
@@ -275,12 +279,12 @@ struct Level {
                 p.z += ba.thickness * k
                 if inBand(p, art) {
                     stackTop[b] = 1
-                    placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: b, level: 1, root: base.root, spot: base.spot, tilt: tiltFor(w.0)))
+                    placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: b, level: base.level + 1, root: base.root, spot: base.spot, tilt: tiltFor(w.0)))
                     continue
                 }
             }
             // tucked in among the others, overlapping a neighbour a little so one hides part of the other
-            if let (p, si) = openPlace(art, w.0, overlap: 0.9, nestle: 0.3) {
+            if let (p, si) = openPlace(art, w.0, overlap: 1.3, nestle: 0.8) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             }
             // otherwise it's left out (its box only asks for what's there)
