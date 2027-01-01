@@ -1,0 +1,41 @@
+{
+ "version": "4.1",
+ "build": "323",
+ "copyright": "2027 Ralph Gebara",
+ "category": {
+  "primaryCategory": "GAMES",
+  "primarySubcategoryOne": "GAMES_PUZZLE",
+  "primarySubcategoryTwo": "GAMES_FAMILY"
+ },
+ "reviewNotes": "Lamlim is a tidy-up puzzle game with no accounts or sign-in. Tap things in the room to send them to their boxes; if the tray fills up, the level is lost. Rewarded ads (Google AdMob, test ads in TestFlight) are optional and only shown when the player chooses a reward. Coins can be bought with four consumable in-app purchases (com.ralphgeb.halo.coins500/1200/3500/8000). This App Store record was used for an earlier app (Halo); it is now Lamlim.",
+ "languages": {
+  "ar-SA": {
+   "name": "لملم: رتّب الغرفة",
+   "subtitle": "رتّب الفوضى واملأ السلال",
+   "privacyPolicyUrl": "https://halopro.xyz/lamlim/privacy/",
+   "promotionalText": "عشر غرف مرسومة باليد مليانة أغراض، من الديوانية للبحر. اضغط، رتّب، ولملم!",
+   "description": "لملم! الغرفة مقلوبة فوق تحت، والأغراض في كل مكان: على الكنبة، تحت الطاولة، فوق السرير وفي كل زاوية. مهمتك ترتّبها.\n\nاضغط على أي غرض ويطير لسلّته: الأكواب مع الأكواب، الجوارب مع الجوارب، الريموتات مع الريموتات. بس انتبه! الأغراض اللي ما لها سلة مفتوحة تروح للصينية، وإذا امتلت الصينية تخسر. فكّر قبل لا تضغط، ودوّر تحت الكوم عشان تطلّع اللي تحتاجه.\n\n• عشر غرف مرسومة باليد بلمسة عربية: الديوانية، الليوان، الحوش مع النافورة والنخلة، المطبخ، غرف النوم، الحمّام، وحتى البحر\n• غرف مليانة أغراض: أكثر من ٤٠ نوع، من الدلال والصواني إلى البيجامات والعصائر والهوديات\n• كل مرحلة في غرفة جديدة، والمراحل تكمّل بلا نهاية\n• مساعدات إذا علقت: تراجع، مغناطيس، ومكان زيادة في الصينية\n• موسيقى هادية وأصوات لطيفة\n• بالعربي وبالإنجليزي، وتقدر تغيّر اللغة من الإعدادات\n• ما تحتاج إنترنت عشان تلعب\n\nاللعبة مجانية. فيها إعلانات اختيارية تشوفها بس إذا تبي جائزة، وتقدر تشتري عملات من داخل اللعبة.\n\nسياسة الخصوصية: https://halopro.xyz/lamlim/privacy/",
+   "keywords": "ترتيب,تنظيف,غرفة,ألغاز,فرز,ديوانية,مجلس,سلة,أغراض,تحدي,هادئة,عربية,بيت,فوضى,تنظيم",
+   "whatsNew": "لملم! لعبة ترتيب جديدة بعشر غرف مرسومة باليد.",
+   "supportUrl": "https://halopro.xyz/lamlim/",
+   "marketingUrl": "https://halopro.xyz/",
+   "screenshots": {
+    "APP_IPHONE_67": "pages/ar"
+   }
+  },
+  "en-US": {
+   "name": "Lamlim: Tidy Up the Room",
+   "subtitle": "Sort the mess, fill the boxes",
+   "privacyPolicyUrl": "https://halopro.xyz/lamlim/privacy/",
+   "promotionalText": "Ten hand-painted rooms packed with stuff, from a Kuwaiti diwaniya to the beach. Tap, sort and tidy up!",
+   "description": "Lamlim! The room is a mess, and there are things everywhere: on the sofa, under the table, on the bed and in every corner. Your job is to tidy it up.\n\nTap a thing and it flies to its box: mugs with mugs, socks with socks, remotes with remotes. But careful! Anything without an open box goes to the tray, and if the tray fills up, you lose. Think before you tap, and dig through the heaps to find what you need.\n\n• Ten hand-painted rooms with an Arabic touch: a Kuwaiti diwaniya, a liwan, a courtyard with a fountain and a palm, a kitchen, bedrooms, a bathroom and even the beach\n• Rooms packed with stuff: over 40 kinds of things, from dallahs and brass trays to pyjamas, juices and hoodies\n• Every level is in a new room, and the levels never end\n• Boosters when you're stuck: undo, a magnet and an extra tray space\n• Calm music and gentle sounds\n• In Arabic and English: switch any time in Settings\n• No internet needed to play\n\nLamlim is free. It has optional ads that you only watch when you want a reward, and coins you can buy in the game.\n\nPrivacy policy: https://halopro.xyz/lamlim/privacy/",
+   "keywords": "tidy,clean,room,sort,organize,puzzle,match,declutter,cozy,arabic,majlis,boxes,mess,relax,home",
+   "whatsNew": "Meet Lamlim: a brand new tidy-up game with ten hand-painted rooms.",
+   "supportUrl": "https://halopro.xyz/lamlim/",
+   "marketingUrl": "https://halopro.xyz/",
+   "screenshots": {
+    "APP_IPHONE_67": "pages/en"
+   }
+  }
+ }
+}

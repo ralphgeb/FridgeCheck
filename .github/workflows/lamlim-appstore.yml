@@ -1,0 +1,100 @@
+name: "Lamlim – App Store listing"
+
+# step "show":  prints what the App Store listing holds now (changes nothing).
+# step "pages": builds Lamlim, photographs it in Arabic and English, makes the App Store pages
+#               (tools/appstore/pages.swift) and commits them to LamlimApp/tools/appstore/pages/.
+# step "apply": writes tools/appstore/listing.json to App Store Connect: names, texts, keywords, category,
+#               the committed pages, review notes, the build. Never submits for review.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: show, pages or apply
+        required: true
+        default: show
+
+permissions:
+  contents: write
+
+jobs:
+  api:
+    if: ${{ github.event.inputs.step != 'pages' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyjwt[crypto]==2.9.0" requests==2.32.3
+      - name: App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        working-directory: LamlimApp/tools/appstore
+        run: |
+          if [ "${{ github.event.inputs.step }}" = "apply" ]; then python3 asc.py apply listing.json; fi
+          python3 asc.py show
+
+  pages:
+    if: ${{ github.event.inputs.step == 'pages' }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: LamlimApp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest released Xcode
+        run: |
+          best=""; bestv=0
+          for x in $(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE "beta|rc|preview"); do
+            v=$(DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version 2>/dev/null | awk 'NR==1{print $2}')
+            n=$(echo "$v" | awk -F. '{printf "%d%03d%03d", $1, $2, $3}')
+            if [ -n "$v" ] && [ "$n" -gt "$bestv" ]; then best=$x; bestv=$n; fi
+          done
+          if [ -n "$best" ]; then sudo xcode-select -s "$best/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Make an iPhone simulator
+        run: |
+          brew install xcodegen
+          xcrun simctl list runtimes -j | python3 -c "
+          import json,sys
+          r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]
+          r.sort(key=lambda x:([int(p) for p in x['version'].split('.')], 'iPhone' not in x['identifier']), reverse=True)
+          print('\\n'.join(x['identifier'] for x in r))" > /tmp/runtimes.txt
+          cat /tmp/runtimes.txt
+          UDID=""
+          for TYPE in iPhone-18-Pro iPhone-17-Pro iPhone-16-Pro; do
+            while read -r RT; do
+              UDID=$(xcrun simctl create lamlim "com.apple.CoreSimulator.SimDeviceType.$TYPE" "$RT" 2>/dev/null) && { echo "$TYPE on $RT"; break 2; }
+            done < /tmp/runtimes.txt
+          done
+          [ -n "$UDID" ] || { echo "no simulator"; exit 1; }
+          echo "SIM=$UDID" >> $GITHUB_ENV
+
+      - name: Photograph (Arabic and English)
+        run: |
+          N=""; for s in hero level3 play level8 level10 level6; do N="$N $s ${s}_en"; done
+          SLOW=4 zsh tools/shots.sh $N
+          ls -la screens
+
+      - name: Make the pages
+        run: |
+          swiftc -O -o /tmp/pages tools/appstore/pages.swift
+          /tmp/pages screens tools/appstore/pages ar en
+          mkdir -p tools/appstore/pages/preview
+          swift tools/sheet.swift tools/appstore/pages/preview/ar.jpg 6 tools/appstore/pages/ar/*.png
+          swift tools/sheet.swift tools/appstore/pages/preview/en.jpg 6 tools/appstore/pages/en/*.png
+          for f in tools/appstore/pages/preview/*.jpg; do sips -Z 2400 -s formatOptions 75 $f --out $f > /dev/null; done
+          ls -la tools/appstore/pages/*
+
+      - name: Commit the pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -f tools/appstore/pages
+          git commit -m "Lamlim: App Store pages [skip ci]" || exit 0
+          for i in 1 2 3 4; do git pull --no-rebase --no-edit origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
