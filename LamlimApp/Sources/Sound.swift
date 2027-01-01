@@ -107,6 +107,11 @@ final class Sound {
         musicPlaying = false
         players.last?.stop()
     }
+    /// Quiet while an ad plays, then back to where it was.
+    func pauseMusic(_ pause: Bool) {
+        guard let p = players.last else { return }
+        if pause { p.pause() } else if musicPlaying { p.play() }
+    }
     private func loop(_ b: AVAudioPCMBuffer, on p: AVAudioPlayerNode) {
         guard ready() else { return }
         p.stop()

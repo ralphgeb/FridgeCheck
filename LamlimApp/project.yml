@@ -13,12 +13,23 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    from: 12.0.0
+  GoogleUserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
+    from: 3.0.0
 targets:
   Lamlim:
     type: application
     platform: iOS
     sources:
       - Sources
+    dependencies:
+      - package: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
+        product: UserMessagingPlatform
     info:
       path: Sources/Info.plist
       properties:
@@ -39,6 +50,9 @@ targets:
           - BalooBhaijaan2.ttf
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.puzzle-games
+        GADApplicationIdentifier: ca-app-pub-2191867800888189~6748462784
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
     settings:
       base:
         # Same App Store Connect record as Amble/Halo (Ralph chose to reuse it for the game).

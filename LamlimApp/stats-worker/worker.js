@@ -43,6 +43,8 @@ async function collect(req, env) {
       str(e.l, 4), str(e.r, 4) || country, str(e.d, 24), str(e.o, 12), e.x ? 1 : 0));
   }
   if (rows.length) await env.DB.batch(rows);
+  // keep two years at most (the privacy policy promises it); cheap thanks to the day index, and only now and then
+  if (Math.random() < 0.01) await env.DB.prepare("DELETE FROM events WHERE day < date('now','-730 days')").run();
   return json({ ok: true, saved: rows.length });
 }
 

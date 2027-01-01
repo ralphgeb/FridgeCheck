@@ -1,29 +1,158 @@
 import SwiftUI
+import GoogleMobileAds
+import UserMessagingPlatform
 
-/// Rewarded ads. There is no ad network in the app yet: this shows a stand-in "ad" for a few seconds and then gives the
-/// reward, so the whole flow (lock → watch → reward) can be played and tested. Swap `present` for a real rewarded ad
-/// (AdMob or similar) once there is an ad account; everything else calls `Ads.shared.rewarded { ... }`.
+/// Rewarded ads through Google AdMob, one ad unit per placement so the dashboard and AdMob show which one earns.
+/// Xcode and TestFlight copies always get Google's test ads (tapping your own live ads can get the account banned).
+/// The stand-in countdown below is only for the simulator screenshots (`-ad`) and when no ad can be had.
 @MainActor
-final class Ads: ObservableObject {
+final class Ads: NSObject, ObservableObject, FullScreenContentDelegate {
     static let shared = Ads()
 
+    /// Lamlim is made for children: ads are tagged child-directed (no personalisation, family-safe ads only).
+    /// Set to false only if the game is not aimed at under-13s; then the consent form (UMP) is shown where the law needs it.
+    static let forKids = true
+
+    static let appID = "ca-app-pub-2191867800888189~6748462784"
+    static let units: [String: String] = [
+        "rescue": "ca-app-pub-2191867800888189/7420691257",
+        "tray_space": "ca-app-pub-2191867800888189/4331493484",
+        "basket": "ca-app-pub-2191867800888189/7079635274",
+        "coins": "ca-app-pub-2191867800888189/5724466207",
+    ]
+    static let testUnit = "ca-app-pub-3940256099942544/1712485313"   // Google's test rewarded ad
+
+    static let useTestAds: Bool = {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }()
+    static var stubOnly: Bool {
+        let a = Demo.args
+        return a.contains("-ad") || a.contains("-check") || a.contains("-dump") || a.contains("-autoplay")
+    }
+
     struct Showing: Identifiable { let id = UUID(); let reward: () -> Void }
-    @Published var showing: Showing?
+    @Published var showing: Showing?        // the stand-in
+    @Published var noAd = false             // "no ad right now" note
     private var placement = "other"
+    private var started = false
+    private var loaded: [String: RewardedAd] = [:]
+    private var loading: Set<String> = []
+    private var pendingReward: (() -> Void)?
+    private var earned = false
+
+    private func unit(_ placement: String) -> String { Self.useTestAds ? Self.testUnit : (Self.units[placement] ?? Self.units["coins"]!) }
+
+    /// Called once at launch: consent (if needed), then the SDK, then the first ads are loaded.
+    func start() {
+        guard !started, !Self.stubOnly, !Demo.args.contains("-noads") else { return }
+        started = true
+        let cfg = MobileAds.shared.requestConfiguration
+        cfg.maxAdContentRating = .general
+        if Self.forKids {
+            cfg.tagForChildDirectedTreatment = true
+            cfg.tagForUnderAgeOfConsent = true
+            begin()
+        } else {
+            let params = RequestParameters()
+            ConsentInformation.shared.requestConsentInfoUpdate(with: params) { [weak self] _ in
+                Task { @MainActor in
+                    ConsentForm.loadAndPresentIfRequired(from: Self.topController()) { _ in
+                        Task { @MainActor in self?.begin() }
+                    }
+                }
+            }
+        }
+    }
+
+    private func begin() {
+        if !Self.forKids && !ConsentInformation.shared.canRequestAds { return }
+        MobileAds.shared.start { _ in }
+        for p in ["rescue", "tray_space", "basket", "coins"] { load(p) }
+    }
+
+    private func load(_ placement: String) {
+        let key = Self.useTestAds ? "test" : placement
+        guard loaded[key] == nil, !loading.contains(key) else { return }
+        loading.insert(key)
+        let request = Request()
+        let extras = Extras(); extras.additionalParameters = ["npa": "1"]   // never personalised
+        request.register(extras)
+        RewardedAd.load(with: unit(placement), request: request) { [weak self] ad, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.loading.remove(key)
+                if let ad { ad.fullScreenContentDelegate = self; self.loaded[key] = ad }
+            }
+        }
+    }
 
     /// Shows an ad; `reward` runs only if it was watched to the end.
     func rewarded(_ placement: String = "other", _ reward: @escaping () -> Void) {
         Analytics.shared.log("ad_start", str: placement)
         self.placement = placement
         if Demo.args.contains("-noads") { reward(); return }
-        withAnimation(.easeOut(duration: 0.2)) { showing = Showing(reward: reward) }
+        if Self.stubOnly { withAnimation(.easeOut(duration: 0.2)) { showing = Showing(reward: reward) }; return }
+        let key = Self.useTestAds ? "test" : placement
+        guard let ad = loaded.removeValue(forKey: key) else {
+            Analytics.shared.log("ad_done", num: 0, str: placement + ":none")
+            load(placement)
+            withAnimation { noAd = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { withAnimation { self.noAd = false } }
+            return
+        }
+        pendingReward = reward; earned = false
+        Sound.shared.pauseMusic(true)
+        ad.present(from: Self.topController()) { [weak self] in
+            Task { @MainActor in self?.earned = true }
+        }
     }
 
+    nonisolated func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        Task { @MainActor in self.done() }
+    }
+    nonisolated func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        Task { @MainActor in self.done() }
+    }
+    private func done() {
+        Sound.shared.pauseMusic(false)
+        Analytics.shared.log("ad_done", num: earned ? 1 : 0, str: placement)
+        if earned { pendingReward?() }
+        pendingReward = nil; earned = false
+        load(placement)
+    }
+
+    /// The stand-in finishing (screenshots only).
     func finish(watched: Bool) {
         let s = showing
         withAnimation(.easeIn(duration: 0.2)) { showing = nil }
         Analytics.shared.log("ad_done", num: watched ? 1 : 0, str: placement)
         if watched { s?.reward() }
+    }
+
+    static func topController() -> UIViewController {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        var vc = scene?.windows.first(where: \.isKeyWindow)?.rootViewController ?? scene?.windows.first?.rootViewController ?? UIViewController()
+        while let p = vc.presentedViewController { vc = p }
+        return vc
+    }
+}
+
+/// "No ad right now": a small note when none could be loaded (no internet, or none to show).
+struct NoAdNote: View {
+    @ObservedObject var ads = Ads.shared
+    var body: some View {
+        if ads.noAd {
+            Text(t("ما في إعلان الحين، جرّب بعد شوي", "No ad right now, try again soon"))
+                .font(Theme.body(16, .heavy)).foregroundStyle(.white)
+                .padding(.horizontal, 18).padding(.vertical, 10)
+                .background(Capsule().fill(.black.opacity(0.75)))
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .allowsHitTesting(false)
+        }
     }
 }
 

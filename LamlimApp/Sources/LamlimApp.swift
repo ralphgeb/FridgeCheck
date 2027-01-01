@@ -19,7 +19,7 @@ struct LangRoot: View {
             .statusBarHidden()
             .id(lang)
             .onChange(of: phase, initial: true) { _, p in
-                if p == .active { Analytics.shared.began() } else if p == .background { Analytics.shared.ended() }
+                if p == .active { Analytics.shared.began(); Ads.shared.start() } else if p == .background { Analytics.shared.ended() }
             }
     }
 }
@@ -43,6 +43,7 @@ struct Root: View {
             }
             if shop.open { CoinStore().transition(.opacity.combined(with: .scale(scale: 0.92))).zIndex(50) }
             AdOverlay().zIndex(60)
+            NoAdNote().zIndex(61)
         }
         .onAppear {
             if Demo.args.contains("-store") { shop.open = true }
