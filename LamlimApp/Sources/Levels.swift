@@ -210,9 +210,9 @@ struct Level {
                 // things of a kind are spread around the room, not lined up together
                 var apart: CGFloat = 1
                 for q in placed where q.cat == kind { apart = min(apart, hypot(q.p.x - p.x, q.p.y - p.y) / 90) }
-                // a nice mess: things gather in heaps, each one partly over its neighbour (about `nestle` of its size),
-                // rather than spread out evenly like a shop shelf
-                let score = -abs(min(gap, 1.5) + nestle) + apart * 0.9
+                // the most open place wins, but `nestle` lets things sit that much closer (overlapping a little),
+                // so the room fills up like a real mess while most things still show
+                let score = min(gap, 1.5 - nestle) + apart * 1.2
                 if best == nil || score > best!.3 { best = (p, si, gap, score) }
             }
             guard let b = best, b.2 >= -overlap else { return nil }
@@ -232,7 +232,7 @@ struct Level {
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            if let (p, si) = openPlace(art, w.0, overlap: 0.6, nestle: d == 0 ? -0.2 : 0.25) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.5, nestle: d == 0 ? -0.2 : 0.05) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             } else {
                 left.append(w)
@@ -263,7 +263,7 @@ struct Level {
                 }
             }
             // tucked in among the others, overlapping a neighbour a little so one hides part of the other
-            if let (p, si) = openPlace(art, w.0, overlap: 1.0, nestle: 0.5) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.9, nestle: 0.3) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             }
             // otherwise it's left out (its box only asks for what's there)

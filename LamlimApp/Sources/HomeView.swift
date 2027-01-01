@@ -92,14 +92,14 @@ struct GameLogo: View {
     var body: some View {
         ZStack(alignment: .top) {
             MajlisCushion()
-                .frame(width: 300, height: 104)
+                .frame(width: 316, height: 100)
                 .overlay(alignment: .top) { BubbleText(text: "LAMLIM", font: .system(size: 50, weight: .black, design: .rounded),
                                       fill: [.white, Color(hex: 0xE3F1FF)], outline: 6).padding(.top, 12) }
-                .padding(.top, 118)
-            BubbleText(text: "لملم", font: Theme.display(128),
+                .padding(.top, 150)
+            BubbleText(text: "لملم", font: Theme.display(120),
                        fill: [Color(hex: 0xFFF27A), Color(hex: 0xFFD21F), Color(hex: 0xFFA800)], outline: 7)
         }
-        .frame(height: 240)
+        .frame(height: 262)
     }
 }
 
