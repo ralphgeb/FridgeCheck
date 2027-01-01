@@ -209,9 +209,10 @@ struct Level {
         }
         // the most open place for this thing; nil if it would overlap its neighbours by more than `overlap` (0...1 of its size)
         func openPlace(_ art: ItemArt, _ kind: String, overlap: CGFloat, nestle: CGFloat) -> (P3, Int)? {
+            // `nestle` is how far into its neighbours a thing likes to sit: 0 touching, 0.5 half over one (a heap)
             let r = radius(art)
             var best: (P3, Int, CGFloat, CGFloat)? = nil
-            for _ in 0..<28 {
+            for _ in 0..<40 {
                 let si = pickSurface()
                 let S = info.surfaces[si]
                 guard fits(S, art) else { continue }
@@ -233,7 +234,8 @@ struct Level {
                 for q in placed where q.cat == kind { apart = min(apart, hypot(q.p.x - p.x, q.p.y - p.y) / 90) }
                 // the most open place wins, but `nestle` lets things sit that much closer (overlapping a little),
                 // so the room fills up like a real mess while most things still show
-                let score = min(gap, 1.5 - nestle) + apart * 1.2
+                let open = gap == .infinity ? 1.5 : gap
+                let score = -abs(open + nestle) * 1.5 + apart * 0.8
                 if best == nil || score > best!.3 { best = (p, si, gap, score) }
             }
             guard let b = best, b.2 >= -overlap else { return nil }
@@ -253,7 +255,7 @@ struct Level {
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            if let (p, si) = openPlace(art, w.0, overlap: 0.7, nestle: d == 0 ? -0.2 : 0.3) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.6, nestle: d == 0 ? -0.3 : 0.1) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             } else {
                 left.append(w)
@@ -266,6 +268,8 @@ struct Level {
             let bases = placed.indices.filter { b in
                 let a = store.item(placed[b].art), S = info.surfaces[placed[b].spot]
                 // only on something flat and bigger than itself (a game can go on a blanket, never a blanket on a game)
+                if floorOnly.contains(w.0) && S.z > 8 { return false }
+                if notSoft.contains(w.0) && softSpot(S) { return false }
                 return a.thickness > 0 && a.size.width >= art.size.width * 0.95 && (stackTop[b] ?? 0) == 0
                     && placed[b].level < 2 && !S.small && S.maxW == 0
             }
@@ -284,7 +288,7 @@ struct Level {
                 }
             }
             // tucked in among the others, overlapping a neighbour a little so one hides part of the other
-            if let (p, si) = openPlace(art, w.0, overlap: 1.3, nestle: 0.8) {
+            if let (p, si) = openPlace(art, w.0, overlap: 1.1, nestle: 0.55) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             }
             // otherwise it's left out (its box only asks for what's there)
