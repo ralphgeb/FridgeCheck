@@ -75,7 +75,7 @@ struct HomeView: View {
 
             if let g = gift { GiftPopup(amount: g) { withAnimation { gift = nil } } }
         }
-        .sheet(isPresented: $settings) { SettingsSheet().presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $settings) { SettingsSheet().presentationDetents([.large]) }
         .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { bob = true } }
     }
 }
