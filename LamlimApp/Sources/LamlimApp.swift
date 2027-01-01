@@ -35,6 +35,7 @@ struct Root: View {
             switch screen {
             case .home:
                 HomeView(onPlay: { play($0) }).transition(.opacity)
+                    .onAppear { Level.prepare(Progress.shared.level) }
             case .game(let lv, let a):
                 GameScreen(model: Demo.model(for: lv), onHome: { go(.home) },
                            onNext: { play(Progress.shared.level) }, onRetry: { play(lv) })

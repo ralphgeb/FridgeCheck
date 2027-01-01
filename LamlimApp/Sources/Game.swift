@@ -255,6 +255,7 @@ final class GameModel: ObservableObject {
         Analytics.shared.log("level_win", level: level.index + 1, num: Date().timeIntervalSince(startedAt).rounded(), str: "\(starsEarned)")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             self.reward = Progress.shared.finish(level: self.level.index, stars: self.starsEarned)
+            Level.prepare(self.level.index + 1)
             Sound.shared.play(.win)
             Haptics.success()
             withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { self.state = .won }

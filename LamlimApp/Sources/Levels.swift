@@ -80,7 +80,19 @@ struct Level {
 
     /// Level `index` (0-based), always the same for the same number. A few layouts are tried until
     /// one that can be won without boosters turns up.
+    /// Packed levels take a second or two to build, so the next one is built ahead (on the home and win screens).
+    @MainActor static var built: [Int: Level] = [:]
     @MainActor static func make(_ index: Int) -> Level {
+        if let l = built[index] { return l }
+        let l = build(index)
+        if !Demo.args.contains("-check") { built[index] = l }
+        return l
+    }
+    @MainActor static func prepare(_ index: Int) {
+        guard built[index] == nil, !Demo.args.contains("-check") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if built[index] == nil { built[index] = build(index) } }
+    }
+    @MainActor static func build(_ index: Int) -> Level {
         // a smaller room holds less: if no layout can be won, try again with one kind fewer
         for fewer in 0...12 {
             for salt in 0..<(fewer == 0 ? 24 : 12) {
