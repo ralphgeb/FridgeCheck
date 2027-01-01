@@ -14,14 +14,14 @@ struct Room: Identifiable {
 
 enum Rooms {
     static let all: [Room] = [
+        Room(id: 3, name: "الديوانية", subtitle: "جلسة عربية ودلّة قهوة", art: "diwan",
+             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant"], late: ["food", "icecream", "bottle"]),
         Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
              cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap"], late: ["food", "icecream", "bottle"]),
         Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
              cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"], late: ["bottle", "food", "icecream"]),
         Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
              cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics"], late: ["icecream", "bottle", "food"]),
-        Room(id: 3, name: "الديوانية", subtitle: "جلسة عربية ودلّة قهوة", art: "diwan",
-             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant"], late: ["food", "icecream", "bottle"]),
         Room(id: 4, name: "المطبخ", subtitle: "زليج ودلّة وريحة قهوة", art: "kitchen",
              cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers"], late: ["food", "cleaning", "icecream", "bottle"]),
         Room(id: 5, name: "الحوش", subtitle: "نافورة ونخلة ولعب برّا", art: "courtyard",
@@ -85,8 +85,8 @@ struct Level {
         let store = ArtStore.shared
         let (_, info) = store.room(room.art)
         func rand() -> CGFloat { CGFloat(rng.next() % 10_000) / 10_000 }
-        // how hard: level 1 is the tutorial, then it jumps straight in (level 2 plays like the old level 12)
-        let d = index == 0 ? 0 : index + 10
+        // how hard: level 1 is the tutorial, then it jumps straight in (level 2 already has ten kinds)
+        let d = index == 0 ? 0 : index + 24
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
         let nCats = d == 0 ? 2 : max(4, min(room.cats.count, 8 + d / 10 + (hard ? 1 : 0)) - fewer)
@@ -453,7 +453,7 @@ enum Blockers {
     @MainActor static func compute(_ items: [PileItem], _ info: RoomArtInfo) -> [[Int]] {
         let frames = items.map { frame($0, info) }
         let z = info.zoom * info.itemScale
-        let n = 12
+        let n = 18
         return items.indices.map { i in
             let fi = frames[i], ai = ArtStore.shared.item(items[i].art)
             var mine: [CGPoint] = []
@@ -468,7 +468,8 @@ enum Blockers {
                 guard fj.insetBy(dx: -fj.width * 0.2, dy: -fj.height * 0.2).intersects(fi), !mine.isEmpty else { continue }
                 let aj = ArtStore.shared.item(items[j].art)
                 let covered = mine.filter { p in aj.solid(at: CGPoint(x: (p.x - fj.minX) / z, y: (p.y - fj.minY) / z), flip: items[j].flip, tilt: items[j].tilt) }.count
-                if CGFloat(covered) / CGFloat(mine.count) > 0.2 { over.append(j) }
+                // any visible overlap counts (a sliver at the very edge aside): if you can see it lying on top, it blocks
+                if covered >= max(2, Int(CGFloat(mine.count) * 0.025)) { over.append(j) }
             }
             return over
         }

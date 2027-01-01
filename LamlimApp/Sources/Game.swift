@@ -9,6 +9,7 @@ struct Flight: Identifiable, Equatable {
     let fromSize: CGFloat
     let toSize: CGFloat
     let fromRotation: Double
+    var flip = false
     var arrived = false
 }
 
@@ -48,6 +49,7 @@ final class GameModel: ObservableObject {
 
     // where things are on screen ("game" coordinate space), reported by the views
     var pileOrigin: CGPoint = .zero
+    var gameOrigin: CGPoint = .zero      // the game screen's top-left in window coordinates
     var pileScale: CGFloat = 1
     var basketFrames: [CGRect] = Array(repeating: .zero, count: 3)
     var trayFrames: [CGRect] = []
@@ -57,7 +59,7 @@ final class GameModel: ObservableObject {
     private var lastCorrect = Date.distantPast
     private var lastTrayItem: Int?
     private var idleTask: Task<Void, Never>?
-    let flightTime = 0.34
+    var flightTime: Double { CommandLine.arguments.contains("-slowfly") ? 3 : 0.42 }
 
     init(level: Level) {
         self.level = level
@@ -149,7 +151,7 @@ final class GameModel: ObservableObject {
             let now = Date()
             combo = now.timeIntervalSince(lastCorrect) < 2.2 ? combo + 1 : 1
             lastCorrect = now
-            fly(item.art, from: from, size: size, rotation: 0, to: basketCenter(s), toSize: 40) { [weak self] in
+            fly(item.art, from: from, size: size, rotation: item.tilt, flip: item.flip, to: basketCenter(s), toSize: 40) { [weak self] in
                 self?.landBasket(s)
             }
             if combo >= 3 && !fromMagnet { praise(combo) }
@@ -157,7 +159,7 @@ final class GameModel: ObservableObject {
             combo = 0
             // the space it will sit in: next to others of its kind, or after everything else
             let slot = board.tray.lastIndex(where: { board.items[$0].kind == item.kind }).map { $0 + 1 } ?? board.tray.count + board.trayIncoming - 1
-            fly(item.art, from: from, size: size, rotation: 0, to: traySlotCenter(slot), toSize: traySlotSize) { [weak self] in
+            fly(item.art, from: from, size: size, rotation: item.tilt, flip: item.flip, to: traySlotCenter(slot), toSize: traySlotSize) { [weak self] in
                 guard let self else { return }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { self.board.land(inTray: i) }
                 self.lastTrayItem = i
@@ -184,8 +186,8 @@ final class GameModel: ObservableObject {
         return CGPoint(x: f.midX, y: f.maxY - h * 0.7)
     }
 
-    private func fly(_ kind: String, from: CGPoint, size: CGFloat, rotation: Double, to: CGPoint, toSize: CGFloat, done: @escaping () -> Void) {
-        let f = Flight(kind: kind, from: from, to: to, fromSize: size, toSize: toSize, fromRotation: rotation)
+    private func fly(_ kind: String, from: CGPoint, size: CGFloat, rotation: Double, flip: Bool = false, to: CGPoint, toSize: CGFloat, done: @escaping () -> Void) {
+        let f = Flight(kind: kind, from: from, to: to, fromSize: size, toSize: toSize, fromRotation: rotation, flip: flip)
         flights.append(f)
         DispatchQueue.main.asyncAfter(deadline: .now() + flightTime) {
             self.flights.removeAll { $0.id == f.id }

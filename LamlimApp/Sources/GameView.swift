@@ -27,6 +27,7 @@ struct GameScreen: View {
             overlay
         }
         .coordinateSpace(.named("game"))
+        .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { model.gameOrigin = $0 }
     }
 
     @ViewBuilder private var overlay: some View {
@@ -44,80 +45,143 @@ struct GameScreen: View {
 
 struct RoomLayer: View {
     @ObservedObject var model: GameModel
-    @State private var zoom: CGFloat = 1          // pinch to look closer, up to 1.7 times
-    @GestureState private var pinch: CGFloat = 1
     static let maxZoom: CGFloat = 1.7
     var body: some View {
         GeometryReader { g in
-            let info = model.roomInfo
-            let z = min(Self.maxZoom, max(1, zoom * pinch))
-            let k = g.size.height / info.h * z
-            let img = ArtStore.shared.room(model.level.room.art).0
-            ScrollViewReader { proxy in
-            ScrollView([.horizontal, .vertical], showsIndicators: false) {
-                GeometryReader { room in
-                ZStack(alignment: .topLeading) {
-                    Image(uiImage: img).resizable().frame(width: info.w * k, height: info.h * k)
-                    // markers for the look-around at the start of a new room
-                    HStack(spacing: 0) {
-                        Color.clear.frame(width: 1, height: 1).id("L")
-                        Spacer(minLength: 0)
-                        Color.clear.frame(width: 1, height: 1).id("C")
-                        Spacer(minLength: 0)
-                        Color.clear.frame(width: 1, height: 1).id("R")
-                    }
-                    .frame(width: info.w * k, height: 1)
-                    ForEach(model.board.items) { it in
-                        if model.board.present[it.id] {
-                            let f = model.frame(it.id)
-                            PlacedItem(art: it.art, flip: it.flip, tilt: it.tilt, hinted: model.hint == it.id, shake: model.blocked?.item == it.id ? model.blocked?.id : nil)
-                                .frame(width: f.width * k, height: f.height * k)
-                                .position(x: f.midX * k, y: f.midY * k)
-                                .zIndex(Double(it.order))
-                                .transition(.identity)
-                        }
-                    }
-                    if let b = model.blocked, model.board.present[b.item] {
-                        let f = model.frame(b.item)
-                        SadFace().position(x: f.midX * k, y: f.midY * k).zIndex(10_000).transition(.scale.combined(with: .opacity))
+            ZoomRoom(model: model, size: g.size)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// The room in a real UIKit scroll view: pinch and pan run at full frame rate (the room is drawn once and only scaled),
+/// and where the room sits on screen is reported straight from the scroll view, so things fly from where they lie.
+struct ZoomRoom: UIViewRepresentable {
+    let model: GameModel
+    let size: CGSize
+
+    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
+
+    func makeUIView(context: Context) -> UIScrollView {
+        let sv = UIScrollView()
+        sv.delegate = context.coordinator
+        sv.semanticContentAttribute = .forceLeftToRight
+        sv.showsHorizontalScrollIndicator = false
+        sv.showsVerticalScrollIndicator = false
+        sv.contentInsetAdjustmentBehavior = .never
+        sv.bouncesZoom = true
+        sv.decelerationRate = .normal
+        sv.minimumZoomScale = 1
+        sv.maximumZoomScale = RoomLayer.maxZoom
+        sv.backgroundColor = .clear
+        let host = UIHostingController(rootView: RoomPicture(model: model, k: 1))
+        host.view.backgroundColor = .clear
+        host.safeAreaRegions = []
+        context.coordinator.host = host
+        context.coordinator.scroll = sv
+        sv.addSubview(host.view)
+        return sv
+    }
+
+    func updateUIView(_ sv: UIScrollView, context: Context) {
+        let c = context.coordinator
+        guard size.width > 0, size.height > 0 else { return }
+        let info = model.roomInfo
+        let k = size.height / info.h
+        guard c.k != k else { return }
+        c.k = k
+        c.host?.rootView = RoomPicture(model: model, k: k)
+        let w = info.w * k, h = info.h * k
+        sv.zoomScale = 1
+        c.host?.view.frame = CGRect(x: 0, y: 0, width: w, height: h)
+        sv.contentSize = CGSize(width: w, height: h)
+        sv.contentOffset = CGPoint(x: max(0, (w - size.width) / 2), y: 0)
+        if let zz = Demo.value("-zoom") {
+            sv.setZoomScale(CGFloat(zz) / 10, animated: false)
+            sv.contentOffset = CGPoint(x: (sv.contentSize.width - size.width) / 2, y: (sv.contentSize.height - size.height) / 2)
+        }
+        c.report()
+        // the first level in a room slides across it once, so you know there's more to either side
+        if model.level.index % Rooms.levelsPerRoom == 0, !c.lookedAround {
+            c.lookedAround = true
+            let maxX = max(0, w - size.width)
+            let steps: [(Double, CGFloat, Double)] = [(0.5, 0, 0.7), (1.35, maxX, 1.1), (2.6, maxX / 2, 0.7)]
+            for (at, x, d) in steps {
+                DispatchQueue.main.asyncAfter(deadline: .now() + at) {
+                    guard !sv.isTracking, !sv.isZooming else { return }
+                    UIView.animate(withDuration: d, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
+                        sv.contentOffset = CGPoint(x: x, y: sv.contentOffset.y)
                     }
                 }
-                .frame(width: info.w * k, height: info.h * k)
-                .contentShape(Rectangle())
-                // the tap is read on the room picture itself, so it always picks what is under the finger, wherever the room has slid to;
-                // where the room is on screen right now is read at the same moment, so the thing flies from where it lies
-                .gesture(SpatialTapGesture(coordinateSpace: .local).onEnded { v in
-                    model.pileOrigin = room.frame(in: .named("game")).origin
-                    model.pileScale = k
-                    model.tap(picture: CGPoint(x: v.location.x / k, y: v.location.y / k))
-                })
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("game")) } action: { f in
-                    model.pileOrigin = f.origin
-                    model.pileScale = k
-                }
-                }
-                .frame(width: info.w * k, height: info.h * k)
-            }
-            .defaultScrollAnchor(.center)
-            .scrollBounceBehavior(.basedOnSize)
-            .simultaneousGesture(
-                MagnifyGesture()
-                    .updating($pinch) { v, st, _ in st = v.magnification }
-                    .onEnded { v in withAnimation(.spring(response: 0.3)) { zoom = min(Self.maxZoom, max(1, zoom * v.magnification)) } }
-            )
-            .onAppear { if let zz = Demo.value("-zoom") { zoom = CGFloat(zz) / 10 } }
-            .onAppear {
-                // the first level in a room slides across it once, so you know there's more to either side
-                guard model.level.index % Rooms.levelsPerRoom == 0 else { return }
-                let steps: [(Double, String, Double)] = [(0.5, "L", 0.7), (1.35, "R", 1.1), (2.6, "C", 0.7)]
-                for (at, id, d) in steps {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + at) {
-                        withAnimation(.easeInOut(duration: d)) { proxy.scrollTo(id, anchor: id == "L" ? .leading : id == "R" ? .trailing : .center) }
-                    }
-                }
-            }
             }
         }
+    }
+
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        let model: GameModel
+        weak var scroll: UIScrollView?
+        var host: UIHostingController<RoomPicture>?
+        var k: CGFloat = 0
+        var lookedAround = false
+        var link: CADisplayLink?
+        init(model: GameModel) { self.model = model }
+
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { host?.view }
+        func scrollViewDidScroll(_ scrollView: UIScrollView) { report() }
+        func scrollViewDidZoom(_ scrollView: UIScrollView) { center(scrollView); report() }
+
+        /// Keeps the room centred when zoomed out so it never sits in a corner.
+        private func center(_ sv: UIScrollView) {
+            guard let v = host?.view else { return }
+            let dx = max(0, (sv.bounds.width - sv.contentSize.width) / 2)
+            let dy = max(0, (sv.bounds.height - sv.contentSize.height) / 2)
+            v.center = CGPoint(x: sv.contentSize.width / 2 + dx, y: sv.contentSize.height / 2 + dy)
+        }
+
+        /// Tells the game where the room picture's top-left is on screen, and how big one picture point is.
+        func report() {
+            guard let sv = scroll, let v = host?.view, sv.window != nil else {
+                DispatchQueue.main.async { [weak self] in if self?.scroll?.window != nil { self?.report() } }
+                return
+            }
+            let origin = v.convert(CGPoint.zero, to: nil)   // window = SwiftUI's global space
+            model.pileOrigin = CGPoint(x: origin.x - model.gameOrigin.x, y: origin.y - model.gameOrigin.y)
+            model.pileScale = k * sv.zoomScale
+        }
+    }
+}
+
+/// The room picture with everything lying on it, drawn at k screen points per picture point (before zooming).
+struct RoomPicture: View {
+    @ObservedObject var model: GameModel
+    let k: CGFloat
+    var body: some View {
+        let info = model.roomInfo
+        let img = ArtStore.shared.room(model.level.room.art).0
+        ZStack(alignment: .topLeading) {
+            Image(uiImage: img).resizable().frame(width: info.w * k, height: info.h * k)
+            ForEach(model.board.items) { it in
+                if model.board.present[it.id] {
+                    let f = model.frame(it.id)
+                    PlacedItem(art: it.art, flip: it.flip, tilt: it.tilt, hinted: model.hint == it.id, shake: model.blocked?.item == it.id ? model.blocked?.id : nil)
+                        .frame(width: f.width * k, height: f.height * k)
+                        .position(x: f.midX * k, y: f.midY * k)
+                        .zIndex(Double(it.order))
+                        .transition(.identity)
+                }
+            }
+            if let b = model.blocked, model.board.present[b.item] {
+                let f = model.frame(b.item)
+                SadFace().position(x: f.midX * k, y: f.midY * k).zIndex(10_000).transition(.scale.combined(with: .opacity))
+            }
+        }
+        .frame(width: info.w * k, height: info.h * k)
+        .contentShape(Rectangle())
+        // the tap is read on the room picture itself, so it always picks what is under the finger
+        .gesture(SpatialTapGesture(coordinateSpace: .local).onEnded { v in
+            guard k > 0 else { return }
+            model.tap(picture: CGPoint(x: v.location.x / k, y: v.location.y / k))
+        })
         .environment(\.layoutDirection, .leftToRight)
     }
 }
@@ -193,14 +257,15 @@ struct TopBar: View {
         }
     }
 
-    /// Uses a booster if you have one; otherwise buys one for 100 coins.
+    /// Uses a booster if you have one; otherwise buys one for `Progress.boosterPrice` coins (or opens the store).
     private func spend(_ key: ReferenceWritableKeyPath<Progress, Int>, _ use: () -> Bool) {
         if progress[keyPath: key] > 0 {
             if use() { progress[keyPath: key] -= 1 }
-        } else if progress.coins >= 100 {
-            if use() { withAnimation { progress.coins -= 100 }; Sound.shared.play(.coin) }
+        } else if progress.coins >= Progress.boosterPrice {
+            if use() { withAnimation { progress.coins -= Progress.boosterPrice }; Sound.shared.play(.coin) }
         } else {
             Haptics.fail()
+            withAnimation(.spring(response: 0.3)) { Shop.shared.open = true }
         }
     }
 }
@@ -218,14 +283,23 @@ struct SmallBooster: View {
                     .background(Circle().fill(color))
                     .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 2).padding(2.5))
                     .overlay(Circle().strokeBorder(Theme.night, lineWidth: 2.5))
-                Group {
-                    if count > 0 { Text(ar(count)).font(Theme.body(12, .heavy)) } else { Text("+").font(Theme.body(13, .heavy)) }
+                if count > 0 {
+                    Text(ar(count)).font(Theme.body(12, .heavy)).foregroundStyle(.white)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(Circle().fill(Theme.green))
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                        .offset(x: 4, y: 4)
+                } else {
+                    // none left: the price tag shows what the next one costs
+                    HStack(spacing: 1) {
+                        CoinIcon().frame(width: 11, height: 11)
+                        Text(ar(Progress.boosterPrice)).font(Theme.body(10, .heavy)).foregroundStyle(.white).fixedSize()
+                    }
+                    .padding(.horizontal, 4).frame(height: 16)
+                    .background(Capsule().fill(Theme.night))
+                    .overlay(Capsule().strokeBorder(Theme.gold, lineWidth: 1))
+                    .offset(x: 8, y: 6)
                 }
-                .foregroundStyle(.white)
-                .frame(minWidth: 18, minHeight: 18)
-                .background(Circle().fill(count > 0 ? Theme.green : Theme.night))
-                .overlay(Circle().strokeBorder(Theme.night, lineWidth: 1.5))
-                .offset(x: 4, y: 4)
             }
             .opacity(disabled ? 0.4 : 1)
         }
@@ -497,8 +571,9 @@ struct FlightView: View {
                     .animation(.easeIn(duration: duration).delay(Double(k + 1) * 0.035), value: go)
             }
             Image(uiImage: ArtStore.shared.item(f.kind).image).resizable().scaledToFit()
+                .scaleEffect(x: f.flip ? -1 : 1, y: 1)
                 .modifier(ArcMove(t: go ? 1 : 0, from: f.from, to: f.to, fromSize: f.fromSize, toSize: f.toSize, rotation: f.fromRotation))
-                .animation(.easeIn(duration: duration), value: go)
+                .animation(.timingCurve(0.3, 0.0, 0.35, 1, duration: duration), value: go)
         }
         .onAppear { go = true }
     }
@@ -513,7 +588,7 @@ struct ArcMove: ViewModifier, Animatable {
     var animatableData: CGFloat { get { t } set { t = newValue } }
 
     func body(content: Content) -> some View {
-        let lift = -min(90, abs(to.y - from.y) * 0.25 + 30) * sin(.pi * t)
+        let lift = -min(70, abs(to.y - from.y) * 0.18 + 20) * sin(.pi * t)
         let x = from.x + (to.x - from.x) * t
         let y = from.y + (to.y - from.y) * t + lift
         let pop = 1 + 0.22 * sin(.pi * min(1, t * 2.4))
@@ -596,14 +671,15 @@ struct BoosterBar: View {
         .frame(height: 78)
     }
 
-    /// Uses a booster if you have one; otherwise buys one for 100 coins.
+    /// Uses a booster if you have one; otherwise buys one for `Progress.boosterPrice` coins (or opens the store).
     private func spend(_ key: ReferenceWritableKeyPath<Progress, Int>, _ use: () -> Bool) {
         if progress[keyPath: key] > 0 {
             if use() { progress[keyPath: key] -= 1 }
-        } else if progress.coins >= 100 {
-            if use() { withAnimation { progress.coins -= 100 }; Sound.shared.play(.coin) }
+        } else if progress.coins >= Progress.boosterPrice {
+            if use() { withAnimation { progress.coins -= Progress.boosterPrice }; Sound.shared.play(.coin) }
         } else {
             Haptics.fail()
+            withAnimation(.spring(response: 0.3)) { Shop.shared.open = true }
         }
     }
 }
