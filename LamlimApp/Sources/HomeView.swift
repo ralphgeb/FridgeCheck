@@ -371,7 +371,7 @@ struct SettingRow: View {
             Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { on.toggle() }; Haptics.tap() } label: {
                 Capsule().fill(on ? Theme.green : Color(hex: 0xC9B89C))
                     .frame(width: 62, height: 34)
-                    .overlay(alignment: on ? .leading : .trailing) {
+                    .overlay(alignment: on ? .trailing : .leading) {
                         Circle().fill(.white).frame(width: 28, height: 28).padding(3)
                             .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
                     }

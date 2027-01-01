@@ -7,7 +7,8 @@ The genre is like Tidy Room, but the art, name, rooms and items are our own. Ral
 ## Basics
 - SwiftUI, iOS 17, right-to-left Arabic. Fonts: Lalezar (titles) and Baloo Bhaijaan 2 (body), both OFL, in `Sources/Fonts`.
 - It ships on the old Halo App Store record (`com.ralphgeb.halo`), version 4.1. Build numbers continue from Amble: 314 was the first Lamlim build. Last uploaded: 322 (the diwan is now the first room, harder start (level 2 has ten kinds), native UIKit pinch zoom, flights start where the thing lies, a thing counts as covered from a clear overlap (6%), power-ups cost 200 coins once the free ones are used (price tag on the button), new home logo; before that 321: Ralph's painted rooms for all nine, lighter text with no heavy shadows, the LAMLIM/لملم title plate, TestFlight-only level picker in settings; coin packs set up in App Store Connect; before that 320: three new rooms, 2 open baskets + a third by ad, 4 tray spaces + more by ad, the rescue screen, coin store, new music, pinch zoom; before that 319: Ralph's painted rooms, TestFlight-only restart in settings; before that 318: only hand-painted items, 17 kinds; one box of six per kind; curated, tilted, overlapping mess; level 1 tutorial then a hard start).
-- Numbers use Arabic-Indic digits via `ar(n)`.
+- Numbers use Arabic-Indic digits via `ar(n)` (Latin digits in English).
+- English: every piece of text is `t("عربي", "English")` (`Theme.swift`). `Lang.english` is true when the phone's first language is English; Arabic is the original and the default. Rooms have `nameAr/nameEn`, categories `Names.categoryAr/En`. The app name is لملم / Lamlim (`ar.lproj`, `en.lproj` InfoPlist.strings).
 
 ## How it looks
 Rooms and items are drawn as tilted 3D (isometric) vector art in Python (`art/`), rendered to images in `Sources/ArtOut`.
@@ -35,7 +36,7 @@ A smaller room holds fewer kinds: `Level.make` tries the full number of kinds (2
 - `Ads.swift`: a 5-second stand-in ad (`-noads` skips it). There is no real ad SDK yet: put AdMob behind `Ads.shared.rewarded`.
 - `Shop.swift`: StoreKit 2 coin store, 4 consumables `com.ralphgeb.halo.coins500/1200/3500/8000` ($0.99/1.99/4.99/9.99), plus +50 coins for an ad. The products are created in App Store Connect by the "Lamlim – set up the coin packs" workflow (`tools/asc_coins_setup.py`, run by hand with input CREATE). All four are Ready to Submit: send them for review with the next app version (the first IAPs must go with a version), and the Paid Apps Agreement must be active.
 - `art/coins.py` draws the coin, the four coin heaps and the ad badge.
-- Music (`Sound.swift` `composeTune`): 16 bars at 104 BPM, Ajam then Hijaz, qanun-like plucks, oud bass, darbuka and riq.
+- Music and effects are rendered offline by `art/audio.py` (numpy + ffmpeg) into `Sources/Audio`: an 80 s seamless loop at 96 BPM (marimba/kalimba/bells, soft bass, pad, maqsum on darbuka, shaker, reverb; C major then a Hijaz-coloured A minor bridge) and `sfx_*.wav`. `Sound.swift` loads them (the old in-code synth is only a fallback for effects).
 - The room can be pinched to zoom (1–1.7×): `ZoomRoom` is a UIScrollView hosting the SwiftUI room, and it reports where the room sits on screen (`pileOrigin`, `pileScale`) so things fly from where they lie.
 - Boosters (undo, magnet, extra space): a few free, then `Progress.boosterPrice` (200) coins each; with too few coins the store opens.
 
@@ -56,5 +57,5 @@ Later kinds (sheets `bottles`, `beach` (its palm is left out: a `None` entry ski
 - `zsh tools/upload.sh <build>`: archives and uploads to TestFlight (needs the Mac's keychain unlocked). If it fails with "Failed to Use Accounts", run the "Lamlim – upload to TestFlight" workflow instead (input: build number); it signs with the App Store Connect API key from the repo secrets.
 
 ## Launch arguments
-`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results), `-dump A -to B` (print layouts), `-store`, `-ad`, `-unlock`, `-noads`, `-zoom N`, `-settings`, `-pause`, `-slowfly` (flights take 3 s, to check their path).
+`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results), `-dump A -to B` (print layouts), `-store`, `-ad`, `-unlock`, `-noads`, `-zoom N`, `-settings`, `-pause`, `-lang en|ar`, `-slowfly` (flights take 3 s, to check their path).
 The "Lamlim – screenshots of every level" workflow builds in CI, photographs levels 1–30 and the store/rescue screens, and commits contact sheets to `LamlimApp/screens/ci/` (run it by hand, or push a change to `tools/shots-ci.txt`).

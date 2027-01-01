@@ -52,6 +52,7 @@ NAMES=($@)
 for n in $NAMES; do
   A=${ARGS[$n]}
   [[ -z $A && $n == level<-> ]] && A="-level ${n#level}"
+  [[ $A == *-lang* ]] || A="$A -lang ar"      # Arabic unless the shot asks for English
   xcrun simctl launch --terminate-running-process $SIM $APP ${=A} > /dev/null
   W=${WAIT[$n]:-4}
   # the first level in each room slides across the room first
