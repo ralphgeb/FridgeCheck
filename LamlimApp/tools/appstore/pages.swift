@@ -45,7 +45,7 @@ func text(_ ctx: CGContext, _ s: String, font: String, size: CGFloat, color c: C
             f = CTFontCreateWithFontDescriptor(d, size, nil)
         }
         var attrs: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: c]
-        if let stroke { attrs[.strokeColor] = stroke; attrs[.strokeWidth] = -9 }
+        if let stroke { attrs[.strokeColor] = stroke; attrs[.strokeWidth] = 16 }   // outline only; the fill is drawn over it
         line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: attrs))
         if CTLineGetTypographicBounds(line, nil, nil, nil) <= maxW { break }
         size -= 4
@@ -53,6 +53,9 @@ func text(_ ctx: CGContext, _ s: String, font: String, size: CGFloat, color c: C
     let w = CTLineGetTypographicBounds(line, nil, nil, nil)
     ctx.textPosition = CGPoint(x: cx - w / 2, y: y)
     CTLineDraw(line, ctx)
+    if stroke != nil {   // the clean fill on top of the outline
+        text(ctx, s, font: font, size: size, color: c, cx: cx, y: y, maxW: .infinity)
+    }
 }
 
 func image(_ path: String) -> CGImage? {
@@ -111,7 +114,7 @@ for lang in langs {
             let s: CGFloat = 300 / CGFloat(max(im.width, im.height))
             let w = CGFloat(im.width) * s, h = CGFloat(im.height) * s
             let left = i % 2 == 0
-            let r = ipad ? CGRect(x: left ? 30 : W - w - 30, y: H - 900 - CGFloat(i) * 700, width: w, height: h)
+            let r = ipad ? CGRect(x: left ? 30 : W - w - 30, y: H - 820 - CGFloat(i) * 560, width: w, height: h)
                          : CGRect(x: left ? 10 : W - w - 10, y: H - 760 - CGFloat(i) * 820, width: w, height: h)
             ctx.saveGState()
             ctx.translateBy(x: r.midX, y: r.midY); ctx.rotate(by: left ? 0.2 : -0.2); ctx.translateBy(x: -r.midX, y: -r.midY)
