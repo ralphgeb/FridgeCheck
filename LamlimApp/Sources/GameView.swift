@@ -8,6 +8,13 @@ struct GameScreen: View {
     var onRetry: () -> Void
 
     var body: some View {
+        GeometryReader { g in
+            // iPad (landscape): the room on one side, the tray and baskets on a panel beside it
+            if g.size.width > g.size.height { wide } else { tall }
+        }
+    }
+
+    private var tall: some View {
         ZStack {
             RoomLayer(model: model).ignoresSafeArea()
             VStack(spacing: 6) {
@@ -20,14 +27,54 @@ struct GameScreen: View {
                 TrayView(model: model).padding(.horizontal, 8)
                 BasketsRow(model: model).padding(.horizontal, 4).padding(.bottom, 2)
             }
-            ChecksLayer(model: model).allowsHitTesting(false)
-            if model.tutorial && model.state == .playing { TutorialLayer(model: model).allowsHitTesting(false) }
-            FlightsLayer(model: model).allowsHitTesting(false)
-            PopsLayer(model: model).allowsHitTesting(false)
-            overlay
+            layers
         }
         .coordinateSpace(.named("game"))
         .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { model.gameOrigin = $0 }
+    }
+
+    /// iPad: the whole room fills the screen's height (pinch to zoom in and out), with a side panel holding
+    /// the tray and the baskets at the size they have on a phone.
+    private var wide: some View {
+        ZStack {
+            HStack(spacing: 0) {
+                ZStack(alignment: .top) {
+                    Color(hex: 0x0B3F4A)
+                    RoomLayer(model: model)
+                    VStack(spacing: 6) {
+                        TopBar(model: model, coins: progress.coins, onPause: { withAnimation(.spring) { model.state = .paused } })
+                            .padding(.horizontal, 14).padding(.top, 14)
+                        if model.blocked != nil {
+                            BlockedBanner().transition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                }
+                .clipped()
+                VStack(spacing: 14) {
+                    Spacer()
+                    TrayView(model: model).padding(.horizontal, 10)
+                    BasketsRow(model: model).padding(.horizontal, 8)
+                    Spacer()
+                }
+                .frame(width: 440)
+                .background(
+                    LinearGradient(colors: [Color(hex: 0xF3E3C8), Color(hex: 0xE2C9A0)], startPoint: .top, endPoint: .bottom)
+                        .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0x8A5A2B).opacity(0.35)).frame(width: 3) }
+                )
+            }
+            .ignoresSafeArea()
+            layers
+        }
+        .coordinateSpace(.named("game"))
+        .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { model.gameOrigin = $0 }
+    }
+
+    @ViewBuilder private var layers: some View {
+        ChecksLayer(model: model).allowsHitTesting(false)
+        if model.tutorial && model.state == .playing { TutorialLayer(model: model).allowsHitTesting(false) }
+        FlightsLayer(model: model).allowsHitTesting(false)
+        PopsLayer(model: model).allowsHitTesting(false)
+        overlay
     }
 
     @ViewBuilder private var overlay: some View {
@@ -88,9 +135,12 @@ struct ZoomRoom: UIViewRepresentable {
         let c = context.coordinator
         guard size.width > 0, size.height > 0 else { return }
         let info = model.roomInfo
-        let k = size.height / info.h
+        // fill the height (and the width, on a wide iPad screen); zooming out shows the whole room
+        let k = max(size.height / info.h, size.width / info.w)
         guard c.k != k else { return }
         c.k = k
+        sv.minimumZoomScale = min(1, size.height / (info.h * k), size.width / (info.w * k))
+        sv.maximumZoomScale = size.width > size.height ? 2.4 : RoomLayer.maxZoom
         c.host?.rootView = RoomPicture(model: model, k: k)
         let w = info.w * k, h = info.h * k
         sv.zoomScale = 1

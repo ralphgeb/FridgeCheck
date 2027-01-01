@@ -13,7 +13,7 @@ struct HomeView: View {
         ZStack {
             GeometryReader { g in
                 let (img, info) = ArtStore.shared.room(room.art)
-                let k = g.size.height / info.h
+                let k = max(g.size.height / info.h, g.size.width / info.w)
                 Image(uiImage: img).resizable()
                     .frame(width: info.w * k, height: info.h * k)
                     .position(x: g.size.width / 2, y: g.size.height / 2)
