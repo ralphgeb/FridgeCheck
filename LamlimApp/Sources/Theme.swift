@@ -245,11 +245,22 @@ struct RoundGlossy: View {
 /// The app's language: English when the phone's first language is English, Arabic (the original) otherwise.
 /// `-lang en` / `-lang ar` forces one (for screenshots).
 enum Lang {
-    static let english: Bool = {
+    /// Arab League countries: the game starts in Arabic there.
+    static let arabicRegions: Set<String> = ["SA", "AE", "KW", "QA", "BH", "OM", "YE", "IQ", "JO", "LB", "SY", "PS",
+                                             "EG", "LY", "TN", "DZ", "MA", "SD", "MR", "SO", "DJ", "KM"]
+    /// The choice in settings ("ar" / "en"), else Arabic in the Arab world and English everywhere else.
+    static private(set) var english: Bool = {
         let a = CommandLine.arguments
         if let i = a.firstIndex(of: "-lang"), i + 1 < a.count { return a[i + 1] == "en" }
-        return (Locale.preferredLanguages.first ?? "ar").hasPrefix("en")
+        if let s = UserDefaults.standard.string(forKey: "lang") { return s == "en" }
+        let region = Locale.current.region?.identifier ?? "SA"
+        return !arabicRegions.contains(region)
     }()
+    /// Switches the whole game (the root view rebuilds itself when `lang` changes in UserDefaults).
+    static func set(english e: Bool) {
+        english = e
+        UserDefaults.standard.set(e ? "en" : "ar", forKey: "lang")
+    }
     static var direction: LayoutDirection { english ? .leftToRight : .rightToLeft }
     static var locale: Locale { Locale(identifier: english ? "en" : "ar") }
 }

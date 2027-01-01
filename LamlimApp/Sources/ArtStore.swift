@@ -158,6 +158,7 @@ enum Names {
         "perfume": "Perfume", "ball": "Sports", "toy": "Teddies", "makeup": "Makeup", "bag": "Bags",
         "hair": "Hair things", "scarf": "Scarves",
         "bottle": "Bottles", "beach": "Beach things", "food": "Food", "cleaning": "Cleaning", "icecream": "Ice cream",
+        "soap": "Soaps", "pencil": "Pencils", "socks": "Socks", "appliance": "Kitchen things", "pastry": "Pastries", "bowl": "Bowls",
     ]
     static let categoryAr: [String: String] = [
         "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس", "tees": "ملابس", "slippers": "شباشب", "packs": "شنط", "playthings": "ألعاب", "drinks": "مشروبات",
@@ -166,6 +167,7 @@ enum Names {
         "perfume": "عطور وبخور", "ball": "رياضة", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",
         "hair": "إكسسوار شعر", "scarf": "شمغ وشيل",
         "bottle": "قوارير", "beach": "أغراض البحر", "food": "أكل", "cleaning": "منظفات", "icecream": "آيسكريم",
+        "soap": "صابون", "pencil": "أقلام", "socks": "جوارب", "appliance": "أدوات المطبخ", "pastry": "مخبوزات", "bowl": "صحون",
     ]
     static func of(_ cat: String) -> String { category[cat] ?? cat }
 }

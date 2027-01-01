@@ -60,6 +60,23 @@ SHEETS = {
                               ('spray', 26), ('wool', 26), ('jug', 28), ('pouch', 24), ('beads', 20)], False, ()),
     'icecream': ('icecream', [('sundae', 18), ('popsicle', 16), ('cone', 20), ('softserve', 18), ('sandwich', 14),
                               ('bar', 16), ('tub', 14), ('bowl', 16), ('rocket', 18), ('split', 22)], False, ()),
+    # Ralph's second batch: each kind belongs to the rooms it would really be left in (see `own`/`cats` in Levels.swift)
+    'soaps': ('soap', [('lavender', 10.5), ('honey', 10.5), ('charcoal', 10.5), ('rose', 10.5), ('orange', 10.5),
+                       ('oval', 10.5), ('coffee', 10.5), ('mint', 10.5), ('swirl', 10.5), ('olive', 10.5)], False, ()),
+    'candles': ('candle', [('jar', 12), ('stick', 22), ('pillar', 15), ('tealight', 10.5), ('lotus', 15),
+                           ('tin', 11.5), ('birthday', 12), ('bubble', 11), ('beeswax', 15), ('glass', 11)], False, ()),
+    'pencils': ('pencil', [('yellow', 17), ('pen', 15), ('red', 17), ('blue', 17), ('carpenter', 17),
+                           ('duo', 17), ('star', 17), ('wood', 15), ('black', 17), ('teal', 16)], False, ()),
+    'socks': ('socks', [('nordic', 22), ('sport', 24), ('argyle', 24), ('frill', 18), ('ankle', 18),
+                        ('cable', 26), ('dots', 22), ('toes', 22), ('fluffy', 22), ('wool', 24)], False, ()),
+    'kitchen': ('appliance', [('kettle', 24), ('microwave', 38), ('toaster', 28), ('blender', 34), ('coffee', 32),
+                              ('mixer', 34), ('board', 34), ('pots', 30), ('rack', 34), ('timer', 11)], False, ()),
+    'pastries': ('pastry', [('croissant', 14), ('roll', 12), ('bread', 20), ('muffin', 11), ('cookie', 10.5),
+                            ('bagel', 12), ('pretzel', 14), ('danish', 12), ('chocolate', 14), ('scone', 12)], False, ()),
+    'mugs': ('mug', [('teal', 11), ('enamel', 11), ('pottery', 12), ('glass', 12), ('travel', 16),
+                     ('cat', 12), ('diner', 11), ('red', 12), ('copper', 12), ('knit', 11)], False, ()),
+    'bowls': ('bowl', [('blue', 15), ('wood', 15), ('wave', 14), ('steel', 16), ('glass', 15),
+                       ('tea', 12), ('flower', 11), ('footed', 14), ('enamel', 15), ('clay', 16)], False, ()),
 }
 FLAT_TH = {'book': 3, 'clothes': 5, 'tees': 5}
 

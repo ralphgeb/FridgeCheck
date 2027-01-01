@@ -1750,5 +1750,645 @@
 "ax": 11.0,
 "ay": 16.53,
 "th": 0
+},
+"soaps_lavender": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.46,
+"ax": 5.25,
+"ay": 7.95,
+"th": 0
+},
+"soaps_honey": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.53,
+"ax": 5.25,
+"ay": 8.02,
+"th": 0
+},
+"soaps_charcoal": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.77,
+"ax": 5.25,
+"ay": 8.24,
+"th": 0
+},
+"soaps_rose": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.83,
+"ax": 5.25,
+"ay": 8.3,
+"th": 0
+},
+"soaps_orange": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.74,
+"ax": 5.25,
+"ay": 8.21,
+"th": 0
+},
+"soaps_oval": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.45,
+"ax": 5.25,
+"ay": 7.94,
+"th": 0
+},
+"soaps_coffee": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.83,
+"ax": 5.25,
+"ay": 8.3,
+"th": 0
+},
+"soaps_mint": {
+"cat": "soap",
+"w": 10.5,
+"h": 8.9,
+"ax": 5.25,
+"ay": 8.37,
+"th": 0
+},
+"soaps_swirl": {
+"cat": "soap",
+"w": 10.5,
+"h": 9.2,
+"ax": 5.25,
+"ay": 8.64,
+"th": 0
+},
+"soaps_olive": {
+"cat": "soap",
+"w": 10.5,
+"h": 9.53,
+"ax": 5.25,
+"ay": 8.96,
+"th": 0
+},
+"candles_jar": {
+"cat": "candle",
+"w": 11.02,
+"h": 12.0,
+"ax": 5.51,
+"ay": 11.28,
+"th": 0
+},
+"candles_stick": {
+"cat": "candle",
+"w": 11.02,
+"h": 22.0,
+"ax": 5.51,
+"ay": 20.68,
+"th": 0
+},
+"candles_pillar": {
+"cat": "candle",
+"w": 8.74,
+"h": 15.0,
+"ax": 4.37,
+"ay": 14.1,
+"th": 0
+},
+"candles_tealight": {
+"cat": "candle",
+"w": 9.96,
+"h": 10.5,
+"ax": 4.98,
+"ay": 9.87,
+"th": 0
+},
+"candles_lotus": {
+"cat": "candle",
+"w": 15.0,
+"h": 12.91,
+"ax": 7.5,
+"ay": 12.14,
+"th": 0
+},
+"candles_tin": {
+"cat": "candle",
+"w": 11.5,
+"h": 8.97,
+"ax": 5.75,
+"ay": 8.43,
+"th": 0
+},
+"candles_birthday": {
+"cat": "candle",
+"w": 3.46,
+"h": 12.0,
+"ax": 1.73,
+"ay": 11.28,
+"th": 0
+},
+"candles_bubble": {
+"cat": "candle",
+"w": 9.12,
+"h": 11.0,
+"ax": 4.56,
+"ay": 10.34,
+"th": 0
+},
+"candles_beeswax": {
+"cat": "candle",
+"w": 7.41,
+"h": 15.0,
+"ax": 3.7,
+"ay": 14.1,
+"th": 0
+},
+"candles_glass": {
+"cat": "candle",
+"w": 8.7,
+"h": 11.0,
+"ax": 4.35,
+"ay": 10.34,
+"th": 0
+},
+"pencils_yellow": {
+"cat": "pencil",
+"w": 11.85,
+"h": 17.0,
+"ax": 5.92,
+"ay": 15.98,
+"th": 0
+},
+"pencils_pen": {
+"cat": "pencil",
+"w": 10.17,
+"h": 15.0,
+"ax": 5.08,
+"ay": 14.1,
+"th": 0
+},
+"pencils_red": {
+"cat": "pencil",
+"w": 12.08,
+"h": 17.0,
+"ax": 6.04,
+"ay": 15.98,
+"th": 0
+},
+"pencils_blue": {
+"cat": "pencil",
+"w": 11.89,
+"h": 17.0,
+"ax": 5.95,
+"ay": 15.98,
+"th": 0
+},
+"pencils_carpenter": {
+"cat": "pencil",
+"w": 12.43,
+"h": 17.0,
+"ax": 6.22,
+"ay": 15.98,
+"th": 0
+},
+"pencils_duo": {
+"cat": "pencil",
+"w": 11.29,
+"h": 17.0,
+"ax": 5.65,
+"ay": 15.98,
+"th": 0
+},
+"pencils_star": {
+"cat": "pencil",
+"w": 11.98,
+"h": 17.0,
+"ax": 5.99,
+"ay": 15.98,
+"th": 0
+},
+"pencils_wood": {
+"cat": "pencil",
+"w": 10.49,
+"h": 15.0,
+"ax": 5.25,
+"ay": 14.1,
+"th": 0
+},
+"pencils_black": {
+"cat": "pencil",
+"w": 11.88,
+"h": 17.0,
+"ax": 5.94,
+"ay": 15.98,
+"th": 0
+},
+"pencils_teal": {
+"cat": "pencil",
+"w": 11.18,
+"h": 16.0,
+"ax": 5.59,
+"ay": 15.04,
+"th": 0
+},
+"socks_nordic": {
+"cat": "socks",
+"w": 16.83,
+"h": 22.0,
+"ax": 8.42,
+"ay": 20.68,
+"th": 0
+},
+"socks_sport": {
+"cat": "socks",
+"w": 16.59,
+"h": 24.0,
+"ax": 8.3,
+"ay": 22.56,
+"th": 0
+},
+"socks_argyle": {
+"cat": "socks",
+"w": 16.8,
+"h": 24.0,
+"ax": 8.4,
+"ay": 22.56,
+"th": 0
+},
+"socks_frill": {
+"cat": "socks",
+"w": 15.14,
+"h": 18.0,
+"ax": 7.57,
+"ay": 16.92,
+"th": 0
+},
+"socks_ankle": {
+"cat": "socks",
+"w": 17.25,
+"h": 18.0,
+"ax": 8.62,
+"ay": 16.92,
+"th": 0
+},
+"socks_cable": {
+"cat": "socks",
+"w": 16.29,
+"h": 26.0,
+"ax": 8.15,
+"ay": 24.44,
+"th": 0
+},
+"socks_dots": {
+"cat": "socks",
+"w": 15.31,
+"h": 22.0,
+"ax": 7.66,
+"ay": 20.68,
+"th": 0
+},
+"socks_toes": {
+"cat": "socks",
+"w": 16.21,
+"h": 22.0,
+"ax": 8.11,
+"ay": 20.68,
+"th": 0
+},
+"socks_fluffy": {
+"cat": "socks",
+"w": 17.7,
+"h": 22.0,
+"ax": 8.85,
+"ay": 20.68,
+"th": 0
+},
+"socks_wool": {
+"cat": "socks",
+"w": 17.16,
+"h": 24.0,
+"ax": 8.58,
+"ay": 22.56,
+"th": 0
+},
+"kitchen_kettle": {
+"cat": "appliance",
+"w": 19.49,
+"h": 24.0,
+"ax": 9.75,
+"ay": 22.56,
+"th": 0
+},
+"kitchen_microwave": {
+"cat": "appliance",
+"w": 38.0,
+"h": 31.23,
+"ax": 19.0,
+"ay": 29.36,
+"th": 0
+},
+"kitchen_toaster": {
+"cat": "appliance",
+"w": 28.0,
+"h": 26.35,
+"ax": 14.0,
+"ay": 24.77,
+"th": 0
+},
+"kitchen_blender": {
+"cat": "appliance",
+"w": 18.67,
+"h": 34.0,
+"ax": 9.34,
+"ay": 31.96,
+"th": 0
+},
+"kitchen_coffee": {
+"cat": "appliance",
+"w": 22.93,
+"h": 32.0,
+"ax": 11.47,
+"ay": 30.08,
+"th": 0
+},
+"kitchen_mixer": {
+"cat": "appliance",
+"w": 29.08,
+"h": 34.0,
+"ax": 14.54,
+"ay": 31.96,
+"th": 0
+},
+"kitchen_board": {
+"cat": "appliance",
+"w": 34.0,
+"h": 24.15,
+"ax": 17.0,
+"ay": 22.7,
+"th": 0
+},
+"kitchen_pots": {
+"cat": "appliance",
+"w": 30.0,
+"h": 27.99,
+"ax": 15.0,
+"ay": 26.31,
+"th": 0
+},
+"kitchen_rack": {
+"cat": "appliance",
+"w": 34.0,
+"h": 29.06,
+"ax": 17.0,
+"ay": 27.32,
+"th": 0
+},
+"kitchen_timer": {
+"cat": "appliance",
+"w": 10.37,
+"h": 11.0,
+"ax": 5.18,
+"ay": 10.34,
+"th": 0
+},
+"pastries_croissant": {
+"cat": "pastry",
+"w": 14.0,
+"h": 10.37,
+"ax": 7.0,
+"ay": 9.75,
+"th": 0
+},
+"pastries_roll": {
+"cat": "pastry",
+"w": 12.0,
+"h": 10.49,
+"ax": 6.0,
+"ay": 9.86,
+"th": 0
+},
+"pastries_bread": {
+"cat": "pastry",
+"w": 20.0,
+"h": 16.04,
+"ax": 10.0,
+"ay": 15.07,
+"th": 0
+},
+"pastries_muffin": {
+"cat": "pastry",
+"w": 11.0,
+"h": 10.85,
+"ax": 5.5,
+"ay": 10.2,
+"th": 0
+},
+"pastries_cookie": {
+"cat": "pastry",
+"w": 10.5,
+"h": 8.14,
+"ax": 5.25,
+"ay": 7.66,
+"th": 0
+},
+"pastries_bagel": {
+"cat": "pastry",
+"w": 12.0,
+"h": 10.22,
+"ax": 6.0,
+"ay": 9.61,
+"th": 0
+},
+"pastries_pretzel": {
+"cat": "pastry",
+"w": 14.0,
+"h": 12.01,
+"ax": 7.0,
+"ay": 11.29,
+"th": 0
+},
+"pastries_danish": {
+"cat": "pastry",
+"w": 12.0,
+"h": 9.95,
+"ax": 6.0,
+"ay": 9.35,
+"th": 0
+},
+"pastries_chocolate": {
+"cat": "pastry",
+"w": 14.0,
+"h": 11.0,
+"ax": 7.0,
+"ay": 10.34,
+"th": 0
+},
+"pastries_scone": {
+"cat": "pastry",
+"w": 12.0,
+"h": 9.48,
+"ax": 6.0,
+"ay": 8.91,
+"th": 0
+},
+"mugs_teal": {
+"cat": "mug",
+"w": 11.0,
+"h": 10.39,
+"ax": 5.5,
+"ay": 9.77,
+"th": 0
+},
+"mugs_enamel": {
+"cat": "mug",
+"w": 11.0,
+"h": 10.02,
+"ax": 5.5,
+"ay": 9.42,
+"th": 0
+},
+"mugs_pottery": {
+"cat": "mug",
+"w": 12.0,
+"h": 10.92,
+"ax": 6.0,
+"ay": 10.26,
+"th": 0
+},
+"mugs_glass": {
+"cat": "mug",
+"w": 12.0,
+"h": 11.89,
+"ax": 6.0,
+"ay": 11.18,
+"th": 0
+},
+"mugs_travel": {
+"cat": "mug",
+"w": 8.88,
+"h": 16.0,
+"ax": 4.44,
+"ay": 15.04,
+"th": 0
+},
+"mugs_cat": {
+"cat": "mug",
+"w": 12.0,
+"h": 9.34,
+"ax": 6.0,
+"ay": 8.78,
+"th": 0
+},
+"mugs_diner": {
+"cat": "mug",
+"w": 10.8,
+"h": 11.0,
+"ax": 5.4,
+"ay": 10.34,
+"th": 0
+},
+"mugs_red": {
+"cat": "mug",
+"w": 12.0,
+"h": 8.75,
+"ax": 6.0,
+"ay": 8.22,
+"th": 0
+},
+"mugs_copper": {
+"cat": "mug",
+"w": 12.0,
+"h": 11.36,
+"ax": 6.0,
+"ay": 10.68,
+"th": 0
+},
+"mugs_knit": {
+"cat": "mug",
+"w": 11.0,
+"h": 10.86,
+"ax": 5.5,
+"ay": 10.21,
+"th": 0
+},
+"bowls_blue": {
+"cat": "bowl",
+"w": 15.0,
+"h": 10.19,
+"ax": 7.5,
+"ay": 9.58,
+"th": 0
+},
+"bowls_wood": {
+"cat": "bowl",
+"w": 15.0,
+"h": 12.06,
+"ax": 7.5,
+"ay": 11.34,
+"th": 0
+},
+"bowls_wave": {
+"cat": "bowl",
+"w": 14.0,
+"h": 11.92,
+"ax": 7.0,
+"ay": 11.21,
+"th": 0
+},
+"bowls_steel": {
+"cat": "bowl",
+"w": 16.0,
+"h": 12.13,
+"ax": 8.0,
+"ay": 11.4,
+"th": 0
+},
+"bowls_glass": {
+"cat": "bowl",
+"w": 15.0,
+"h": 11.91,
+"ax": 7.5,
+"ay": 11.2,
+"th": 0
+},
+"bowls_tea": {
+"cat": "bowl",
+"w": 12.0,
+"h": 11.23,
+"ax": 6.0,
+"ay": 10.56,
+"th": 0
+},
+"bowls_flower": {
+"cat": "bowl",
+"w": 11.0,
+"h": 9.16,
+"ax": 5.5,
+"ay": 8.61,
+"th": 0
+},
+"bowls_footed": {
+"cat": "bowl",
+"w": 14.0,
+"h": 13.01,
+"ax": 7.0,
+"ay": 12.23,
+"th": 0
+},
+"bowls_enamel": {
+"cat": "bowl",
+"w": 15.0,
+"h": 11.42,
+"ax": 7.5,
+"ay": 10.73,
+"th": 0
+},
+"bowls_clay": {
+"cat": "bowl",
+"w": 16.0,
+"h": 10.59,
+"ax": 8.0,
+"ay": 9.96,
+"th": 0
 }
 }

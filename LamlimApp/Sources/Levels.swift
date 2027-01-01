@@ -14,33 +14,40 @@ struct Room: Identifiable {
     let art: String             // picture and spots: room_<art>.jpg / .json
     let cats: [String]          // the kinds of things that get left lying around in it
     var late: [String] = []     // kinds that only join as the levels get harder (bottles, food, ice cream...)
+    var own: [String] = []      // kinds that belong to this room and are always there (soap in the bathroom)
 }
 
 enum Rooms {
     static let all: [Room] = [
         Room(id: 3, nameAr: "الديوانية", subtitleAr: "جلسة عربية ودلّة قهوة", nameEn: "Diwaniya", subtitleEn: "Floor seats and a coffee dallah", art: "diwan",
-             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant"], late: ["food", "icecream", "bottle"]),
+             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant", "mug", "pastry", "candle"], late: ["food", "icecream", "bottle"], own: ["pastry"]),
         Room(id: 0, nameAr: "المجلس", subtitleAr: "كنب وطاولة ودلة قهوة", nameEn: "Majlis", subtitleEn: "Sofa, table and Arabic coffee", art: "living",
-             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap"], late: ["food", "icecream", "bottle"]),
+             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap", "mug", "candle", "bowl"], late: ["food", "icecream", "bottle"], own: ["mug"]),
         Room(id: 1, nameAr: "غرفة الأخو", subtitleAr: "كورة وبلايستيشن وفوضى!", nameEn: "Brother's Room", subtitleEn: "Football, games and chaos!", art: "brother",
-             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"], late: ["bottle", "food", "icecream"]),
+             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit", "pencil", "socks"], late: ["bottle", "food", "icecream"], own: ["pencil"]),
         Room(id: 2, nameAr: "غرفة الأخت", subtitleAr: "روج ودباديب وشموع", nameEn: "Sister's Room", subtitleEn: "Lipstick, teddies and candles", art: "sister",
-             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics"], late: ["icecream", "bottle", "food"]),
+             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics", "candle", "pencil", "socks"], late: ["icecream", "bottle", "food"], own: ["candle"]),
         Room(id: 4, nameAr: "المطبخ", subtitleAr: "زليج ودلّة وريحة قهوة", nameEn: "Kitchen", subtitleEn: "Tiles, dallah and fresh coffee", art: "kitchen",
-             cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers"], late: ["food", "cleaning", "icecream", "bottle"]),
+             cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers", "appliance", "mug", "bowl", "pastry"], late: ["food", "cleaning", "icecream", "bottle"], own: ["appliance"]),
         Room(id: 5, nameAr: "الحوش", subtitleAr: "نافورة ونخلة ولعب برّا", nameEn: "Courtyard", subtitleEn: "Fountain, palm tree and outdoor play", art: "courtyard",
-             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics"], late: ["bottle", "icecream", "beach"]),
+             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics", "mug", "bowl"], late: ["bottle", "icecream", "beach"]),
         Room(id: 6, nameAr: "غرفة النوم", subtitleAr: "سرير كبير ومندوس ولحاف نجوم", nameEn: "Bedroom", subtitleEn: "Big bed, mandoos and a starry quilt", art: "bedroom",
-             cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap"], late: ["bottle", "icecream", "food"]),
+             cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap", "socks", "candle", "pencil"], late: ["bottle", "icecream", "food"], own: ["socks"]),
         Room(id: 7, nameAr: "البحر", subtitleAr: "برج المنقذ وشمسية وقلعة رمل", nameEn: "Beach", subtitleEn: "Lifeguard tower, umbrella and sandcastle", art: "beach",
-             cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag"], late: ["beach", "icecream", "bottle", "food"]),
+             cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag", "bowl"], late: ["beach", "icecream", "bottle", "food"]),
         Room(id: 8, nameAr: "الحمّام", subtitleAr: "بانيو وفقاعات وزليج", nameEn: "Bathroom", subtitleEn: "Bathtub, bubbles and tiles", art: "bathroom",
-             cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap"], late: ["cleaning", "bottle"]),
+             cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap", "soap", "candle", "socks"], late: ["cleaning", "bottle"], own: ["soap"]),
         Room(id: 9, nameAr: "الليوان", subtitleAr: "باب خشب وفوانيس وصينية نحاس", nameEn: "Liwan", subtitleEn: "Carved door, lanterns and a brass tray", art: "liwan",
-             cats: ["book", "drinks", "fruit", "glasses", "clock", "slippers", "bag", "toy", "playthings", "electronics", "cap", "plant"], late: ["food", "icecream", "bottle"]),
+             cats: ["book", "drinks", "fruit", "glasses", "clock", "slippers", "bag", "toy", "playthings", "electronics", "cap", "plant", "mug", "candle", "bowl", "pastry"], late: ["food", "icecream", "bottle"], own: ["mug"]),
     ]
-    static let levelsPerRoom = 5
-    static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
+    static let levelsPerRoom = 5        // every fifth level is a hard one (the rooms themselves change every level)
+    /// Every level is in a different room, round and round in this order (room ids): the liwan, kitchen, diwan, bedroom,
+    /// bathroom, sister's room, brother's room, beach, majlis, courtyard.
+    static let order = [9, 4, 3, 6, 8, 2, 1, 7, 0, 5]
+    static func room(forLevel index: Int) -> Room {
+        let id = order[index % order.count]
+        return all.first { $0.id == id }!
+    }
 }
 
 // MARK: - A level, generated from its number
@@ -69,7 +76,7 @@ struct Level {
     static let trayMax = 7
 
     /// The part of the room picture between the top bar and the tray (fractions of its height).
-    static let bandTop: CGFloat = 0.15, bandBottom: CGFloat = 0.74
+    static let bandTop: CGFloat = 0.15, bandBottom: CGFloat = 0.77
 
     /// Level `index` (0-based), always the same for the same number. A few layouts are tried until
     /// one that can be won without boosters turns up.
@@ -101,7 +108,9 @@ struct Level {
         let lateCount = d == 0 ? 0 : min(room.late.count, index / 15 + (hard ? 1 : 0), nCats - 2)
         var late: [String] = []
         if lateCount > 0 { late = Array(room.late.shuffled(using: &rng).prefix(lateCount)) }
-        let cats = late + Array(room.cats.shuffled(using: &rng).prefix(nCats - late.count))
+        // the room's own kinds always come (after the tutorial), then the rest at random
+        let own = d == 0 ? [] : Array(room.own.prefix(max(0, nCats - late.count)))
+        let cats = late + own + Array(room.cats.filter { !own.contains($0) }.shuffled(using: &rng).prefix(nCats - late.count - own.count))
         var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
 
@@ -185,11 +194,13 @@ struct Level {
             for (i, b) in info.blocks.enumerated() {
                 // only furniture this thing is behind or under, and not the furniture it is standing on
                 guard p.z < b.top - 1, p.x < b.x1, p.y < b.y1 else { continue }
-                var hits = 0
-                for fx in [0.2, 0.5, 0.8] as [CGFloat] { for fy in [0.2, 0.5, 0.85] as [CGFloat] {
-                    if inside(CGPoint(x: left + w * fx, y: top + h * fy), blockHulls[i]) { hits += 1 }
+                // the room is one flat picture, so a thing drawn over furniture that is really in front of it looks wrong:
+                // no solid part of it may reach into that furniture at all
+                for gx in 0..<8 { for gy in 0..<8 {
+                    let fx = (CGFloat(gx) + 0.5) / 8, fy = (CGFloat(gy) + 0.5) / 8
+                    guard art.solid(at: CGPoint(x: art.size.width * fx, y: art.size.height * fy)) else { continue }
+                    if inside(CGPoint(x: left + w * fx, y: top + h * fy), blockHulls[i]) { return true }
                 } }
-                if hits >= 2 { return true }
             }
             return false
         }

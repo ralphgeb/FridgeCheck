@@ -69,7 +69,8 @@ struct ZoomRoom: UIViewRepresentable {
         sv.showsHorizontalScrollIndicator = false
         sv.showsVerticalScrollIndicator = false
         sv.contentInsetAdjustmentBehavior = .never
-        sv.bouncesZoom = true
+        sv.bounces = false             // stop at the room's edge: no stretching past it into white
+        sv.bouncesZoom = false
         sv.decelerationRate = .normal
         sv.minimumZoomScale = 1
         sv.maximumZoomScale = RoomLayer.maxZoom
@@ -101,8 +102,8 @@ struct ZoomRoom: UIViewRepresentable {
             sv.contentOffset = CGPoint(x: (sv.contentSize.width - size.width) / 2, y: (sv.contentSize.height - size.height) / 2)
         }
         c.report()
-        // the first level in a room slides across it once, so you know there's more to either side
-        if model.level.index % Rooms.levelsPerRoom == 0, !c.lookedAround {
+        // the first time you see each room it slides across it once, so you know there's more to either side
+        if model.level.index < Rooms.order.count, !c.lookedAround {
             c.lookedAround = true
             let maxX = max(0, w - size.width)
             let steps: [(Double, CGFloat, Double)] = [(0.5, 0, 0.7), (1.35, maxX, 1.1), (2.6, maxX / 2, 0.7)]

@@ -3,13 +3,20 @@ import SwiftUI
 @main
 struct LamlimApp: App {
     var body: some Scene {
-        WindowGroup {
-            Root()
-                .environment(\.layoutDirection, Lang.direction)
-                .environment(\.locale, Lang.locale)
-                .preferredColorScheme(.light)
-                .statusBarHidden()
-        }
+        WindowGroup { LangRoot() }
+    }
+}
+
+/// Rebuilds everything when the language changes in settings.
+struct LangRoot: View {
+    @AppStorage("lang") private var lang = ""
+    var body: some View {
+        Root()
+            .environment(\.layoutDirection, Lang.direction)
+            .environment(\.locale, Lang.locale)
+            .preferredColorScheme(.light)
+            .statusBarHidden()
+            .id(lang)
     }
 }
 

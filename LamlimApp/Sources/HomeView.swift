@@ -60,8 +60,6 @@ struct HomeView: View {
 
                 Spacer()
 
-                RoomCard(room: room, done: progress.level % Rooms.levelsPerRoom)
-
                 Button { onPlay(progress.level) } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "play.fill").font(.system(size: 26, weight: .black)).foregroundStyle(.white)
@@ -310,6 +308,8 @@ struct SettingsSheet: View {
                 Divider().overlay(Theme.sandDeep)
                 SettingRow(icon: "iphone.radiowaves.left.and.right", color: Theme.greenDeep, title: t("الاهتزاز", "Vibration"),
                            on: Binding(get: { !hapticsOff }, set: { hapticsOff = !$0 }))
+                Divider().overlay(Theme.sandDeep)
+                LanguageRow()
             }
             .padding(.horizontal, 16).padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.75)))
@@ -324,24 +324,22 @@ struct SettingsSheet: View {
                     Button(t("ابدأ من جديد", "Start over"), role: .destructive) { Progress.shared.reset(); dismiss() }
                     Button(t("إلغاء", "Cancel"), role: .cancel) {}
                 }
-                // jump to any level to check it (TestFlight only): one row per room, five levels each
+                // jump to any level to check it (TestFlight only): five levels a row, each with its room's name
                 VStack(alignment: .leading, spacing: 8) {
                     Text(t("روح لأي مستوى (تست فلايت)", "Go to any level (TestFlight)")).font(Theme.body(16, .heavy))
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(Array(Rooms.all.enumerated()), id: \.offset) { ri, room in
-                                HStack(spacing: 6) {
-                                    Text(room.name).font(Theme.body(13, .heavy)).frame(width: 86, alignment: .leading).lineLimit(1).minimumScaleFactor(0.7)
-                                    ForEach(0..<Rooms.levelsPerRoom, id: \.self) { k in
-                                        let n = ri * Rooms.levelsPerRoom + k
-                                        Button { Progress.shared.level = n; dismiss() } label: {
-                                            Text(ar(n + 1)).font(Theme.body(15, .heavy)).foregroundStyle(.white)
-                                                .frame(width: 40, height: 34)
-                                                .background(RoundedRectangle(cornerRadius: 9).fill(Level.isHard(n) ? Theme.red : Theme.teal))
-                                        }
-                                        .buttonStyle(.plain)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+                            ForEach(0..<(Rooms.order.count * Rooms.levelsPerRoom), id: \.self) { n in
+                                Button { Progress.shared.level = n; dismiss() } label: {
+                                    VStack(spacing: 0) {
+                                        Text(ar(n + 1)).font(Theme.body(15, .heavy))
+                                        Text(Rooms.room(forLevel: n).name).font(Theme.body(9, .bold)).lineLimit(1).minimumScaleFactor(0.6)
                                     }
+                                    .foregroundStyle(.white).padding(.horizontal, 3)
+                                    .frame(maxWidth: .infinity).frame(height: 44)
+                                    .background(RoundedRectangle(cornerRadius: 9).fill(Level.isHard(n) ? Theme.red : Theme.teal))
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -363,6 +361,35 @@ struct SettingsSheet: View {
 }
 
 /// One settings line: a coloured round icon, the name, and a chunky switch.
+/// عربي / English: the game starts in Arabic in the Arab world and English elsewhere; this switches it.
+struct LanguageRow: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "globe").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(LinearGradient(colors: [Theme.teal.opacity(0.85), Theme.teal], startPoint: .top, endPoint: .bottom)))
+            Text(t("اللغة", "Language")).font(Theme.body(20, .heavy)).foregroundStyle(Theme.ink)
+            Spacer()
+            HStack(spacing: 0) {
+                pill("عربي", on: !Lang.english) { Lang.set(english: false) }
+                pill("English", on: Lang.english) { Lang.set(english: true) }
+            }
+            .padding(3)
+            .background(Capsule().fill(Color(hex: 0xE9DCC4)))
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .padding(.vertical, 10)
+    }
+    private func pill(_ text: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button { guard !on else { return }; Haptics.tap(); action() } label: {
+            Text(text).font(Theme.body(15, .heavy)).foregroundStyle(on ? .white : Theme.ink)
+                .padding(.horizontal, 12).frame(height: 30)
+                .background(Capsule().fill(on ? Theme.green : .clear))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct SettingRow: View {
     let icon: String, color: Color, title: String
     @Binding var on: Bool
