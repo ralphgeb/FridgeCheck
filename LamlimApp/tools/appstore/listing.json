@@ -20,7 +20,8 @@
    "supportUrl": "https://halopro.xyz/lamlim/",
    "marketingUrl": "https://halopro.xyz/",
    "screenshots": {
-    "APP_IPHONE_67": "pages/ar"
+    "APP_IPHONE_67": "pages/ar",
+    "APP_IPAD_PRO_3GEN_129": "pages/ipad/ar"
    }
   },
   "en-US": {
@@ -34,7 +35,8 @@
    "supportUrl": "https://halopro.xyz/lamlim/",
    "marketingUrl": "https://halopro.xyz/",
    "screenshots": {
-    "APP_IPHONE_67": "pages/en"
+    "APP_IPHONE_67": "pages/en",
+    "APP_IPAD_PRO_3GEN_129": "pages/ipad/en"
    }
   }
  }
