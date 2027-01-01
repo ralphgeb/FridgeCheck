@@ -4,6 +4,7 @@
 // The shots are simulator screenshots named like tools/shots.sh makes them (hero.png, level3.png, … and *_en.png).
 import AppKit
 import CoreText
+import ImageIO
 
 // --ipad: landscape pages, 2752 x 2064 (the 13" iPad size), from iPad screenshots
 let ipad = CommandLine.arguments.contains("--ipad")
@@ -73,7 +74,7 @@ for lang in langs {
         let name = lang == "en" ? "\(p.shot)_en" : p.shot
         guard let shot = image("\(shots)/\(name).png") else { print("missing \(name).png"); continue }
         let ctx = CGContext(data: nil, width: Int(W), height: Int(H), bitsPerComponent: 8, bytesPerRow: 0,
-                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!   // no transparency: App Store Connect refuses it
         // background: a warm gradient with soft sun rays
         let g = CGGradient(colorsSpace: nil, colors: [color(p.top), color(p.bottom)] as CFArray, locations: [0, 1])!
         ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: H), end: CGPoint(x: 0, y: 0), options: [])
@@ -118,15 +119,10 @@ for lang in langs {
             ctx.draw(im, in: r)
             ctx.restoreGState()
         }
-        let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
-        // App Store Connect refuses pictures with transparency: save without alpha
-        let flat = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(W), pixelsHigh: Int(H), bitsPerSample: 8, samplesPerPixel: 3,
-                                    hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: flat)
-        rep.draw(in: NSRect(x: 0, y: 0, width: W, height: H))
-        NSGraphicsContext.restoreGraphicsState()
-        try! flat.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: String(format: "%@/%02d.png", dir, n + 1)))
+        let url = URL(fileURLWithPath: String(format: "%@/%02d.png", dir, n + 1)) as CFURL
+        let dest = CGImageDestinationCreateWithURL(url, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+        CGImageDestinationFinalize(dest)
         print("\(lang) \(n + 1)")
     }
 }
