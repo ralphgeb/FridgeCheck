@@ -36,13 +36,12 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 18)
 
-                ZStack {
-                    SunRays().frame(width: 520, height: 520).opacity(0.55)
-                    FloatingItems(kinds: room.cats)
-                    GameLogo()
-                        .scaleEffect(bob ? 1.02 : 0.98)
-                }
-                .frame(height: 330)
+                // the rays and floating things are drawn behind and around the logo without taking up room
+                GameLogo()
+                    .scaleEffect(bob ? 1.02 : 0.98)
+                    .frame(maxWidth: .infinity).frame(height: 300)
+                    .background { SunRays().frame(width: 520, height: 520).opacity(0.5).allowsHitTesting(false) }
+                    .overlay { FloatingItems(kinds: room.cats) }
 
                 Spacer()
 
@@ -74,6 +73,7 @@ struct HomeView: View {
                 .padding(.bottom, 10)
             }
             .padding(.top, 8)
+            .frame(maxWidth: .infinity)
 
             if let g = gift { GiftPopup(amount: g) { withAnimation { gift = nil } } }
         }
@@ -86,9 +86,9 @@ struct HomeView: View {
 struct GameLogo: View {
     var body: some View {
         VStack(spacing: -6) {
-            LogoWord(text: "لملم", size: 96)
-            LogoWord(text: "LAMLIM", size: 82, tracking: 6)
-                .padding(.top, -10)
+            LogoWord(text: "لملم", size: 118)
+            LogoWord(text: "LAMLIM", size: 66, tracking: 5)
+                .padding(.top, -18)
             Text("رتّب الفوضى!").font(Theme.body(17, .heavy)).foregroundStyle(.white)
                 .padding(.horizontal, 18).padding(.vertical, 3)
                 .background(Capsule().fill(LinearGradient(colors: [Theme.red, Theme.redDeep], startPoint: .top, endPoint: .bottom)))
@@ -117,7 +117,7 @@ struct LogoWord: View {
                 .mask(Rectangle().padding(.bottom, size * 0.55))
         }
         .fixedSize()
-        .shadow(color: Color(hex: 0xFFC233).opacity(0.55), radius: 14)
+        .shadow(color: Color(hex: 0xFFC233).opacity(0.35), radius: 8)
         .shadow(color: .black.opacity(0.18), radius: 3, y: 3)
         .accessibilityElement().accessibilityLabel(text)
     }

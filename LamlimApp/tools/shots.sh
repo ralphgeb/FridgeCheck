@@ -42,7 +42,7 @@ ARGS=(
   unlocked  "-level 3 -noads -unlock"
   zoom      "-level 3 -zoom 16"
 )
-WAIT=(fly 2.6 pause 3 settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
+WAIT=(fly 3.8 pause 3 settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(home level1 level7 midgame win)
 for n in $NAMES; do
