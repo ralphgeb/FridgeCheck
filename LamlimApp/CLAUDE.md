@@ -31,7 +31,7 @@ Ten rooms, all painted by Ralph (`art/sheets/room_<id>.jpg`). Every level is in 
 - The diwan, bathroom and courtyard paintings were tidied by Ralph (plants and glasses removed); their blocks were edited by hand in `Sources/ArtOut/room_*.json`, which are now newer than `art/rooms.py`: edit the JSON directly, don't regenerate them from `rooms.py`.
 - `room_<id>.json` lists `blocks`: furniture boxes `{x0,x1,y0,y1,top}`. A thing is never placed where any of its solid pixels would fall behind a block in front of it (cubbies excepted), so nothing is drawn over furniture. Things must also sit inside the band between the top bar and the tray (`bandTop` 0.15, `bandBottom` 0.77).
 - Each room has `cats`, `late` (harder kinds) and `own`: kinds that always come in that room after the tutorial (pyjamas in the kids' rooms, soap in the bathroom, appliances and utensils in the kitchen, socks in the bedroom...).
-- A smaller room holds fewer kinds: `Level.make` tries the full number of kinds, then fewer, until the solver can win. Something counts as covering another when it hides at least 6% of it (`Blockers`). `itemScale` is 1.25 so the rooms are busier.
+- A smaller room holds fewer kinds: `Level.make` tries the full number of kinds, then fewer, until the solver can win. Something counts as covering another when it hides at least 6% of it (`Blockers`). `itemScale` is 1.12 so the rooms are busier.
 
 ## Language
 Arabic or English, chosen in Settings (`LanguageRow`; `Lang.set(english:)` stores `lang` in UserDefaults and `LangRoot` rebuilds the app). The first time, phones in an Arab country (`Lang.arabicRegions`) start in Arabic, everywhere else in English. `-lang en|ar` forces it.

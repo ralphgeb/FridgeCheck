@@ -102,7 +102,7 @@ struct Level {
         let d = index == 0 ? 0 : index + 24
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = d == 0 ? 2 : max(4, min(room.cats.count + 1, 10 + d / 9 + (hard ? 1 : 0)) - fewer)
+        let nCats = d == 0 ? 2 : max(4, min(room.cats.count + 1, 13 + d / 8 + (hard ? 1 : 0)) - fewer)
         // the later kinds come in as the game gets harder: one from level 16, two from 31, and so on,
         // plus one more on each room's hard level
         let lateCount = d == 0 ? 0 : min(room.late.count, index / 15 + (hard ? 1 : 0), nCats - 2)
