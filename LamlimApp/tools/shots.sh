@@ -18,6 +18,12 @@ typeset -A ARGS
 typeset -A WAIT
 ARGS=(
   home      "-reset -setLevel 7"
+  settings  "-setLevel 7 -settings"
+  level31   "-level 31"
+  level36   "-level 36"
+  level41   "-level 41"
+  level21   "-level 21"
+  level26   "-level 26"
   level1    "-reset -level 1"
   level7    "-level 7"
   level16   "-level 16"
@@ -34,7 +40,7 @@ ARGS=(
   unlocked  "-level 3 -noads -unlock"
   zoom      "-level 3 -zoom 16"
 )
-WAIT=(win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
+WAIT=(settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(home level1 level7 midgame win)
 for n in $NAMES; do

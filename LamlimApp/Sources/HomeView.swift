@@ -5,7 +5,7 @@ struct HomeView: View {
     @ObservedObject var progress = Progress.shared
     var onPlay: (Int) -> Void
     @State private var gift: Int?
-    @State private var settings = false
+    @State private var settings = CommandLine.arguments.contains("-settings")
     @State private var bob = false
 
     var body: some View {
