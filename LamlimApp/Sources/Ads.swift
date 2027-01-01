@@ -58,10 +58,10 @@ final class Ads: NSObject, ObservableObject, FullScreenContentDelegate {
             begin()
         } else {
             let params = RequestParameters()
-            ConsentInformation.shared.requestConsentInfoUpdate(with: params) { [weak self] _ in
+            ConsentInformation.shared.requestConsentInfoUpdate(with: params) { _ in
                 Task { @MainActor in
                     ConsentForm.loadAndPresentIfRequired(from: Self.topController()) { _ in
-                        Task { @MainActor in self?.begin() }
+                        Task { @MainActor in Ads.shared.begin() }
                     }
                 }
             }
