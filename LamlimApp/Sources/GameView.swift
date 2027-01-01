@@ -307,7 +307,7 @@ struct BoxView: View {
                         .overlay(alignment: .center) {
                             VStack(spacing: 3) {
                                 Image(systemName: "lock.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
-                                    .shadow(color: .black.opacity(0.4), radius: 2)
+                                    .shadow(color: .black.opacity(0.15), radius: 1.5)
                                 HStack(spacing: 5) {
                                     AdBadge(size: 22)
                                     Text("افتح").font(Theme.body(15, .heavy)).foregroundStyle(Color(hex: 0x4A2A14))
@@ -806,7 +806,7 @@ struct RescuePanel: View {
                             VStack(spacing: -4) {
                                 Image(uiImage: UIImage(named: "coins0.png") ?? UIImage()).resizable().scaledToFit().frame(width: 46)
                                 Text(ar(GameModel.rescueCoins)).font(Theme.body(16, .heavy)).foregroundStyle(.white)
-                                    .shadow(color: Theme.night.opacity(0.6), radius: 0, y: 1.5)
+                                    .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
                             }
                         }
                     }
@@ -907,7 +907,7 @@ struct RescueButtonLabel<Badge: View>: View {
             badge()
             VStack(alignment: .leading, spacing: -4) {
                 Text(title).font(Theme.body(16, .heavy)).foregroundStyle(.white)
-                    .shadow(color: Theme.night.opacity(0.6), radius: 0, y: 1.5)
+                    .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
                 StrokeText(text: "واصل", size: 28)
             }
             Spacer(minLength: 0)

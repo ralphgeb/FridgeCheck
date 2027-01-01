@@ -35,20 +35,21 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 18)
 
-                VStack(spacing: -16) {
-                    StrokeText(text: "لملم", size: 104, fill: Theme.gold, width: 5)
-                        .rotationEffect(.degrees(bob ? -2 : 2))
-                    StrokeText(text: "رتّب الفوضى!", size: 26, width: 2.5)
-                }
+                TitlePlate()
+                    .rotationEffect(.degrees(bob ? -1.2 : 1.2))
+                    .padding(.top, 6)
 
                 Spacer()
 
-                VStack(spacing: 2) {
-                    Text(room.name).font(Theme.display(30)).foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
-                    Text(room.subtitle).font(Theme.body(16, .heavy)).foregroundStyle(.white.opacity(0.95))
-                        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+                VStack(spacing: 0) {
+                    Text(room.name).font(Theme.display(28)).foregroundStyle(Theme.ink)
+                    Text(room.subtitle).font(Theme.body(15, .bold)).foregroundStyle(Theme.ink.opacity(0.75))
                 }
+                .padding(.horizontal, 26).padding(.vertical, 8)
+                .background(Capsule().fill(.ultraThinMaterial))
+                .background(Capsule().fill(Theme.sand.opacity(0.55)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
 
                 Button { onPlay(progress.level) } label: {
                     StrokeText(text: "المستوى \(ar(progress.level + 1))", size: 38, stroke: Color(hex: 0x1D6B1F))
@@ -74,8 +75,40 @@ struct HomeView: View {
 
             if let g = gift { GiftPopup(amount: g) { withAnimation { gift = nil } } }
         }
-        .sheet(isPresented: $settings) { SettingsSheet().presentationDetents([.medium]) }
+        .sheet(isPresented: $settings) { SettingsSheet().presentationDetents([.medium, .large]) }
         .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { bob = true } }
+    }
+}
+
+/// The game's name plate: لملم in gold on a turquoise tile panel, LAMLIM underneath, a little ribbon with the tagline.
+struct TitlePlate: View {
+    var body: some View {
+        VStack(spacing: -8) {
+            VStack(spacing: -22) {
+                StrokeText(text: "لملم", size: 92, fill: Theme.gold, stroke: Color(hex: 0x7A4A10), width: 4)
+                Text("LAMLIM").font(Theme.display(30)).tracking(10).foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.15), radius: 1.5, y: 1)
+                    .padding(.bottom, 10)
+            }
+            .padding(.horizontal, 34).padding(.top, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: 0x27B9B2), Theme.tealDeep], startPoint: .top, endPoint: .bottom))
+                    .overlay(StarPattern(color: .white.opacity(0.09), spacing: 30).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous)))
+                    .overlay(alignment: .top) {
+                        Capsule().fill(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
+                            .frame(height: 26).padding(.horizontal, 20).padding(.top, 6)
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Theme.gold, lineWidth: 3.5))
+                    .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 1.5).padding(6))
+            )
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+            Text("رتّب الفوضى!").font(Theme.body(17, .heavy)).foregroundStyle(.white)
+                .padding(.horizontal, 18).padding(.vertical, 3)
+                .background(Capsule().fill(LinearGradient(colors: [Theme.red, Theme.redDeep], startPoint: .top, endPoint: .bottom)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
+        }
     }
 }
 
@@ -156,6 +189,29 @@ struct SettingsSheet: View {
                 .confirmationDialog("يرجع كل شي من الصفر: المستويات والعملات والمساعدات", isPresented: $confirmRestart, titleVisibility: .visible) {
                     Button("ابدأ من جديد", role: .destructive) { Progress.shared.reset(); dismiss() }
                     Button("إلغاء", role: .cancel) {}
+                }
+                // jump to any level to check it (TestFlight only): one row per room, five levels each
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("روح لأي مستوى (تست فلايت)").font(Theme.body(16, .heavy))
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(Rooms.all.enumerated()), id: \.offset) { ri, room in
+                                HStack(spacing: 6) {
+                                    Text(room.name).font(Theme.body(13, .heavy)).frame(width: 86, alignment: .leading).lineLimit(1).minimumScaleFactor(0.7)
+                                    ForEach(0..<Rooms.levelsPerRoom, id: \.self) { k in
+                                        let n = ri * Rooms.levelsPerRoom + k
+                                        Button { Progress.shared.level = n; dismiss() } label: {
+                                            Text(ar(n + 1)).font(Theme.body(15, .heavy)).foregroundStyle(.white)
+                                                .frame(width: 40, height: 34)
+                                                .background(RoundedRectangle(cornerRadius: 9).fill(Level.isHard(n) ? Theme.red : Theme.teal))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 260)
                 }
             }
             Spacer()

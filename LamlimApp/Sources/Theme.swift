@@ -53,18 +53,15 @@ struct StrokeText: View {
         let f = font ?? Theme.display(size)
         let base = Text(text).font(f)
         ZStack {
-            // drop edge
+            // a thin soft outline only (no heavy drop edge): crisp on any background, never muddy
+            let w = max(1, width * 0.4)
             ForEach(0..<12, id: \.self) { i in
                 let a = Double(i) / 12 * 2 * .pi
-                base.foregroundStyle(stroke).offset(x: cos(a) * width, y: sin(a) * width + width * 1.3)
-            }
-            // outline
-            ForEach(0..<16, id: \.self) { i in
-                let a = Double(i) / 16 * 2 * .pi
-                base.foregroundStyle(stroke).offset(x: cos(a) * width, y: sin(a) * width)
+                base.foregroundStyle(stroke.opacity(0.85)).offset(x: cos(a) * w, y: sin(a) * w)
             }
             base.foregroundStyle(fill)
         }
+        .shadow(color: .black.opacity(0.15), radius: 1.5, y: 1)
         .fixedSize()
         .accessibilityElement().accessibilityLabel(text)
     }
@@ -189,7 +186,6 @@ struct CoinIcon: View {
     var body: some View {
         Image(uiImage: UIImage(named: "coin.png") ?? UIImage()).resizable().scaledToFit()
             .scaleEffect(1.12)
-            .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1.5)
     }
 }
 
@@ -235,7 +231,7 @@ struct RoundGlossy: View {
     var size: CGFloat = 44
     var body: some View {
         Image(systemName: icon).font(.system(size: size * 0.4, weight: .black)).foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.35), radius: 0, y: 1.5)
+            .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
             .frame(width: size, height: size)
             .background(Circle().fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)))
             .overlay(alignment: .top) { Ellipse().fill(.white.opacity(0.4)).frame(width: size * 0.6, height: size * 0.28).padding(.top, size * 0.08) }
