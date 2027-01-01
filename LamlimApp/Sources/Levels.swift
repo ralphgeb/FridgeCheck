@@ -89,7 +89,7 @@ struct Level {
         let d = index == 0 ? 0 : index + 24
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
-        let nCats = d == 0 ? 2 : max(4, min(room.cats.count, 8 + d / 10 + (hard ? 1 : 0)) - fewer)
+        let nCats = d == 0 ? 2 : max(4, min(room.cats.count + 1, 9 + d / 9 + (hard ? 1 : 0)) - fewer)
         // the later kinds come in as the game gets harder: one from level 16, two from 31, and so on,
         // plus one more on each room's hard level
         let lateCount = d == 0 ? 0 : min(room.late.count, index / 15 + (hard ? 1 : 0), nCats - 2)
@@ -188,7 +188,7 @@ struct Level {
             return false
         }
         // the most open place for this thing; nil if it would overlap its neighbours by more than `overlap` (0...1 of its size)
-        func openPlace(_ art: ItemArt, _ kind: String, overlap: CGFloat) -> (P3, Int)? {
+        func openPlace(_ art: ItemArt, _ kind: String, overlap: CGFloat, nestle: CGFloat) -> (P3, Int)? {
             let r = radius(art)
             var best: (P3, Int, CGFloat, CGFloat)? = nil
             for _ in 0..<28 {
@@ -210,7 +210,9 @@ struct Level {
                 // things of a kind are spread around the room, not lined up together
                 var apart: CGFloat = 1
                 for q in placed where q.cat == kind { apart = min(apart, hypot(q.p.x - p.x, q.p.y - p.y) / 90) }
-                let score = min(gap, 1.5) + apart * 1.4
+                // a nice mess: things gather in heaps, each one partly over its neighbour (about `nestle` of its size),
+                // rather than spread out evenly like a shop shelf
+                let score = -abs(min(gap, 1.5) + nestle) + apart * 0.9
                 if best == nil || score > best!.3 { best = (p, si, gap, score) }
             }
             guard let b = best, b.2 >= -overlap else { return nil }
@@ -230,7 +232,7 @@ struct Level {
         for (n, w) in wanted.enumerated() {
             guard n < firstCount else { left.append(w); continue }
             let art = store.item(w.1)
-            if let (p, si) = openPlace(art, w.0, overlap: 0.45) {
+            if let (p, si) = openPlace(art, w.0, overlap: 0.6, nestle: d == 0 ? -0.2 : 0.25) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             } else {
                 left.append(w)
@@ -246,7 +248,7 @@ struct Level {
                 return a.thickness > 0 && a.size.width >= art.size.width * 1.15 && (stackTop[b] ?? 0) == 0
                     && placed[b].level == 0 && !S.small && S.maxW == 0
             }
-            if !bases.isEmpty && rand() < 0.6 {
+            if !bases.isEmpty && rand() < 0.85 {
                 let b = bases[Int(rng.next() % UInt64(bases.count))]
                 let base = placed[b], ba = store.item(base.art)
                 let S = info.surfaces[base.spot]
@@ -261,10 +263,10 @@ struct Level {
                 }
             }
             // tucked in among the others, overlapping a neighbour a little so one hides part of the other
-            if let (p, si) = openPlace(art, w.0, overlap: 0.85) {
+            if let (p, si) = openPlace(art, w.0, overlap: 1.0, nestle: 0.5) {
                 placed.append(Placed(cat: w.0, art: w.1, p: p, flip: flipFor(info.surfaces[si]), under: nil, level: 0, root: p.x + p.y, spot: si, tilt: tiltFor(w.0)))
             }
-            // otherwise it's left out: a tidy-looking room beats a crammed one (its box only asks for what's there)
+            // otherwise it's left out (its box only asks for what's there)
         }
 
         // things nearer the viewer are drawn later; a pile is drawn bottom to top

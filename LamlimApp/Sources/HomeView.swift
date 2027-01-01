@@ -27,6 +27,22 @@ struct HomeView: View {
                 HStack {
                     Button { withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } } label: { CoinPill(coins: progress.coins, plus: true) }.buttonStyle(.plain)
                     Spacer()
+                    Button {
+                        if progress.giftReady {
+                            let n = progress.claimGift()
+                            Sound.shared.play(.unlock); Haptics.success()
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { gift = n }
+                        } else { Haptics.fail() }
+                    } label: {
+                        RoundGlossy(icon: "gift.fill", colors: [Color(hex: 0xFF8A5C), Color(hex: 0xE0442B)], size: 46)
+                            .overlay(alignment: .topTrailing) {
+                                if progress.giftReady {
+                                    Circle().fill(Theme.green).frame(width: 16, height: 16)
+                                        .overlay(Circle().strokeBorder(.white, lineWidth: 2)).offset(x: 3, y: -3)
+                                }
+                            }
+                            .opacity(progress.giftReady ? 1 : 0.55)
+                    }.buttonStyle(.plain)
                     Button { settings = true } label: {
                         Image(systemName: "gearshape.fill").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
                             .frame(width: 46, height: 46)
@@ -40,8 +56,7 @@ struct HomeView: View {
                 GameLogo()
                     .scaleEffect(bob ? 1.02 : 0.98)
                     .frame(maxWidth: .infinity).frame(height: 300)
-                    .background { SunRays().frame(width: 520, height: 520).opacity(0.5).allowsHitTesting(false) }
-                    .overlay { FloatingItems(kinds: room.cats) }
+                    .background { SunRays().frame(width: 520, height: 520).opacity(0.45).allowsHitTesting(false) }
 
                 Spacer()
 
@@ -50,7 +65,7 @@ struct HomeView: View {
                 Button { onPlay(progress.level) } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "play.fill").font(.system(size: 26, weight: .black)).foregroundStyle(.white)
-                        StrokeText(text: "العب · المستوى \(ar(progress.level + 1))", size: 32, stroke: Color(hex: 0x1D6B1F), width: 2.5)
+                        StrokeText(text: "المستوى \(ar(progress.level + 1))", size: 36, stroke: Color(hex: 0x1D6B1F), width: 2.5)
                     }
                     .environment(\.layoutDirection, .rightToLeft)
                 }
@@ -59,18 +74,7 @@ struct HomeView: View {
                 .padding(.horizontal, 44)
                 .scaleEffect(bob ? 1.03 : 1)
 
-                HStack(spacing: 14) {
-                    HomeTile(emoji: "🎁", title: "هدية اليوم", badge: progress.giftReady) {
-                        if progress.giftReady {
-                            let n = progress.claimGift()
-                            Sound.shared.play(.unlock); Haptics.success()
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { gift = n }
-                        } else { Haptics.fail() }
-                    }
-                    HomeTile(emoji: "🔥", title: progress.streak > 0 ? "سلسلة \(ar(progress.streak)) يوم" : "ابدأ سلسلة", badge: false) {}
-                }
-                .padding(.horizontal, 40)
-                .padding(.bottom, 10)
+                Spacer().frame(height: 22)
             }
             .padding(.top, 8)
             .frame(maxWidth: .infinity)
@@ -82,44 +86,96 @@ struct HomeView: View {
     }
 }
 
-/// The game's logo: لملم and LAMLIM, the same height, in glossy gold with a thin warm outline and a soft glow.
+/// The game's logo, in the chunky toy-box style of the genre but our own: لملم in glossy yellow bubble letters
+/// sitting on a red majlis cushion with a Sadu band, and LAMLIM in white on the cushion.
 struct GameLogo: View {
     var body: some View {
-        VStack(spacing: -6) {
-            LogoWord(text: "لملم", size: 118)
-            LogoWord(text: "LAMLIM", size: 66, tracking: 5)
-                .padding(.top, -18)
-            Text("رتّب الفوضى!").font(Theme.body(17, .heavy)).foregroundStyle(.white)
-                .padding(.horizontal, 18).padding(.vertical, 3)
-                .background(Capsule().fill(LinearGradient(colors: [Theme.red, Theme.redDeep], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-                .padding(.top, 2)
+        ZStack(alignment: .top) {
+            MajlisCushion()
+                .frame(width: 300, height: 104)
+                .overlay(alignment: .top) { BubbleText(text: "LAMLIM", font: .system(size: 50, weight: .black, design: .rounded),
+                                      fill: [.white, Color(hex: 0xE3F1FF)], outline: 6).padding(.top, 12) }
+                .padding(.top, 118)
+            BubbleText(text: "لملم", font: Theme.display(128),
+                       fill: [Color(hex: 0xFFF27A), Color(hex: 0xFFD21F), Color(hex: 0xFFA800)], outline: 7)
         }
+        .frame(height: 240)
     }
 }
 
-/// One word of the logo: gold gradient letters, a shine across their top half, a thin brown outline.
-struct LogoWord: View {
+/// Big toy-like letters: a colour gradient, a thick dark outline, a deeper edge underneath and a shine on top.
+struct BubbleText: View {
     let text: String
-    var size: CGFloat
-    var tracking: CGFloat = 0
+    let font: Font
+    let fill: [Color]
+    var outline: CGFloat = 6
+    var ink = Color(hex: 0x17306E)
     var body: some View {
-        let base = Text(text).font(Theme.display(size)).tracking(tracking)
+        let base = Text(text).font(font)
         ZStack {
+            // the 3D edge below
             ForEach(0..<16, id: \.self) { i in
                 let a = Double(i) / 16 * 2 * .pi
-                base.foregroundStyle(Color(hex: 0x7A3E0C)).offset(x: cos(a) * 2.6, y: sin(a) * 2.6 + 1.5)
+                base.foregroundStyle(Color(hex: 0x0C1C47)).offset(x: cos(a) * outline, y: sin(a) * outline + outline * 0.9)
             }
-            base.foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFF3A8), Color(hex: 0xFFD23F), Color(hex: 0xF59E0B), Color(hex: 0xE07A06)],
-                                                startPoint: .top, endPoint: .bottom))
-            base.foregroundStyle(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                .mask(Rectangle().padding(.bottom, size * 0.55))
+            // the outline
+            ForEach(0..<20, id: \.self) { i in
+                let a = Double(i) / 20 * 2 * .pi
+                base.foregroundStyle(ink).offset(x: cos(a) * outline, y: sin(a) * outline)
+            }
+            base.foregroundStyle(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom))
+            // shine on the top half of each letter
+            base.foregroundStyle(.white.opacity(0.65))
+                .mask(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.42)))
         }
         .fixedSize()
-        .shadow(color: Color(hex: 0xFFC233).opacity(0.35), radius: 8)
-        .shadow(color: .black.opacity(0.18), radius: 3, y: 3)
+        .shadow(color: .black.opacity(0.25), radius: 6, y: 5)
         .accessibilityElement().accessibilityLabel(text)
+    }
+}
+
+/// A plump red floor cushion from a majlis: a darker side underneath, a Sadu band of triangles, gold tassels.
+struct MajlisCushion: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+        ZStack {
+            shape.fill(Color(hex: 0x8E1B1B)).offset(y: 10)
+            shape.fill(LinearGradient(colors: [Color(hex: 0xF0483E), Color(hex: 0xC92A2A)], startPoint: .top, endPoint: .bottom))
+            // the Sadu band along the bottom
+            GeometryReader { g in
+                let h: CGFloat = 20, y = g.size.height - h - 10, n = Int(g.size.width / 20)
+                Path { p in
+                    for i in 0..<n {
+                        let x = CGFloat(i) * 20 + 4
+                        p.move(to: CGPoint(x: x, y: y + h)); p.addLine(to: CGPoint(x: x + 8, y: y)); p.addLine(to: CGPoint(x: x + 16, y: y + h)); p.closeSubpath()
+                    }
+                }
+                .fill(Color(hex: 0x1B1B2A))
+                Path { p in
+                    for i in 0..<n {
+                        let x = CGFloat(i) * 20 + 14
+                        p.move(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x + 6, y: y + h * 0.7)); p.addLine(to: CGPoint(x: x + 12, y: y)); p.closeSubpath()
+                    }
+                }
+                .fill(Color(hex: 0xFFF3D6))
+            }
+            .clipShape(shape)
+            shape.fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center)).padding(6)
+            shape.strokeBorder(Color(hex: 0x17306E), lineWidth: 5)
+        }
+        .overlay(alignment: .bottomLeading) { Tassel().offset(x: 10, y: 18) }
+        .overlay(alignment: .bottomTrailing) { Tassel().offset(x: -10, y: 18) }
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 6)
+    }
+}
+
+struct Tassel: View {
+    var body: some View {
+        VStack(spacing: -2) {
+            Circle().fill(Theme.gold).frame(width: 12, height: 12)
+            Capsule().fill(LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom)).frame(width: 9, height: 20)
+        }
+        .overlay(VStack(spacing: -2) { Circle().strokeBorder(Color(hex: 0x17306E), lineWidth: 1.5).frame(width: 12, height: 12); Color.clear.frame(height: 20) })
     }
 }
 
@@ -145,35 +201,7 @@ struct SunRays: View {
     }
 }
 
-/// A few things from this room bobbing around the logo, waiting to be tidied.
-struct FloatingItems: View {
-    let kinds: [String]
-    @State private var bob = false
-    private let spots: [(CGFloat, CGFloat, CGFloat, Double)] = [(-150, -110, 62, -14), (150, -100, 58, 12), (-160, 70, 56, 10), (160, 80, 60, -10), (-95, 150, 46, 18), (100, 152, 48, -16)]
-    var body: some View {
-        ZStack {
-            ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
-                if let art = art(i) {
-                    Image(uiImage: ArtStore.shared.item(art).image).resizable().scaledToFit()
-                        .frame(width: s.2, height: s.2)
-                        .rotationEffect(.degrees(s.3 + (bob ? 6 : -6) * (i % 2 == 0 ? 1 : -1)))
-                        .offset(x: s.0, y: s.1 + (bob ? -7 : 7) * (i % 2 == 0 ? 1 : -1))
-                        .shadow(color: .black.opacity(0.25), radius: 4, y: 4)
-                        .animation(.easeInOut(duration: 1.8 + Double(i) * 0.2).repeatForever(), value: bob)
-                }
-            }
-        }
-        .onAppear { bob = true }
-        .allowsHitTesting(false)
-    }
-    private func art(_ i: Int) -> String? {
-        guard !kinds.isEmpty else { return nil }
-        let k = kinds[(i * 2) % kinds.count]
-        return ArtStore.shared.variants[k]?[i % max(1, ArtStore.shared.variants[k]?.count ?? 1)]
-    }
-}
-
-/// Which room you're in, and how far through its five levels.
+/// Which room you're in.
 struct RoomCard: View {
     let room: Room
     let done: Int
@@ -181,14 +209,6 @@ struct RoomCard: View {
         VStack(spacing: 4) {
             Text(room.name).font(Theme.display(28)).foregroundStyle(Theme.ink)
             Text(room.subtitle).font(Theme.body(14, .bold)).foregroundStyle(Theme.ink.opacity(0.7))
-            HStack(spacing: 6) {
-                ForEach(0..<Rooms.levelsPerRoom, id: \.self) { i in
-                    Image(systemName: i < done ? "star.fill" : (i == done ? "star.leadinghalf.filled" : "star"))
-                        .font(.system(size: 16, weight: .black))
-                        .foregroundStyle(i <= done ? Theme.goldDeep : Theme.ink.opacity(0.25))
-                }
-            }
-            .environment(\.layoutDirection, .rightToLeft)
         }
         .padding(.horizontal, 30).padding(.vertical, 10)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.ultraThinMaterial))

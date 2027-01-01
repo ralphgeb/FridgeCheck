@@ -1,6 +1,6 @@
 name: "Lamlim – screenshots of every level"
 
-# Builds Lamlim for the simulator, photographs levels 1–30 and the main screens,
+# Builds Lamlim for the simulator, photographs levels 1–45 and the main screens, checks every level can be won,
 # and commits contact sheets to LamlimApp/screens/ci/.
 on:
   workflow_dispatch:
@@ -52,9 +52,15 @@ jobs:
 
       - name: Photograph
         run: |
-          N=""; for i in $(seq 1 30); do N="$N level$i"; done
+          N=""; for i in $(seq 1 45); do N="$N level$i"; done
           # the CI simulator is much slower than a Mac: wait longer for each screen
-          SLOW=4 zsh tools/shots.sh $N home rescue store unlocked
+          SLOW=4 zsh tools/shots.sh $N home settings rescue store unlocked
+
+      - name: Check every level can be won
+        run: |
+          mkdir -p screens/ci
+          timeout 1500 xcrun simctl launch --console-pty --terminate-running-process "$SIM" com.ralphgeb.halo -check 1 -to 45 2>&1 \
+            | grep -E "^LEVEL|^LOST" | tee screens/ci/check.txt || true
 
       - name: Contact sheets
         run: |
@@ -64,7 +70,8 @@ jobs:
           swift ../tools/sheet.swift ci/levels01-10.jpg 5 $(L 1 10)
           swift ../tools/sheet.swift ci/levels11-20.jpg 5 $(L 11 20)
           swift ../tools/sheet.swift ci/levels21-30.jpg 5 $(L 21 30)
-          swift ../tools/sheet.swift ci/screens.jpg 4 home.png rescue.png store.png unlocked.png
+          swift ../tools/sheet.swift ci/levels31-45.jpg 5 $(L 31 45)
+          swift ../tools/sheet.swift ci/screens.jpg 5 home.png settings.png rescue.png store.png unlocked.png
           for f in ci/*.jpg; do sips -Z 2400 -s formatOptions 70 $f --out $f > /dev/null; done
           ls -la ci
 
