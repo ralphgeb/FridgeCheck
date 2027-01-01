@@ -29,7 +29,6 @@ targets:
     dependencies:
       - package: GoogleMobileAds
       - package: GoogleUserMessagingPlatform
-        product: UserMessagingPlatform
     info:
       path: Sources/Info.plist
       properties:
