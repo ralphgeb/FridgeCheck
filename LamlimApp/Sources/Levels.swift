@@ -111,7 +111,9 @@ struct Level {
         // the room's own kinds always come (after the tutorial), then the rest at random
         let own = d == 0 ? [] : Array(room.own.prefix(max(0, nCats - late.count)))
         let cats = late + own + Array(room.cats.filter { !own.contains($0) }.shuffled(using: &rng).prefix(nCats - late.count - own.count))
-        var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
+        // packed rooms (Ralph: "go crazy"): most kinds get a second box later on, so the room holds almost twice as much
+        let again = d == 0 ? [] : Array(cats.shuffled(using: &rng).prefix(Int(Double(cats.count) * 0.8)))
+        var baskets = (cats + again).map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
 
         // every item: six different designs of each kind. Things for the last boxes are laid down first
