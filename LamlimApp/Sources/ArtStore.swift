@@ -155,6 +155,7 @@ enum Names {
         "coffee": "قهوة وشاي", "snack": "سناكات", "shoes": "أحذية", "cap": "كابات", "glasses": "نظارات",
         "perfume": "عطور وبخور", "ball": "رياضة", "toy": "دباديب", "makeup": "مكياج", "bag": "شنط",
         "hair": "إكسسوار شعر", "scarf": "شمغ وشيل",
+        "bottle": "قوارير", "beach": "أغراض البحر", "food": "أكل", "cleaning": "منظفات", "icecream": "آيسكريم",
     ]
     static func of(_ cat: String) -> String { category[cat] ?? cat }
 }

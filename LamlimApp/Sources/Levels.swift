@@ -9,28 +9,29 @@ struct Room: Identifiable {
     let subtitle: String
     let art: String             // picture and spots: room_<art>.jpg / .json
     let cats: [String]          // the kinds of things that get left lying around in it
+    var late: [String] = []     // kinds that only join as the levels get harder (bottles, food, ice cream...)
 }
 
 enum Rooms {
     static let all: [Room] = [
         Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
-             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap"]),
+             cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap"], late: ["food", "icecream", "bottle"]),
         Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
-             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"]),
+             cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"], late: ["bottle", "food", "icecream"]),
         Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
-             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics"]),
+             cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics"], late: ["icecream", "bottle", "food"]),
         Room(id: 3, name: "الديوانية", subtitle: "جلسة عربية ودلّة قهوة", art: "diwan",
-             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant"]),
+             cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant"], late: ["food", "icecream", "bottle"]),
         Room(id: 4, name: "المطبخ", subtitle: "زليج ودلّة وريحة قهوة", art: "kitchen",
-             cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers"]),
+             cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers"], late: ["food", "cleaning", "icecream", "bottle"]),
         Room(id: 5, name: "الحوش", subtitle: "نافورة ونخلة ولعب برّا", art: "courtyard",
-             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics"]),
+             cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics"], late: ["bottle", "icecream", "beach"]),
         Room(id: 6, name: "غرفة النوم", subtitle: "سرير كبير ومندوس ولحاف نجوم", art: "bedroom",
-             cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap"]),
+             cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap"], late: ["bottle", "icecream", "food"]),
         Room(id: 7, name: "البحر", subtitle: "برج المنقذ وشمسية وقلعة رمل", art: "beach",
-             cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag"]),
+             cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag"], late: ["beach", "icecream", "bottle", "food"]),
         Room(id: 8, name: "الحمّام", subtitle: "بانيو وفقاعات وزليج", art: "bathroom",
-             cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap"]),
+             cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap"], late: ["cleaning", "bottle"]),
     ]
     static let levelsPerRoom = 5
     static func room(forLevel index: Int) -> Room { all[(index / levelsPerRoom) % all.count] }
@@ -89,7 +90,12 @@ struct Level {
 
         // which kinds, one box each asking for six of them, all different designs (one games console of each make, not three)
         let nCats = d == 0 ? 2 : max(4, min(room.cats.count, 8 + d / 10 + (hard ? 1 : 0)) - fewer)
-        let cats = Array(room.cats.shuffled(using: &rng).prefix(nCats))
+        // the later kinds come in as the game gets harder: one from level 16, two from 31, and so on,
+        // plus one more on each room's hard level
+        let lateCount = d == 0 ? 0 : min(room.late.count, index / 15 + (hard ? 1 : 0), nCats - 2)
+        var late: [String] = []
+        if lateCount > 0 { late = Array(room.late.shuffled(using: &rng).prefix(lateCount)) }
+        let cats = late + Array(room.cats.shuffled(using: &rng).prefix(nCats - late.count))
         var baskets = cats.map { BasketSpec(kind: $0, need: 6) }
         baskets.shuffle(using: &rng)
 

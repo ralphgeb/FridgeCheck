@@ -40,6 +40,7 @@ A smaller room holds fewer kinds: `Level.make` tries the full number of kinds (2
 
 ## Painted items
 Most categories now use hand-painted sheets from Ralph (`art/sheets/*.png`, transparent, a 5×2 grid). `art/painted.py` cuts them using their own transparency, scales each to its real size and replaces the drawn designs in that category (`SHEETS` lists names, sizes, flat ones and logo boxes to paint out: no real brand logos). `render.py` runs it at the end. Video games keep the drawn consoles too; girls' tees are their own kind (`tees`) for the girl's room.
+Later kinds (sheets `bottles`, `beach` (its palm is left out: a `None` entry skips a design), `food`, `cleaning`, `icecream`) are each room's `late` list in `Levels.swift`: they replace ordinary kinds as the game gets harder, one from level 16, two from 31, three from 46, plus one more on each room's hard level.
 
 ## Files
 - `Levels.swift`: rooms (and which categories each uses), the seeded level generator that scatters items over surfaces, the board rules.

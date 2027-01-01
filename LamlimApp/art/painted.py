@@ -49,6 +49,17 @@ SHEETS = {
                             ('mint', 15.5), ('aviator', 15.5), ('heart', 15.5), ('beige', 15.5), ('hexagon', 15.5)], False, ()),
     'books': ('book', [('robot', 25), ('tree', 25), ('dragon', 25), ('compass', 25), ('butterfly', 25),
                        ('rocket', 25), ('fox', 25), ('mushroom', 25), ('castle', 25), ('whale', 25)], True, ()),
+    # the later kinds: they only join the levels as the game gets harder (see Rooms in Levels.swift)
+    'bottles': ('bottle', [('steel', 24), ('sport', 22), ('infuser', 24), ('canteen', 24), ('glass', 22),
+                           ('flask', 22), ('fold', 20), ('thermos', 28), ('jug', 30), ('tumbler', 26)], False, ()),
+    'beach': ('beach', [('frisbee', 22), None, ('flamingo', 32), ('ball', 26), ('bucket', 22),
+                        ('snorkel', 26), ('umbrella', 40), ('flipflops', 24), ('hat', 30), ('towel', 30)], False, ()),
+    'food': ('food', [('spaghetti', 18), ('burger', 14), ('pizza', 20), ('sushi', 24), ('ramen', 20),
+                      ('taco', 16), ('fries', 15), ('hotdog', 20), ('dumplings', 20), ('sandwich', 16)], False, ()),
+    'cleaning': ('cleaning', [('detergent', 28), ('powder', 24), ('pods', 22), ('softener', 28), ('dish', 24),
+                              ('spray', 26), ('wool', 26), ('jug', 28), ('pouch', 24), ('beads', 20)], False, ()),
+    'icecream': ('icecream', [('sundae', 18), ('popsicle', 16), ('cone', 20), ('softserve', 18), ('sandwich', 14),
+                              ('bar', 16), ('tub', 14), ('bowl', 16), ('rocket', 18), ('split', 22)], False, ()),
 }
 FLAT_TH = {'book': 3, 'clothes': 5, 'tees': 5}
 
@@ -138,6 +149,8 @@ def main():
         pics = cut(os.path.join(HERE, 'sheets', f'{sheet}.png'), logos)
         assert len(pics) == len(names), f'{sheet}: found {len(pics)} items, expected {len(names)}'
         for pic, entry in zip(pics, names):
+            if entry is None:        # a design Ralph doesn't want used
+                continue
             name, cm = entry[0], entry[1]
             c = entry[2] if len(entry) > 2 else cat
             iid = f'{sheet}_{name}'
