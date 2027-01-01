@@ -1779,7 +1779,6 @@ def folded_blankets(r, x0, y0, w, d, cols=('#b8322f', '#233a5e', '#e8b04a', '#f1
     return z
 
 
-@room('tent')
 def tent(r):
     """The desert tent (البر): Sadu-striped walls, floor seating, a fire box with the dallah, a studded chest."""
     a = r.a
@@ -1854,7 +1853,6 @@ def sewing_table(r, x0, y0, w=36, d=60, h=72):
     return h
 
 
-@room('grandma')
 def grandma(r):
     """Grandma's room (غرفة اليدّة): a carved wooden bed, the bride's chest, a sewing machine, old photos."""
     a = r.a
@@ -1967,7 +1965,6 @@ def laundry_line(r, y, x0, x1, z=118):
     cloth(x0 + 124, 26, 40, '#3fa3a0', '#f6ecd8')
 
 
-@room('roof')
 def roof(r):
     """The rooftop (السطح) at sunset: a parapet, a water tank, a washing line, floor seating and fairy lights."""
     a = r.a
@@ -2002,6 +1999,334 @@ def roof(r):
     r.block(236, 276, 148, 188, 11)
     r.block(238, 262, 24, 48, 60)
     r.block(270, 294, 64, 88, 50)
+
+
+
+# ================= THE BEDROOM, THE BEACH, THE BATHROOM =================
+
+@room('bedroom')
+def bedroom(r):
+    """The parents' bedroom: a big carved bed with a starry quilt, the bride's chest, an arched window, a pouf."""
+    a = r.a
+    shell(r, '#d8e8e4', '#e3efeb', '#c98f5c', seed=9)
+    wallpaper(r, 'left', col='#e3efeb', motif='#9cc3bb', band='#2c6f8f')
+    wallpaper(r, 'right', col='#e3efeb', motif='#9cc3bb', band='#2c6f8f')
+    arch_window(r, 'right', 214, 116, 64, 84, frame='#fbf7f0', lattice='#8a5326')
+    calligraphy(r, 'left', 206, 150, 58, 30)
+    star_art(r, 'left', 120, 140, 36, '#2c6f8f', '#e0b049')
+    persian_rug(r, 100, 124, 160, 136, main='#233a5e', border='#8e2f3a', field='#e8c06a')
+    bed = bed_x(r, 0, 4, 196, 110, frame='#7a4a28', sheet='#fbf4e6', blanket='#1f3b5c', pillow='#f6ecd8', pattern='stars')
+    nightstand(r, 200, 8, 40, 36, 50, col='#8a5326')
+    bedside_lamp(r, 220, 24, 50)
+    st = mandoos(r, 0, 130, 46, 84, 52, 'x')
+    pouf(r, 238, 146, 17, 34, '#e8b04a', '#f2d38a')
+    plant(r, 276, 70, pot='#2c6f8f', s=0.9)
+
+    r.spot('bed', 66, 188, 14, 108, bed, 'x', 1, 1.6)
+    r.spot('pillow', 14, 40, 22, 94, 53, 'y', 1, 0.4, small=True)
+    r.spot('chest', 8, 38, 136, 208, st, 'y', 1, 0.8)
+    r.spot('rug', 110, 250, 132, 252, 0.4, 'x', 2, 2.0)
+    r.spot('bedside', 100, 200, 116, 130, 0, 'x', 1, 0.6)
+    r.spot('floorR', 244, 300, 48, 124, 0, 'x', 1, 0.9)
+    r.spot('floorL', 52, 100, 136, 290, 0, 'y', 1, 1.2)
+    r.spot('pouf', 230, 246, 138, 154, 34, 'x', 1, 0.2, small=True)
+    r.block(0, 196, 4, 114, bed)
+    r.block(0, 12, 4, 114, 76)
+    r.block(200, 240, 8, 44, 72)
+    r.block(0, 46, 130, 214, st)
+    r.block(221, 255, 129, 163, 34)
+    r.block(264, 288, 58, 82, 56)
+
+
+def sea_walls(r):
+    """Instead of walls: the Gulf sea and sky all round, a far dhow, gulls, and a low wooden fence at the back."""
+    a = r.a
+    big = 520
+    sea = 70
+
+    def view(s):
+        g = s.grad([(0, '#6ec6f0'), (0.75, '#bfe8fa'), (1, '#e9f8ff')], 0, 0, 0, 1)
+        s.poly([(0, 0), (big, 0), (big, WALL_H - sea), (0, WALL_H - sea)], g, None)
+        for cx, cy in ((80, 60), (300, 40), (440, 80)):
+            for dx, dy, rr in ((0, 0, 14), (14, 4, 11), (-13, 5, 10), (4, -8, 10)):
+                s.ellipse(cx + dx, cy + dy, rr * 1.4, rr * 0.8, '#ffffff', None, op=0.9)
+        for gx, gy in ((150, 90), (170, 80), (380, 110)):
+            s.path(f'M{gx - 6},{gy} q3,-4 6,0 q3,-4 6,0', 'none', '#4a5a6a', 1.2)
+        top = WALL_H - sea
+        g2 = s.grad([(0, '#1f8fb8'), (1, '#4fc3d9')], 0, 0, 0, 1)
+        s.poly([(0, top), (big, top), (big, WALL_H), (0, WALL_H)], g2, None)
+        for k in range(8):
+            y = top + 6 + k * 8
+            s.path('M0,' + str(y) + ''.join(f' q6,-3 12,0' for _ in range(44)), 'none', '#ffffff', 0.8, 0.35)
+        # a dhow on the horizon
+        s.path(f'M220,{top - 1} l40,0 l-6,6 l-28,0 Z', '#7a4a28', None)
+        s.path(f'M240,{top - 1} l0,-26 l16,22 Z', '#f6ecd8', None)
+    on_wall(a, 'left', 0, WALL_H, view)
+    on_wall(a, 'right', 0, WALL_H, view)
+    a.line3([(0, 0, 0), (0, 0, WALL_H)], '#9fd6ec', 0.6)
+    # foam where the sea meets the sand
+    for wall_ in ('l', 'r'):
+        pts = [(0.6, u, 1.5 + math.sin(u / 9)) for u in range(0, big, 6)] if wall_ == 'l' else [(u, 0.6, 1.5 + math.sin(u / 9)) for u in range(0, big, 6)]
+        a.line3(pts, '#ffffff', 3, 0.9)
+
+
+def beach_sand(r):
+    a = r.a
+    big = 520
+    a.face([(0, 0, 0), (big, 0, 0), (big, big, 0), (0, big, 0)], '#f1d59e', None)
+    a.face([(0, 0, 0), (big, 0, 0), (big, 22, 0), (22, 22, 0), (22, big, 0), (0, big, 0)], '#d9b77a', None)
+    rnd = random.Random(12)
+    for _ in range(700):
+        x, y = rnd.uniform(0, big), rnd.uniform(0, big)
+        p = P(x, y, 0)
+        a.ellipse(p[0], p[1], rnd.uniform(0.4, 1.1), rnd.uniform(0.3, 0.6), rnd.choice(['#e2c083', '#fbe7bd', '#d4ab72']), None, op=0.7)
+    for x, y, c in ((260, 120, '#f6b3c0'), (90, 300, '#fbe7bd'), (300, 260, '#f2a37a')):
+        p = P(x, y, 0)
+        a.path(f'M{p[0] - 4},{p[1]} q4,-6 8,0 Z', c, ink(c), 0.5)
+
+
+def lifeguard_tower(r, x0, y0, w=52, d=52, h=110):
+    """A wooden lifeguard tower on stilts: a hut with a red roof, a railing, a ladder, a red-and-yellow flag."""
+    a = r.a
+    contact(r, x0, y0, w, d, 0.2, 6)
+    for lx, ly in ((x0, y0), (x0 + w - 5, y0), (x0, y0 + d - 5), (x0 + w - 5, y0 + d - 5)):
+        a.box(lx, ly, 0, 5, 5, h, '#b07a48')
+    a.line3([(x0 + 2, y0 + d, 10), (x0 + w - 2, y0 + d, h - 10)], '#8a5326', 2.4)
+    a.line3([(x0 + w, y0 + 2, 10), (x0 + w, y0 + d - 2, h - 10)], '#8a5326', 2.4)
+    a.box(x0 - 4, y0 - 4, h, w + 8, d + 8, 5, '#c98a4e')
+    # ladder on the front
+    for k in range(7):
+        zz = 10 + k * (h - 12) / 7
+        a.box(x0 + w * 0.3, y0 + d + 8 + (h - zz) * 0.18, zz, w * 0.4, 3, 2, '#8a5326')
+    a.line3([(x0 + w * 0.3, y0 + d + 8 + h * 0.18, 0), (x0 + w * 0.3, y0 + d + 4, h)], '#7a4a28', 2)
+    a.line3([(x0 + w * 0.7, y0 + d + 8 + h * 0.18, 0), (x0 + w * 0.7, y0 + d + 4, h)], '#7a4a28', 2)
+    # the hut
+    a.box(x0 + 4, y0 + 4, h + 5, w - 8, d - 8, 40, '#f4f1ea')
+    for k in range(4):
+        zz = h + 9 + k * 9
+        a.line3([(x0 + 4, y0 + d - 4, zz), (x0 + w - 4, y0 + d - 4, zz)], '#d9d2c8', 0.6)
+        a.line3([(x0 + w - 4, y0 + 4, zz), (x0 + w - 4, y0 + d - 4, zz)], '#d9d2c8', 0.6)
+    a.face([(x0 + 12, y0 + d - 3.9, h + 20), (x0 + w - 12, y0 + d - 3.9, h + 20), (x0 + w - 12, y0 + d - 3.9, h + 38), (x0 + 12, y0 + d - 3.9, h + 38)], '#86cdee', '#5a8aa6', 0.6)
+    a.face([(x0 + w - 3.9, y0 + 12, h + 20), (x0 + w - 3.9, y0 + d - 12, h + 20), (x0 + w - 3.9, y0 + d - 12, h + 38), (x0 + w - 3.9, y0 + 12, h + 38)], '#86cdee', '#5a8aa6', 0.6)
+    # a big red cross
+    c = P(x0 + w - 3.8, y0 + d / 2, h + 14)
+    a.poly([(c[0] - 5, c[1] - 1.5), (c[0] + 5, c[1] - 1.5 + 0), (c[0] + 5, c[1] + 1.5), (c[0] - 5, c[1] + 1.5)], '#d9381e', None)
+    # roof
+    rz = h + 45
+    ap = (x0 + w / 2, y0 + d / 2, rz + 16)
+    for (p0, p1) in (((x0 - 6, y0 + d + 6, rz), (x0 + w + 6, y0 + d + 6, rz)), ((x0 + w + 6, y0 - 6, rz), (x0 + w + 6, y0 + d + 6, rz))):
+        a.face([p0, p1, ap], '#d9381e', '#8a1f10', 0.8)
+    a.line3([(x0 + w + 6, y0 + d + 6, rz), ap], '#ffffff', 1.2)
+    # railing
+    for (p0, p1) in (((x0 - 4, y0 + d + 4, h + 20), (x0 + w + 4, y0 + d + 4, h + 20)), ((x0 + w + 4, y0 - 4, h + 20), (x0 + w + 4, y0 + d + 4, h + 20))):
+        a.line3([p0, p1], '#ffffff', 2)
+    # flag
+    fp = (x0 + w + 4, y0 - 4)
+    a.line3([(fp[0], fp[1], h + 5), (fp[0], fp[1], rz + 40)], '#5a5a5a', 1.2)
+    a.face([(fp[0], fp[1], rz + 40), (fp[0] + 22, fp[1], rz + 36), (fp[0] + 22, fp[1], rz + 26), (fp[0], fp[1], rz + 24)], '#d9381e', None)
+    a.face([(fp[0], fp[1], rz + 32), (fp[0] + 22, fp[1], rz + 31), (fp[0] + 22, fp[1], rz + 26), (fp[0], fp[1], rz + 24)], '#ffd23f', None)
+    # a ring buoy hanging on the stilt
+    b = P(x0 + w + 0.5, y0 + d - 2, h - 20)
+    a.ellipse(b[0], b[1], 8, 9, '#ff6b3d', ink('#ff6b3d'))
+    a.ellipse(b[0], b[1], 4, 4.5, '#f1d59e', ink('#ff6b3d'), 0.5)
+    for t in (0, 90, 180, 270):
+        q = math.radians(t)
+        a.line([(b[0] + 4.5 * math.cos(q), b[1] + 5 * math.sin(q)), (b[0] + 8 * math.cos(q), b[1] + 9 * math.sin(q))], '#ffffff', 2.2)
+    return h + 5
+
+
+def beach_umbrella(r, cx, cy, rad=44, h=120, cols=('#ff6b3d', '#ffffff')):
+    a = r.a
+    soft(a, [(cx - rad + 10, cy - rad + 20, 0), (cx + rad + 10, cy - rad + 20, 0), (cx + rad + 10, cy + rad + 20, 0), (cx - rad + 10, cy + rad + 20, 0)], '#a07a40', 0.18, 8)
+    a.line3([(cx, cy, 0), (cx, cy, h + 14)], '#f4f1ea', 2.4)
+    top = (cx, cy, h + 14)
+    n = 12
+    for k in range(n):
+        t0, t1 = math.radians(k * 360 / n), math.radians((k + 1) * 360 / n)
+        p0 = (cx + rad * math.cos(t0), cy + rad * math.sin(t0), h)
+        p1 = (cx + rad * math.cos(t1), cy + rad * math.sin(t1), h)
+        a.face([top, p0, p1], cols[k % 2], ink(cols[0]), 0.5)
+
+
+def beach_towel(r, x0, y0, w, d, col='#2c6f8f', stripe='#ffd23f'):
+    a = r.a
+    a.face([(x0, y0, 0.3), (x0 + w, y0, 0.3), (x0 + w, y0 + d, 0.3), (x0, y0 + d, 0.3)], col, ink(col), 0.6)
+
+    def st(s):
+        for k in range(0, int(w), 16):
+            s.poly([(k + 4, 0), (k + 10, 0), (k + 10, d), (k + 4, d)], stripe, None, op=0.9)
+    a.on_top(x0, y0, 0.4, st)
+
+
+def cooler(r, x0, y0, w=40, d=28, h=30):
+    a = r.a
+    contact(r, x0, y0, w, d, 0.2)
+    a.rbox(x0, y0, 0, w, d, h - 6, '#3fa3a0', r=4)
+    a.rbox(x0 - 1, y0 - 1, h - 6, w + 2, d + 2, 6, '#ffffff', r=3)
+    a.box(x0 + w / 2 - 8, y0 + d / 2 - 1, h, 16, 2, 3, '#2b2e38')
+    return h
+
+
+def sandcastle(r, cx, cy):
+    a = r.a
+    a.box(cx - 16, cy - 16, 0, 32, 32, 12, '#e2c083', top='#ecd29b')
+    for dx, dy in ((-12, -12), (12, -12), (-12, 12), (12, 12)):
+        a.cyl(cx + dx, cy + dy, 12, 5, 12, '#e2c083', top='#ecd29b')
+    a.cyl(cx, cy, 12, 7, 18, '#e2c083', top='#ecd29b')
+    a.line3([(cx, cy, 30), (cx, cy, 42)], '#5a5a5a', 0.8)
+    a.face([(cx, cy, 42), (cx + 8, cy, 39), (cx, cy, 36)], '#2f9a5e', None)
+    a.box(cx + 24, cy - 6, 0, 10, 10, 12, '#ff6b3d')
+
+
+@room('beach')
+def beach(r):
+    """The beach: the sea all round, a lifeguard tower, a striped umbrella over towels, a cooler and a sandcastle."""
+    a = r.a
+    sea_walls(r)
+    beach_sand(r)
+    tw = lifeguard_tower(r, 30, 30, 52, 52, 110)
+    beach_towel(r, 110, 150, 120, 50, '#2c6f8f', '#ffd23f')
+    beach_towel(r, 150, 90, 50, 110, '#e94e9b', '#ffffff')
+    beach_umbrella(r, 190, 150, 46, 120)
+    cl = cooler(r, 236, 40, 40, 28, 30)
+    sandcastle(r, 70, 230)
+    a.cone_cyl(262, 226, 0, 8, 11, 16, '#ffd23f', top='#e0b049')
+    a.line3([(262, 218, 16), (262, 234, 16)], '#2b2e38', 0.8)
+    a.line3([(276, 222, 0), (284, 216, 24)], '#2c6f8f', 2)
+    a.face([(272, 224, 0), (280, 224, 0), (278, 220, 8), (272, 221, 8)], '#2c6f8f', None)
+    plant(r, 280, 110, pot='#c9744a', s=0.9)
+
+    r.spot('towelA', 114, 226, 154, 196, 0.5, 'x', 1, 1.2)
+    r.spot('towelB', 154, 196, 94, 146, 0.5, 'y', 1, 0.8)
+    r.spot('cooler', 240, 272, 44, 64, cl, 'x', 1, 0.3, small=True)
+    r.spot('sandN', 100, 230, 40, 88, 0, 'x', 2, 1.4)
+    r.spot('sandW', 40, 104, 100, 210, 0, 'y', 2, 1.4)
+    r.spot('sandF', 110, 240, 206, 250, 0, 'x', 1, 1.2)
+    r.spot('sandR', 236, 300, 80, 200, 0, 'y', 1, 1.0)
+    r.spot('sandL', 40, 100, 250, 300, 0, 'y', 1, 0.8)
+    r.block(26, 86, 26, 86, tw + 60)
+    r.block(236, 276, 40, 68, cl)
+    r.block(54, 104, 214, 246, 30)
+    r.block(268, 292, 98, 122, 56)
+    r.block(250, 288, 214, 238, 20)
+
+
+def bathtub(r, x0, y0, L, D, h=52):
+    """A deep white tub along the right wall with a blue zellige front, brass taps and a bubble bath."""
+    a = r.a
+    contact(r, x0, y0, L, D, 0.24)
+    a.box(x0, y0, 0, L, D, h - 6, '#2c6f8f')
+
+    def front(s):
+        t = 10
+        for i in range(int(L / t)):
+            for j in range(int((h - 8) / t)):
+                c = '#2c6f8f' if (i + j) % 2 == 0 else '#3fa3a0'
+                s.poly([(i * t + t / 2, j * t + 1), (i * t + t - 1, j * t + t / 2), (i * t + t / 2, j * t + t - 1), (i * t + 1, j * t + t / 2)], c, None)
+                s.ellipse(i * t, j * t, 1.2, 1.2, '#f2ece2', None)
+    a.on_left(x0, y0 + D + 0.1, h - 6, front)
+    a.rbox(x0 - 2, y0 - 2, h - 6, L + 4, D + 4, 6, '#ffffff', r=4)
+    a.face([(x0 + 6, y0 + 6, h + 0.1), (x0 + L - 6, y0 + 6, h + 0.1), (x0 + L - 6, y0 + D - 6, h + 0.1), (x0 + 6, y0 + D - 6, h + 0.1)], '#bfe8fa', '#9ac6d6', 0.6)
+    rnd = random.Random(4)
+    for _ in range(30):
+        x, y = rnd.uniform(x0 + 20, x0 + L - 10), rnd.uniform(y0 + 10, y0 + D - 10)
+        p = P(x, y, h + 1)
+        rr = rnd.uniform(2.5, 6)
+        a.ellipse(p[0], p[1], rr, rr * 0.8, '#ffffff', '#cfe3ea', 0.4)
+    a.cyl(x0 + 12, y0 + 4, h, 2.4, 14, '#d9a43a')
+    a.box(x0 + 10, y0 + 4, h + 12, 12, 3, 2.4, '#d9a43a')
+    return h
+
+
+def toilet(r, x0, y0):
+    """A white toilet against the left wall, facing the room."""
+    a = r.a
+    contact(r, x0, y0, 46, 36, 0.2)
+    a.rbox(x0, y0 + 2, 30, 14, 32, 36, '#ffffff', r=3)
+    a.cyl(x0 + 30, y0 + 18, 0, 11, 30, '#f4f6f7')
+    a.cyl(x0 + 32, y0 + 18, 30, 17, 5, '#ffffff', top='#f4f6f7', ry_scale=1.0)
+    a.box(x0 + 5, y0 + 16, 66, 5, 4, 2, '#c9d0d4')
+    return 35
+
+
+def vanity_sink(r, x0, y0, d, w, h=84):
+    """A double vanity along the left wall: drawers, a marble top, two bowls, an arched mirror above."""
+    a = r.a
+    contact(r, x0, y0, d, w, 0.22)
+    a.box(x0, y0, 6, d, w, h - 10, '#f4ede2')
+    n = 3
+    for k in range(n):
+        ya, yb = y0 + 3 + k * (w - 6) / n, y0 + 3 + (k + 1) * (w - 6) / n - 2
+        a.face([(x0 + d + 0.05, ya, 12), (x0 + d + 0.05, yb, 12), (x0 + d + 0.05, yb, h - 10), (x0 + d + 0.05, ya, h - 10)], '#fbf6ee', '#d9c8b0', 0.6)
+        p = P(x0 + d + 0.2, (ya + yb) / 2, h - 18)
+        a.ellipse(p[0], p[1], 3.4, 1.4, '#d9a43a', ink('#d9a43a'))
+    a.box(x0 - 1, y0 - 1, h - 4, d + 2, w + 2, 4, '#f2ece2', top='#fbf8f3')
+    for yy in (y0 + w * 0.28, y0 + w * 0.72):
+        a.disc(x0 + d / 2 + 2, yy, h + 0.1, 10, '#ffffff', '#c9d0d4', 0.8)
+        a.disc(x0 + d / 2 + 2, yy, h + 0.15, 6, '#e3ecef', None)
+        a.cyl(x0 + 5, yy, h, 1.6, 12, '#d9a43a')
+    return h
+
+
+@room('bathroom')
+def bathroom(r):
+    """A big family bathroom: zellige up to the dado, a tub with bubbles, a double vanity, a toilet, a bath mat."""
+    a = r.a
+    plain_shell(r, '#f4f1ea', '#f7f4ee', lambda: tiles(r, base='#f2f4f4', line='#cfd8dc', star='#2c6f8f', s=36), skirting='#2c6f8f')
+
+    def zellige(s):
+        t = 14
+        for i in range(int(520 / t)):
+            for j in range(int(120 / t)):
+                c = '#2c6f8f' if (i + j) % 2 == 0 else '#3fa3a0'
+                s.poly([(i * t + t / 2, j * t + 1.5), (i * t + t - 1.5, j * t + t / 2), (i * t + t / 2, j * t + t - 1.5), (i * t + 1.5, j * t + t / 2)], c, None, op=0.9)
+                s.ellipse(i * t, j * t, 1.6, 1.6, '#e0b049', None)
+        s.poly([(0, -3), (520, -3), (520, 2), (0, 2)], '#e0b049', None)
+    on_wall(a, 'left', 0, 120, zellige)
+    on_wall(a, 'right', 0, 120, zellige)
+    arch_window(r, 'right', 120, 180, 60, 60, frame='#ffffff', lattice='#2c6f8f')
+    # the mirror over the vanity
+    def mirror(s):
+        s.path('M0,70 L0,24 Q0,0 30,0 Q60,0 60,24 L60,70 Z', '#d9a43a', None)
+        g = s.grad([(0, '#e9f6fb'), (1, '#b9d9e6')], 0, 0, 1, 1)
+        s.path('M4,66 L4,25 Q4,4 30,4 Q56,4 56,25 L56,66 Z', g, None)
+        s.path('M14,20 l14,-10 M12,32 l24,-18', 'none', '#ffffff', 2, 0.7)
+    on_wall(a, 'left', 126, 190, mirror)
+    lantern_wall(r, 'left', 200, 160)
+    tb = bathtub(r, 80, 0, 170, 66, 52)
+    vs = vanity_sink(r, 0, 112, 44, 96, 84)
+    tt = toilet(r, 0, 30)
+    round_rug(r, 150, 130, 30, '#3fa3a0', '#bfe8fa')
+    # a towel ladder and a laundry basket
+    a.line3([(262, 2, 0), (262, 14, 120)], '#c98a4e', 2.4)
+    a.line3([(282, 2, 0), (282, 14, 120)], '#c98a4e', 2.4)
+    for k in range(4):
+        zz = 20 + k * 28
+        a.line3([(262, 2 + zz * 0.1, zz), (282, 2 + zz * 0.1, zz)], '#c98a4e', 2)
+    a.face([(263, 6, 74), (281, 6, 74), (281, 8, 40), (263, 8, 40)], '#e94e9b', None)
+    a.cyl(250, 120, 0, 16, 40, '#d9b77a', top='#8a5326')
+    plant(r, 246, 190, pot='#2c6f8f', s=0.9)
+    stool_wood(r, 110, 220, 15, 40, seat='#3fa3a0')
+
+    r.spot('tubRim', 96, 240, 62, 68, tb + 1, 'x', 1, 0.6, small=True)
+    r.spot('vanity', 8, 36, 118, 204, vs, 'y', 1, 0.9)
+    r.spot('tank', 2, 12, 36, 60, 66, 'y', 1, 0.2, small=True)
+    r.spot('mat', 126, 176, 104, 156, 0.4, 'x', 1, 0.6)
+    r.spot('floorM', 60, 240, 74, 104, 0, 'x', 1, 1.2)
+    r.spot('floorC', 56, 124, 110, 212, 0, 'y', 2, 1.4)
+    r.spot('floorE', 180, 236, 110, 200, 0, 'y', 2, 1.2)
+    r.spot('floorF', 130, 236, 200, 246, 0, 'x', 1, 1.0)
+    r.spot('floorL', 44, 100, 214, 292, 0, 'y', 1, 1.0)
+    r.spot('stool', 100, 120, 210, 230, 40, 'x', 1, 0.2, small=True)
+    r.spot('floorR', 256, 300, 20, 100, 0, 'y', 1, 0.8)
+    r.block(78, 252, -2, 68, tb)
+    r.block(0, 45, 111, 209, vs)
+    r.block(0, 48, 30, 66, 35)
+    r.block(0, 14, 32, 64, 66)
+    r.block(234, 266, 104, 136, 40)
+    r.block(234, 258, 178, 202, 56)
+    r.block(95, 125, 205, 235, 40)
+    r.block(258, 286, 0, 18, 120)
 
 
 def render(rid):
