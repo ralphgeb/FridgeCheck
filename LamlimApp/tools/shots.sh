@@ -18,6 +18,8 @@ typeset -A ARGS
 typeset -A WAIT
 ARGS=(
   home      "-reset -setLevel 7"
+  hero      "-setLevel 12 -noads"
+  play      "-level 9 -noads -autoplay 10"
   settings  "-setLevel 7 -settings"
   home_en   "-setLevel 7 -lang en"
   level2_en "-level 2 -lang en"
@@ -46,17 +48,20 @@ ARGS=(
   unlocked  "-level 3 -noads -unlock"
   zoom      "-level 3 -zoom 16"
 )
-WAIT=(rescue_en 6 fly 3.8 pause 3 settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
+WAIT=(play 9 rescue_en 6 fly 3.8 pause 3 settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(home level1 level7 midgame win)
 for n in $NAMES; do
   A=${ARGS[$n]}
-  [[ -z $A && $n == level<-> ]] && A="-level ${n#level}"
-  [[ $A == *-lang* ]] || A="$A -lang ar"      # Arabic unless the shot asks for English
+  b=$n; L=ar
+  # any shot in English: add _en to its name (level8_en, home_en...)
+  if [[ -z $A && $n == *_en ]]; then b=${n%_en}; L=en; A=${ARGS[$b]}; fi
+  [[ -z $A && $b == level<-> ]] && A="-level ${b#level}"
+  [[ $A == *-lang* ]] || A="$A -lang $L"      # Arabic unless the shot asks for English
   xcrun simctl launch --terminate-running-process $SIM $APP ${=A} > /dev/null
-  W=${WAIT[$n]:-4}
+  W=${WAIT[$b]:-4}
   # the first level in each room slides across the room first
-  [[ $n == level<-> ]] && (( (${n#level} - 1) % 5 == 0 )) && W=5.5
+  [[ $b == level<-> ]] && W=5.5
   sleep $(( W * ${SLOW:-1} ))
   xcrun simctl io $SIM screenshot screens/$n.png > /dev/null 2>&1
   echo "shot $n"
