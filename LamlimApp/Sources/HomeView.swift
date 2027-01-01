@@ -94,12 +94,12 @@ struct GameLogo: View {
             MajlisCushion()
                 .frame(width: 316, height: 100)
                 .overlay(alignment: .top) { BubbleText(text: "LAMLIM", font: .system(size: 50, weight: .black, design: .rounded),
-                                      fill: [.white, Color(hex: 0xE3F1FF)], outline: 6).padding(.top, 12) }
-                .padding(.top, 150)
-            BubbleText(text: "لملم", font: Theme.display(120),
+                                      fill: [.white, Color(hex: 0xDCEBFF)], outline: 6).padding(.top, 12) }
+                .padding(.top, 162)
+            BubbleText(text: "لملم", font: Theme.display(134),
                        fill: [Color(hex: 0xFFF27A), Color(hex: 0xFFD21F), Color(hex: 0xFFA800)], outline: 7)
         }
-        .frame(height: 262)
+        .frame(height: 274)
     }
 }
 
@@ -122,6 +122,11 @@ struct BubbleText: View {
             ForEach(0..<20, id: \.self) { i in
                 let a = Double(i) / 20 * 2 * .pi
                 base.foregroundStyle(ink).offset(x: cos(a) * outline, y: sin(a) * outline)
+            }
+            // a thin white ring just inside the dark outline, like a toy's painted edge
+            ForEach(0..<16, id: \.self) { i in
+                let a = Double(i) / 16 * 2 * .pi
+                base.foregroundStyle(.white).offset(x: cos(a) * outline * 0.38, y: sin(a) * outline * 0.38)
             }
             base.foregroundStyle(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom))
             // shine on the top half of each letter
