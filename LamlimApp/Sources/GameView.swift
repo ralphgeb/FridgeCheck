@@ -699,7 +699,7 @@ struct BoosterButton: View {
                         .overlay(Circle().strokeBorder(Theme.night, lineWidth: 3))
                     Group {
                         if count > 0 { Text(ar(count)).font(Theme.body(15, .heavy)).foregroundStyle(.white) }
-                        else { HStack(spacing: 1) { Text("١٠٠").font(Theme.body(11, .heavy)); CoinIcon().frame(width: 12, height: 12) }.foregroundStyle(.white) }
+                        else { HStack(spacing: 1) { Text(ar(Progress.boosterPrice)).font(Theme.body(11, .heavy)); CoinIcon().frame(width: 12, height: 12) }.foregroundStyle(.white) }
                     }
                     .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24)
                     .background(Capsule().fill(count > 0 ? Theme.green : Theme.night))

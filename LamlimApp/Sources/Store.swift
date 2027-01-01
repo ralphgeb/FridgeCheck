@@ -2,6 +2,8 @@ import SwiftUI
 
 /// The player's progress, kept on the phone.
 final class Progress: ObservableObject {
+    /// What a booster costs once the free ones are used up.
+    static let boosterPrice = 200
     static let shared = Progress()
     private let d = UserDefaults.standard
 
@@ -57,7 +59,5 @@ final class Progress: ObservableObject {
 }
 
 extension Level {
-    /// What a booster costs once the free ones are used up.
-    static let boosterPrice = 200
     static func isHard(_ i: Int) -> Bool { i % Rooms.levelsPerRoom == 4 && i > 3 }
 }

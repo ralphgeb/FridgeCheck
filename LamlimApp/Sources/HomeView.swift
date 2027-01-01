@@ -19,7 +19,8 @@ struct HomeView: View {
                     .position(x: g.size.width / 2, y: g.size.height / 2)
             }
             .ignoresSafeArea()
-            LinearGradient(colors: [.black.opacity(0.25), .clear, .clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(hex: 0x0B3F4A).opacity(0.72), Color(hex: 0x0B3F4A).opacity(0.25), .clear, .black.opacity(0.4)],
+                           startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea().allowsHitTesting(false)
 
             VStack(spacing: 12) {
@@ -35,28 +36,29 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 18)
 
-                TitlePlate()
-                    .rotationEffect(.degrees(bob ? -1.2 : 1.2))
-                    .padding(.top, 6)
+                ZStack {
+                    SunRays().frame(width: 520, height: 520).opacity(0.55)
+                    FloatingItems(kinds: room.cats)
+                    GameLogo()
+                        .scaleEffect(bob ? 1.02 : 0.98)
+                }
+                .frame(height: 330)
 
                 Spacer()
 
-                VStack(spacing: 0) {
-                    Text(room.name).font(Theme.display(28)).foregroundStyle(Theme.ink)
-                    Text(room.subtitle).font(Theme.body(15, .bold)).foregroundStyle(Theme.ink.opacity(0.75))
-                }
-                .padding(.horizontal, 26).padding(.vertical, 8)
-                .background(Capsule().fill(.ultraThinMaterial))
-                .background(Capsule().fill(Theme.sand.opacity(0.55)))
-                .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+                RoomCard(room: room, done: progress.level % Rooms.levelsPerRoom)
 
                 Button { onPlay(progress.level) } label: {
-                    StrokeText(text: "المستوى \(ar(progress.level + 1))", size: 38, stroke: Color(hex: 0x1D6B1F))
+                    HStack(spacing: 10) {
+                        Image(systemName: "play.fill").font(.system(size: 26, weight: .black)).foregroundStyle(.white)
+                        StrokeText(text: "العب · المستوى \(ar(progress.level + 1))", size: 32, stroke: Color(hex: 0x1D6B1F), width: 2.5)
+                    }
+                    .environment(\.layoutDirection, .rightToLeft)
                 }
                 .buttonStyle(GameButtonStyle(height: 80, radius: 26))
-                .padding(.horizontal, 60)
-                .scaleEffect(bob ? 1.04 : 1)
+                .overlay(Shine().clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)).padding(.bottom, 6).allowsHitTesting(false))
+                .padding(.horizontal, 44)
+                .scaleEffect(bob ? 1.03 : 1)
 
                 HStack(spacing: 14) {
                     HomeTile(emoji: "🎁", title: "هدية اليوم", badge: progress.giftReady) {
@@ -80,35 +82,132 @@ struct HomeView: View {
     }
 }
 
-/// The game's name plate: لملم in gold on a turquoise tile panel, LAMLIM underneath, a little ribbon with the tagline.
-struct TitlePlate: View {
+/// The game's logo: لملم and LAMLIM, the same height, in glossy gold with a thin warm outline and a soft glow.
+struct GameLogo: View {
     var body: some View {
-        VStack(spacing: -8) {
-            VStack(spacing: -22) {
-                StrokeText(text: "لملم", size: 92, fill: Theme.gold, stroke: Color(hex: 0x7A4A10), width: 4)
-                Text("LAMLIM").font(Theme.display(30)).tracking(10).foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 1.5, y: 1)
-                    .padding(.bottom, 10)
-            }
-            .padding(.horizontal, 34).padding(.top, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(hex: 0x27B9B2), Theme.tealDeep], startPoint: .top, endPoint: .bottom))
-                    .overlay(StarPattern(color: .white.opacity(0.09), spacing: 30).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous)))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
-                            .frame(height: 26).padding(.horizontal, 20).padding(.top, 6)
-                    }
-                    .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Theme.gold, lineWidth: 3.5))
-                    .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 1.5).padding(6))
-            )
-            .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+        VStack(spacing: -6) {
+            LogoWord(text: "لملم", size: 96)
+            LogoWord(text: "LAMLIM", size: 82, tracking: 6)
+                .padding(.top, -10)
             Text("رتّب الفوضى!").font(Theme.body(17, .heavy)).foregroundStyle(.white)
                 .padding(.horizontal, 18).padding(.vertical, 3)
                 .background(Capsule().fill(LinearGradient(colors: [Theme.red, Theme.redDeep], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
+                .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
+                .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                .padding(.top, 2)
         }
+    }
+}
+
+/// One word of the logo: gold gradient letters, a shine across their top half, a thin brown outline.
+struct LogoWord: View {
+    let text: String
+    var size: CGFloat
+    var tracking: CGFloat = 0
+    var body: some View {
+        let base = Text(text).font(Theme.display(size)).tracking(tracking)
+        ZStack {
+            ForEach(0..<16, id: \.self) { i in
+                let a = Double(i) / 16 * 2 * .pi
+                base.foregroundStyle(Color(hex: 0x7A3E0C)).offset(x: cos(a) * 2.6, y: sin(a) * 2.6 + 1.5)
+            }
+            base.foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFF3A8), Color(hex: 0xFFD23F), Color(hex: 0xF59E0B), Color(hex: 0xE07A06)],
+                                                startPoint: .top, endPoint: .bottom))
+            base.foregroundStyle(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                .mask(Rectangle().padding(.bottom, size * 0.55))
+        }
+        .fixedSize()
+        .shadow(color: Color(hex: 0xFFC233).opacity(0.55), radius: 14)
+        .shadow(color: .black.opacity(0.18), radius: 3, y: 3)
+        .accessibilityElement().accessibilityLabel(text)
+    }
+}
+
+/// Slowly turning sun rays behind the logo.
+struct SunRays: View {
+    @State private var turn = false
+    var body: some View {
+        Canvas { ctx, size in
+            let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2, n = 18
+            for i in 0..<n {
+                let a0 = Double(i) / Double(n) * 2 * .pi, a1 = a0 + .pi / Double(n)
+                var p = Path(); p.move(to: c)
+                p.addLine(to: CGPoint(x: c.x + cos(a0) * r, y: c.y + sin(a0) * r))
+                p.addLine(to: CGPoint(x: c.x + cos(a1) * r, y: c.y + sin(a1) * r))
+                p.closeSubpath()
+                ctx.fill(p, with: .color(Color(hex: 0xFFE08A).opacity(0.35)))
+            }
+        }
+        .mask(RadialGradient(colors: [.white, .white.opacity(0.5), .clear], center: .center, startRadius: 30, endRadius: 250))
+        .rotationEffect(.degrees(turn ? 360 : 0))
+        .onAppear { withAnimation(.linear(duration: 60).repeatForever(autoreverses: false)) { turn = true } }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A few things from this room bobbing around the logo, waiting to be tidied.
+struct FloatingItems: View {
+    let kinds: [String]
+    @State private var bob = false
+    private let spots: [(CGFloat, CGFloat, CGFloat, Double)] = [(-150, -110, 62, -14), (150, -100, 58, 12), (-160, 70, 56, 10), (160, 80, 60, -10), (-95, 150, 46, 18), (100, 152, 48, -16)]
+    var body: some View {
+        ZStack {
+            ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
+                if let art = art(i) {
+                    Image(uiImage: ArtStore.shared.item(art).image).resizable().scaledToFit()
+                        .frame(width: s.2, height: s.2)
+                        .rotationEffect(.degrees(s.3 + (bob ? 6 : -6) * (i % 2 == 0 ? 1 : -1)))
+                        .offset(x: s.0, y: s.1 + (bob ? -7 : 7) * (i % 2 == 0 ? 1 : -1))
+                        .shadow(color: .black.opacity(0.25), radius: 4, y: 4)
+                        .animation(.easeInOut(duration: 1.8 + Double(i) * 0.2).repeatForever(), value: bob)
+                }
+            }
+        }
+        .onAppear { bob = true }
+        .allowsHitTesting(false)
+    }
+    private func art(_ i: Int) -> String? {
+        guard !kinds.isEmpty else { return nil }
+        let k = kinds[(i * 2) % kinds.count]
+        return ArtStore.shared.variants[k]?[i % max(1, ArtStore.shared.variants[k]?.count ?? 1)]
+    }
+}
+
+/// Which room you're in, and how far through its five levels.
+struct RoomCard: View {
+    let room: Room
+    let done: Int
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(room.name).font(Theme.display(28)).foregroundStyle(Theme.ink)
+            Text(room.subtitle).font(Theme.body(14, .bold)).foregroundStyle(Theme.ink.opacity(0.7))
+            HStack(spacing: 6) {
+                ForEach(0..<Rooms.levelsPerRoom, id: \.self) { i in
+                    Image(systemName: i < done ? "star.fill" : (i == done ? "star.leadinghalf.filled" : "star"))
+                        .font(.system(size: 16, weight: .black))
+                        .foregroundStyle(i <= done ? Theme.goldDeep : Theme.ink.opacity(0.25))
+                }
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+        }
+        .padding(.horizontal, 30).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.ultraThinMaterial))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.sand.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.gold.opacity(0.9), lineWidth: 2))
+        .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+    }
+}
+
+/// A bright streak that sweeps across a button every few seconds.
+struct Shine: View {
+    @State private var x: CGFloat = -1
+    var body: some View {
+        GeometryReader { g in
+            LinearGradient(colors: [.clear, .white.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 60).rotationEffect(.degrees(20))
+                .offset(x: x * (g.size.width + 120) - 60)
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 1.2).delay(0.8).repeatForever(autoreverses: false).delay(2)) { x = 1.2 } }
     }
 }
 
@@ -176,10 +275,20 @@ struct SettingsSheet: View {
     }
     var body: some View {
         VStack(spacing: 16) {
-            StrokeText(text: "الإعدادات", size: 40).padding(.top, 20)
-            Toggle("الأصوات", isOn: Binding(get: { !soundOff }, set: { soundOff = !$0 }))
-            Toggle("الموسيقى", isOn: Binding(get: { !musicOff }, set: { musicOff = !$0; if $0 { Sound.shared.startMusic() } else { Sound.shared.stopMusic() } }))
-            Toggle("الاهتزاز", isOn: Binding(get: { !hapticsOff }, set: { hapticsOff = !$0 }))
+            Ribbon(text: "الإعدادات", size: 32).padding(.top, 24)
+            VStack(spacing: 0) {
+                SettingRow(icon: "speaker.wave.2.fill", color: Color(hex: 0x2F7BEA), title: "الأصوات",
+                           on: Binding(get: { !soundOff }, set: { soundOff = !$0 }))
+                Divider().overlay(Theme.sandDeep)
+                SettingRow(icon: "music.note", color: Theme.plum, title: "الموسيقى",
+                           on: Binding(get: { !musicOff }, set: { musicOff = !$0; if $0 { Sound.shared.startMusic() } else { Sound.shared.stopMusic() } }))
+                Divider().overlay(Theme.sandDeep)
+                SettingRow(icon: "iphone.radiowaves.left.and.right", color: Theme.greenDeep, title: "الاهتزاز",
+                           on: Binding(get: { !hapticsOff }, set: { hapticsOff = !$0 }))
+            }
+            .padding(.horizontal, 16).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.75)))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.sandDeep, lineWidth: 2))
             if isTestBuild {
                 Button { confirmRestart = true } label: {
                     Label("ابدأ من المستوى ١ (تست فلايت)", systemImage: "arrow.counterclockwise")
@@ -220,6 +329,36 @@ struct SettingsSheet: View {
         .font(Theme.body(20, .heavy))
         .tint(Theme.teal)
         .padding(.horizontal, 28)
-        .background(Theme.sand.ignoresSafeArea())
+        .background(
+            ZStack {
+                LinearGradient(colors: [Theme.sand, Color(hex: 0xF6D9A8)], startPoint: .top, endPoint: .bottom)
+                StarPattern(color: Theme.goldDeep.opacity(0.07), spacing: 44)
+            }.ignoresSafeArea())
+    }
+}
+
+/// One settings line: a coloured round icon, the name, and a chunky switch.
+struct SettingRow: View {
+    let icon: String, color: Color, title: String
+    @Binding var on: Bool
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(LinearGradient(colors: [color.opacity(0.85), color], startPoint: .top, endPoint: .bottom)))
+            Text(title).font(Theme.body(20, .heavy)).foregroundStyle(Theme.ink)
+            Spacer()
+            Button { withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { on.toggle() }; Haptics.tap() } label: {
+                Capsule().fill(on ? Theme.green : Color(hex: 0xC9B89C))
+                    .frame(width: 62, height: 34)
+                    .overlay(alignment: on ? .leading : .trailing) {
+                        Circle().fill(.white).frame(width: 28, height: 28).padding(3)
+                            .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
+                    }
+                    .overlay(Capsule().strokeBorder(.black.opacity(0.08), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 10)
     }
 }
