@@ -77,6 +77,8 @@ jobs:
 
       - name: Generate Xcode project (XcodeGen)
         run: |
+          # the app icon is drawn by a script (it isn't in git)
+          swiftc -parse-as-library -o /tmp/lamlim-icon tools/make_icon.swift && /tmp/lamlim-icon Sources/Assets.xcassets/AppIcon.appiconset/icon.png
           brew install xcodegen
           xcodegen generate
 
