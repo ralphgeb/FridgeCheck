@@ -13,7 +13,12 @@ struct HomeView: View {
         ZStack {
             GeometryReader { g in
                 let (img, info) = ArtStore.shared.room(room.art)
-                let k = max(g.size.height / info.h, g.size.width / info.w)
+                let k = g.size.height / info.h
+                // iPad (landscape): the whole room, over a soft blurred copy of it filling the sides
+                if g.size.width > info.w * k {
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).blur(radius: 30).clipped()
+                }
                 Image(uiImage: img).resizable()
                     .frame(width: info.w * k, height: info.h * k)
                     .position(x: g.size.width / 2, y: g.size.height / 2)
@@ -75,7 +80,7 @@ struct HomeView: View {
                 Spacer().frame(height: 22)
             }
             .padding(.top, 8)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: 600)        // phone width on an iPad
 
             if let g = gift { GiftPopup(amount: g) { withAnimation { gift = nil } } }
         }
