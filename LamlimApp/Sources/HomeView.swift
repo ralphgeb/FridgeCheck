@@ -65,9 +65,9 @@ struct HomeView: View {
                 Button { onPlay(progress.level) } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "play.fill").font(.system(size: 26, weight: .black)).foregroundStyle(.white)
-                        StrokeText(text: "المستوى \(ar(progress.level + 1))", size: 36, stroke: Color(hex: 0x1D6B1F), width: 2.5)
+                        StrokeText(text: t("المستوى \(ar(progress.level + 1))", "Level \(ar(progress.level + 1))"), size: 36, stroke: Color(hex: 0x1D6B1F), width: 2.5)
                     }
-                    .environment(\.layoutDirection, .rightToLeft)
+                    .environment(\.layoutDirection, Lang.direction)
                 }
                 .buttonStyle(GameButtonStyle(height: 80, radius: 26))
                 .overlay(Shine().clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)).padding(.bottom, 6).allowsHitTesting(false))
@@ -265,14 +265,14 @@ struct GiftPopup: View {
             Confetti(go: true).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 10) {
                 Text("🎁").font(.system(size: 110)).scaleEffect(open ? 1 : 0.4).rotationEffect(.degrees(open ? 0 : -20))
-                StrokeText(text: "هدية اليوم!", size: 46, fill: Theme.gold, width: 4)
+                StrokeText(text: t("هدية اليوم!", "Daily gift!"), size: 46, fill: Theme.gold, width: 4)
                 HStack(spacing: 8) {
                     StrokeText(text: "+\(ar(amount))", size: 44)
                     CoinIcon().frame(width: 44, height: 44)
                 }
                 .environment(\.layoutDirection, .leftToRight)
-                Text("ارجع بكرة لهدية أكبر 🔥").font(Theme.body(18, .heavy)).foregroundStyle(.white)
-                Button(action: done) { StrokeText(text: "يا سلام!", size: 28) }.buttonStyle(GameButtonStyle()).frame(width: 220)
+                Text(t("ارجع بكرة لهدية أكبر 🔥", "Come back tomorrow for a bigger gift 🔥")).font(Theme.body(18, .heavy)).foregroundStyle(.white)
+                Button(action: done) { StrokeText(text: t("يا سلام!", "Awesome!"), size: 28) }.buttonStyle(GameButtonStyle()).frame(width: 220)
             }
         }
         .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { open = true } }
@@ -295,15 +295,15 @@ struct SettingsSheet: View {
     }
     var body: some View {
         VStack(spacing: 16) {
-            Ribbon(text: "الإعدادات", size: 32).padding(.top, 24)
+            Ribbon(text: t("الإعدادات", "Settings"), size: 32).padding(.top, 24)
             VStack(spacing: 0) {
-                SettingRow(icon: "speaker.wave.2.fill", color: Color(hex: 0x2F7BEA), title: "الأصوات",
+                SettingRow(icon: "speaker.wave.2.fill", color: Color(hex: 0x2F7BEA), title: t("الأصوات", "Sounds"),
                            on: Binding(get: { !soundOff }, set: { soundOff = !$0 }))
                 Divider().overlay(Theme.sandDeep)
-                SettingRow(icon: "music.note", color: Theme.plum, title: "الموسيقى",
+                SettingRow(icon: "music.note", color: Theme.plum, title: t("الموسيقى", "Music"),
                            on: Binding(get: { !musicOff }, set: { musicOff = !$0; if $0 { Sound.shared.startMusic() } else { Sound.shared.stopMusic() } }))
                 Divider().overlay(Theme.sandDeep)
-                SettingRow(icon: "iphone.radiowaves.left.and.right", color: Theme.greenDeep, title: "الاهتزاز",
+                SettingRow(icon: "iphone.radiowaves.left.and.right", color: Theme.greenDeep, title: t("الاهتزاز", "Vibration"),
                            on: Binding(get: { !hapticsOff }, set: { hapticsOff = !$0 }))
             }
             .padding(.horizontal, 16).padding(.vertical, 6)
@@ -311,17 +311,17 @@ struct SettingsSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.sandDeep, lineWidth: 2))
             if isTestBuild {
                 Button { confirmRestart = true } label: {
-                    Label("ابدأ من المستوى ١ (تست فلايت)", systemImage: "arrow.counterclockwise")
+                    Label(t("ابدأ من المستوى ١ (تست فلايت)", "Start again from level 1 (TestFlight)"), systemImage: "arrow.counterclockwise")
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(Theme.teal.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
                 }
-                .confirmationDialog("يرجع كل شي من الصفر: المستويات والعملات والمساعدات", isPresented: $confirmRestart, titleVisibility: .visible) {
-                    Button("ابدأ من جديد", role: .destructive) { Progress.shared.reset(); dismiss() }
-                    Button("إلغاء", role: .cancel) {}
+                .confirmationDialog(t("يرجع كل شي من الصفر: المستويات والعملات والمساعدات", "Resets everything: levels, coins and boosters"), isPresented: $confirmRestart, titleVisibility: .visible) {
+                    Button(t("ابدأ من جديد", "Start over"), role: .destructive) { Progress.shared.reset(); dismiss() }
+                    Button(t("إلغاء", "Cancel"), role: .cancel) {}
                 }
                 // jump to any level to check it (TestFlight only): one row per room, five levels each
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("روح لأي مستوى (تست فلايت)").font(Theme.body(16, .heavy))
+                    Text(t("روح لأي مستوى (تست فلايت)", "Go to any level (TestFlight)")).font(Theme.body(16, .heavy))
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(Rooms.all.enumerated()), id: \.offset) { ri, room in
@@ -344,7 +344,7 @@ struct SettingsSheet: View {
                 }
             }
             Spacer()
-            Text("لملم · نسخة تجريبية").font(Theme.body(13)).foregroundStyle(.secondary)
+            Text(t("لملم · نسخة تجريبية", "Lamlim · test version")).font(Theme.body(13)).foregroundStyle(.secondary)
         }
         .font(Theme.body(20, .heavy))
         .tint(Theme.teal)

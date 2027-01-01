@@ -5,8 +5,12 @@ import CoreGraphics
 
 struct Room: Identifiable {
     let id: Int
-    let name: String
-    let subtitle: String
+    let nameAr: String
+    let subtitleAr: String
+    let nameEn: String
+    let subtitleEn: String
+    var name: String { t(nameAr, nameEn) }
+    var subtitle: String { t(subtitleAr, subtitleEn) }
     let art: String             // picture and spots: room_<art>.jpg / .json
     let cats: [String]          // the kinds of things that get left lying around in it
     var late: [String] = []     // kinds that only join as the levels get harder (bottles, food, ice cream...)
@@ -14,23 +18,23 @@ struct Room: Identifiable {
 
 enum Rooms {
     static let all: [Room] = [
-        Room(id: 3, name: "الديوانية", subtitle: "جلسة عربية ودلّة قهوة", art: "diwan",
+        Room(id: 3, nameAr: "الديوانية", subtitleAr: "جلسة عربية ودلّة قهوة", nameEn: "Diwaniya", subtitleEn: "Floor seats and a coffee dallah", art: "diwan",
              cats: ["drinks", "fruit", "glasses", "electronics", "book", "clock", "cap", "playthings", "toy", "slippers", "bag", "plant"], late: ["food", "icecream", "bottle"]),
-        Room(id: 0, name: "المجلس", subtitle: "كنب وطاولة ودلة قهوة", art: "living",
+        Room(id: 0, nameAr: "المجلس", subtitleAr: "كنب وطاولة ودلة قهوة", nameEn: "Majlis", subtitleEn: "Sofa, table and Arabic coffee", art: "living",
              cats: ["fruit", "plant", "toy", "electronics", "clock", "book", "drinks", "glasses", "playthings", "slippers", "bag", "cap"], late: ["food", "icecream", "bottle"]),
-        Room(id: 1, name: "غرفة الأخو", subtitle: "كورة وبلايستيشن وفوضى!", art: "brother",
+        Room(id: 1, nameAr: "غرفة الأخو", subtitleAr: "كورة وبلايستيشن وفوضى!", nameEn: "Brother's Room", subtitleEn: "Football, games and chaos!", art: "brother",
              cats: ["clothes", "cap", "ball", "shoes", "packs", "electronics", "clock", "book", "glasses", "drinks", "playthings", "fruit"], late: ["bottle", "food", "icecream"]),
-        Room(id: 2, name: "غرفة الأخت", subtitle: "روج ودباديب وشموع", art: "sister",
+        Room(id: 2, nameAr: "غرفة الأخت", subtitleAr: "روج ودباديب وشموع", nameEn: "Sister's Room", subtitleEn: "Lipstick, teddies and candles", art: "sister",
              cats: ["tees", "slippers", "bag", "toy", "plant", "book", "clock", "glasses", "fruit", "drinks", "electronics"], late: ["icecream", "bottle", "food"]),
-        Room(id: 4, name: "المطبخ", subtitle: "زليج ودلّة وريحة قهوة", art: "kitchen",
+        Room(id: 4, nameAr: "المطبخ", subtitleAr: "زليج ودلّة وريحة قهوة", nameEn: "Kitchen", subtitleEn: "Tiles, dallah and fresh coffee", art: "kitchen",
              cats: ["fruit", "drinks", "plant", "clock", "glasses", "book", "electronics", "playthings", "toy", "bag", "cap", "slippers"], late: ["food", "cleaning", "icecream", "bottle"]),
-        Room(id: 5, name: "الحوش", subtitle: "نافورة ونخلة ولعب برّا", art: "courtyard",
+        Room(id: 5, nameAr: "الحوش", subtitleAr: "نافورة ونخلة ولعب برّا", nameEn: "Courtyard", subtitleEn: "Fountain, palm tree and outdoor play", art: "courtyard",
              cats: ["ball", "shoes", "cap", "playthings", "toy", "plant", "drinks", "fruit", "glasses", "clothes", "book", "electronics"], late: ["bottle", "icecream", "beach"]),
-        Room(id: 6, name: "غرفة النوم", subtitle: "سرير كبير ومندوس ولحاف نجوم", art: "bedroom",
+        Room(id: 6, nameAr: "غرفة النوم", subtitleAr: "سرير كبير ومندوس ولحاف نجوم", nameEn: "Bedroom", subtitleEn: "Big bed, mandoos and a starry quilt", art: "bedroom",
              cats: ["clock", "glasses", "book", "fruit", "drinks", "plant", "slippers", "bag", "toy", "electronics", "tees", "cap"], late: ["bottle", "icecream", "food"]),
-        Room(id: 7, name: "البحر", subtitle: "برج المنقذ وشمسية وقلعة رمل", art: "beach",
+        Room(id: 7, nameAr: "البحر", subtitleAr: "برج المنقذ وشمسية وقلعة رمل", nameEn: "Beach", subtitleEn: "Lifeguard tower, umbrella and sandcastle", art: "beach",
              cats: ["ball", "cap", "drinks", "fruit", "glasses", "toy", "playthings", "slippers", "book", "electronics", "shoes", "bag"], late: ["beach", "icecream", "bottle", "food"]),
-        Room(id: 8, name: "الحمّام", subtitle: "بانيو وفقاعات وزليج", art: "bathroom",
+        Room(id: 8, nameAr: "الحمّام", subtitleAr: "بانيو وفقاعات وزليج", nameEn: "Bathroom", subtitleEn: "Bathtub, bubbles and tiles", art: "bathroom",
              cats: ["toy", "playthings", "glasses", "drinks", "fruit", "book", "clock", "plant", "tees", "slippers", "electronics", "cap"], late: ["cleaning", "bottle"]),
     ]
     static let levelsPerRoom = 5

@@ -237,13 +237,13 @@ struct TopBar: View {
             }
             .buttonStyle(.plain)
             VStack(spacing: 2) {
-                Text("المستوى \(ar(model.level.index + 1))")
+                Text(t("المستوى \(ar(model.level.index + 1))", "Level \(ar(model.level.index + 1))"))
                     .font(Theme.body(15, .heavy)).foregroundStyle(.white)
                     .lineLimit(1).fixedSize()
                     .padding(.horizontal, 10).padding(.vertical, 3)
                     .background(Capsule().fill(Color.black.opacity(0.42)))
                 if model.level.hard {
-                    Text("صعب 🔥").font(Theme.body(12, .heavy)).foregroundStyle(.white)
+                    Text(t("صعب 🔥", "Hard 🔥")).font(Theme.body(12, .heavy)).foregroundStyle(.white)
                         .padding(.horizontal, 8).padding(.vertical, 1)
                         .background(Capsule().fill(Theme.red)).overlay(Capsule().strokeBorder(Theme.night, lineWidth: 1.5))
                 }
@@ -314,7 +314,7 @@ struct BlockedBanner: View {
         HStack(spacing: 8) {
             Image(systemName: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(.white)
                 .frame(width: 24, height: 24).background(Circle().fill(Theme.red))
-            Text("فيه شي فوقه! شيل اللي فوق أول").font(Theme.body(16, .heavy)).foregroundStyle(Theme.night)
+            Text(t("فيه شي فوقه! شيل اللي فوق أول", "Something's on top! Move that first")).font(Theme.body(16, .heavy)).foregroundStyle(Theme.night)
         }
         .padding(.horizontal, 14).padding(.vertical, 7)
         .background(Capsule().fill(Color(hex: 0xFFF7EC)))
@@ -384,7 +384,7 @@ struct BoxView: View {
                                     .shadow(color: .black.opacity(0.15), radius: 1.5)
                                 HStack(spacing: 5) {
                                     AdBadge(size: 22)
-                                    Text("افتح").font(Theme.body(15, .heavy)).foregroundStyle(Color(hex: 0x4A2A14))
+                                    Text(t("افتح", "Open")).font(Theme.body(15, .heavy)).foregroundStyle(Color(hex: 0x4A2A14))
                                 }
                                 .padding(.horizontal, 7).padding(.vertical, 2)
                                 .background(Capsule().fill(Color(hex: 0xFFF7E6)))
@@ -491,7 +491,7 @@ struct TrayView: View {
                 }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, Lang.direction)
         .padding(7)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0xFFF7EC)))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(hex: 0x1F66D1), lineWidth: 3.5))
@@ -529,7 +529,7 @@ struct TutorialLayer: View {
             }
             VStack {
                 Spacer()
-                Text(model.board.tray.isEmpty ? "اضغط على الأغراض اللي تطلبها الصناديق" : "انتبه! لو امتلت الخانات تخسر")
+                Text(model.board.tray.isEmpty ? t("اضغط على الأغراض اللي تطلبها الصناديق", "Tap the things the baskets ask for") : t("انتبه! لو امتلت الخانات تخسر", "Careful! If the tray fills up, you lose"))
                     .font(Theme.body(18, .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
                     .padding(.horizontal, 20).padding(.vertical, 10)
                     .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0x3AA0FF), Color(hex: 0x1C63D6)], startPoint: .top, endPoint: .bottom)))
@@ -658,13 +658,13 @@ struct BoosterBar: View {
     @ObservedObject var progress = Progress.shared
     var body: some View {
         HStack(spacing: 18) {
-            BoosterButton(icon: "arrow.uturn.backward", label: "رجوع", count: progress.undo, color: Theme.plum) {
+            BoosterButton(icon: "arrow.uturn.backward", label: t("رجوع", "Undo"), count: progress.undo, color: Theme.plum) {
                 spend(\.undo) { model.useUndo() }
             }
-            BoosterButton(icon: "sparkles", label: "مغناطيس", count: progress.magnet, color: Theme.red) {
+            BoosterButton(icon: "sparkles", label: t("مغناطيس", "Magnet"), count: progress.magnet, color: Theme.red) {
                 spend(\.magnet) { model.useMagnet() }
             }
-            BoosterButton(icon: "plus.circle.fill", label: "خانة", count: progress.slot, color: Theme.goldDeep, disabled: model.extraSlotUsed) {
+            BoosterButton(icon: "plus.circle.fill", label: t("خانة", "Space"), count: progress.slot, color: Theme.goldDeep, disabled: model.extraSlotUsed) {
                 spend(\.slot) { model.useExtraSlot() }
             }
         }
@@ -732,7 +732,7 @@ struct WinPanel: View {
             Confetti(go: burst).ignoresSafeArea().allowsHitTesting(false)
             if !card {
                 Sparkles().ignoresSafeArea().allowsHitTesting(false)
-                StrokeText(text: "كلّه نظيف!", size: 66, fill: Theme.gold, stroke: Color(hex: 0x8A3A10), width: 5)
+                StrokeText(text: t("كلّه نظيف!", "All clean!"), size: 66, fill: Theme.gold, stroke: Color(hex: 0x8A3A10), width: 5)
                     .rotationEffect(.degrees(-4))
                     .scaleEffect(banner ? 1 : 0.2)
                     .opacity(banner ? 1 : 0)
@@ -741,7 +741,7 @@ struct WinPanel: View {
             }
             if card {
             VStack(spacing: 14) {
-                StrokeText(text: model.starsEarned == 3 ? "ممتاز!" : "رتّبتها!", size: 60, fill: Theme.gold, width: 4)
+                StrokeText(text: model.starsEarned == 3 ? t("ممتاز!", "Perfect!") : t("رتّبتها!", "Tidied up!"), size: 60, fill: Theme.gold, width: 4)
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { i in
                         ZStack {
@@ -756,12 +756,12 @@ struct WinPanel: View {
                 .environment(\.layoutDirection, .leftToRight)
                 Panel {
                     VStack(spacing: 10) {
-                        Text("المستوى \(ar(model.level.index + 1)) · \(model.level.room.name)").font(Theme.body(18, .heavy)).foregroundStyle(Theme.ink)
+                        Text(t("المستوى \(ar(model.level.index + 1)) · \(model.level.room.name)", "Level \(ar(model.level.index + 1)) · \(model.level.room.name)")).font(Theme.body(18, .heavy)).foregroundStyle(Theme.ink)
                         if model.level.index % Rooms.levelsPerRoom == Rooms.levelsPerRoom - 1 {
                             let next = Rooms.room(forLevel: model.level.index + 1)
                             HStack(spacing: 6) {
                                 Image(systemName: "lock.open.fill").foregroundStyle(Theme.goldDeep)
-                                Text("فتحت غرفة جديدة: \(next.name)").font(Theme.body(16, .heavy)).foregroundStyle(Theme.tealDeep)
+                                Text(t("فتحت غرفة جديدة: \(next.name)", "New room unlocked: \(next.name)")).font(Theme.body(16, .heavy)).foregroundStyle(Theme.tealDeep)
                             }
                         }
                         HStack(spacing: 8) {
@@ -769,9 +769,9 @@ struct WinPanel: View {
                             CoinIcon().frame(width: 34, height: 34)
                         }
                         .environment(\.layoutDirection, .leftToRight)
-                        Button(action: onNext) { StrokeText(text: "التالي", size: 30) }
+                        Button(action: onNext) { StrokeText(text: t("التالي", "Next"), size: 30) }
                             .buttonStyle(GameButtonStyle())
-                        Button(action: onHome) { Text("الرئيسية").font(Theme.body(18, .heavy)).foregroundStyle(Theme.tealDeep) }
+                        Button(action: onHome) { Text(t("الرئيسية", "Home")).font(Theme.body(18, .heavy)).foregroundStyle(Theme.tealDeep) }
                             .buttonStyle(.plain)
                     }
                     .padding(20)
@@ -802,13 +802,13 @@ struct LosePanel: View {
         ZStack {
             Color.black.opacity(0.5).ignoresSafeArea()
             VStack(spacing: 14) {
-                StrokeText(text: "ما خلصت!", size: 50, fill: .white, stroke: Theme.redDeep, width: 4)
+                StrokeText(text: t("ما خلصت!", "Not done!"), size: 50, fill: .white, stroke: Theme.redDeep, width: 4)
                 Panel {
                     VStack(spacing: 12) {
-                        Text("الصينية امتلت. جرّب مرة ثانية؟").font(Theme.body(19, .heavy)).foregroundStyle(Theme.ink)
-                        Button(action: onRetry) { StrokeText(text: "من جديد", size: 28) }
+                        Text(t("الصينية امتلت. جرّب مرة ثانية؟", "The tray is full. Try again?")).font(Theme.body(19, .heavy)).foregroundStyle(Theme.ink)
+                        Button(action: onRetry) { StrokeText(text: t("من جديد", "Retry"), size: 28) }
                             .buttonStyle(GameButtonStyle())
-                        Button(action: onHome) { Text("الرئيسية").font(Theme.body(18, .heavy)).foregroundStyle(Theme.tealDeep) }
+                        Button(action: onHome) { Text(t("الرئيسية", "Home")).font(Theme.body(18, .heavy)).foregroundStyle(Theme.tealDeep) }
                             .buttonStyle(.plain)
                     }
                     .padding(20)
@@ -845,17 +845,17 @@ struct RescuePanel: View {
                 Spacer(minLength: 0)
                 // the card: the tray, an arrow, and the room the things go back to
                 VStack(spacing: 0) {
-                    Ribbon(text: "الصينية امتلت!").zIndex(1).padding(.bottom, -14)
+                    Ribbon(text: t("الصينية امتلت!", "Tray full!")).zIndex(1).padding(.bottom, -14)
                     Panel(fill: Color(hex: 0xFFF3DC), edge: Color(hex: 0xE2B77A)) {
                         VStack(spacing: 8) {
-                            Text("رجّع أغراض لمكانها في الغرفة وكمّل اللعب").font(Theme.body(15, .heavy)).foregroundStyle(Theme.ink.opacity(0.8))
+                            Text(t("رجّع أغراض لمكانها في الغرفة وكمّل اللعب", "Put things back in the room and keep playing")).font(Theme.body(15, .heavy)).foregroundStyle(Theme.ink.opacity(0.8))
                                 .padding(.top, 20)
                             HStack(spacing: 5) {
                                 ForEach(Array(tray.enumerated()), id: \.1) { k, i in
                                     RescueSlot(art: model.board.items[i].art, picked: k >= tray.count - 3)
                                 }
                             }
-                            .environment(\.layoutDirection, .rightToLeft)
+                            .environment(\.layoutDirection, Lang.direction)
                             .padding(7)
                             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(LinearGradient(colors: [Color(hex: 0x3E8CF0), Color(hex: 0x1F5FC8)], startPoint: .top, endPoint: .bottom)))
                             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.night, lineWidth: 2.5))
@@ -870,7 +870,7 @@ struct RescuePanel: View {
                 .scaleEffect(appear ? 1 : 0.6).opacity(appear ? 1 : 0)
                 VStack(spacing: 10) {
                     Button { model.rescueWithAd() } label: {
-                        RescueButtonLabel(title: "رجّع غرض واحد") {
+                        RescueButtonLabel(title: t("رجّع غرض واحد", "Put 1 back")) {
                             Image(uiImage: UIImage(named: "adbadge.png") ?? UIImage()).resizable().scaledToFit().frame(width: 44)
                         }
                     }
@@ -878,7 +878,7 @@ struct RescuePanel: View {
                     Button {
                         if !model.rescueWithCoins() { Haptics.fail(); withAnimation(.spring(response: 0.3)) { Shop.shared.open = true } }
                     } label: {
-                        RescueButtonLabel(title: "رجّع ٣ أغراض") {
+                        RescueButtonLabel(title: t("رجّع ٣ أغراض", "Put 3 back")) {
                             VStack(spacing: -4) {
                                 Image(uiImage: UIImage(named: "coins0.png") ?? UIImage()).resizable().scaledToFit().frame(width: 46)
                                 Text(ar(GameModel.rescueCoins)).font(Theme.body(16, .heavy)).foregroundStyle(.white)
@@ -892,7 +892,7 @@ struct RescuePanel: View {
                 .padding(.top, 6)
                 HStack(spacing: 6) {
                     Image(systemName: "hand.point.up.left.fill").foregroundStyle(.white)
-                    Text("اضغط مطوّلاً لرؤية الغرفة").font(Theme.body(15, .heavy)).foregroundStyle(.white.opacity(0.92))
+                    Text(t("اضغط مطوّلاً لرؤية الغرفة", "Press and hold to see the room")).font(Theme.body(15, .heavy)).foregroundStyle(.white.opacity(0.92))
                 }
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .background(Capsule().fill(.black.opacity(0.3)))
@@ -962,7 +962,7 @@ struct RoomThumb: View {
             .overlay(alignment: .bottom) {
                 HStack(spacing: 5) {
                     Image(systemName: "house.fill").font(.system(size: 12, weight: .black))
-                    Text("مكانها في الغرفة").font(Theme.body(13, .heavy))
+                    Text(t("مكانها في الغرفة", "Back in the room")).font(Theme.body(13, .heavy))
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 3)
@@ -984,7 +984,7 @@ struct RescueButtonLabel<Badge: View>: View {
             VStack(alignment: .leading, spacing: -4) {
                 Text(title).font(Theme.body(16, .heavy)).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
-                StrokeText(text: "واصل", size: 28)
+                StrokeText(text: t("واصل", "Continue"), size: 28)
             }
             Spacer(minLength: 0)
         }
@@ -1002,7 +1002,7 @@ struct PausePanel: View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { resume() }
             VStack(spacing: 14) {
-                StrokeText(text: "استراحة", size: 50)
+                StrokeText(text: t("استراحة", "Paused"), size: 50)
                 Panel {
                     VStack(spacing: 12) {
                         HStack(spacing: 14) {
@@ -1010,8 +1010,8 @@ struct PausePanel: View {
                             toggle("music.note", "music.note", $musicOff)
                             toggle("iphone.radiowaves.left.and.right", "iphone.slash", $hapticsOff)
                         }
-                        Button(action: resume) { StrokeText(text: "كمّل اللعب", size: 28) }.buttonStyle(GameButtonStyle())
-                        Button(action: onHome) { StrokeText(text: "الرئيسية", size: 24) }
+                        Button(action: resume) { StrokeText(text: t("كمّل اللعب", "Keep playing"), size: 28) }.buttonStyle(GameButtonStyle())
+                        Button(action: onHome) { StrokeText(text: t("الرئيسية", "Home"), size: 24) }
                             .buttonStyle(GameButtonStyle(fill: Theme.teal, edge: Theme.tealDeep, height: 54))
                     }
                     .padding(20)

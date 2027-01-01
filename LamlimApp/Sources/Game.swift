@@ -296,10 +296,13 @@ final class GameModel: ObservableObject {
 
     // MARK: Words of praise (Gulf and everyday Arabic)
 
-    static let praiseWords = ["كفو!", "رهيب!", "يا سلام!", "عاش!", "ممتاز!", "أسطوري!", "بطل!", "تمام!"]
+    static var praiseWords: [String] {
+        Lang.english ? ["Nice!", "Awesome!", "Wow!", "Great!", "Perfect!", "Legendary!", "Hero!", "Sweet!"]
+                     : ["كفو!", "رهيب!", "يا سلام!", "عاش!", "ممتاز!", "أسطوري!", "بطل!", "تمام!"]
+    }
 
     private func praise(_ n: Int) {
-        let w = n >= 8 ? "أسطوري! ×\(ar(n))" : n >= 5 ? "رهيب! ×\(ar(n))" : "كومبو ×\(ar(n))"
+        let w = n >= 8 ? t("أسطوري! ×\(ar(n))", "Legendary! ×\(ar(n))") : n >= 5 ? t("رهيب! ×\(ar(n))", "Awesome! ×\(ar(n))") : t("كومبو ×\(ar(n))", "Combo ×\(ar(n))")
         let c = CGPoint(x: (basketFrames[0].minX + basketFrames[2].maxX) / 2, y: (trayFrames.first?.minY ?? 600) - 50)
         pops.removeAll { $0.big }
         pops.append(Pop(text: w, at: c, big: true))

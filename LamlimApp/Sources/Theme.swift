@@ -36,6 +36,7 @@ enum Theme {
 /// Eastern Arabic digits: ١٢٣.
 /// Numbers in Arabic-Indic digits (١٢٣), as most Gulf games show them. The "ar" locale now gives Latin digits, so map them by hand.
 func ar(_ n: Int) -> String {
+    if Lang.english { return String(n) }
     let digits = Array("٠١٢٣٤٥٦٧٨٩")
     return String(String(n).map { c in c.wholeNumberValue.map { digits[$0] } ?? c })
 }
@@ -240,3 +241,18 @@ struct RoundGlossy: View {
             .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
     }
 }
+
+/// The app's language: English when the phone's first language is English, Arabic (the original) otherwise.
+/// `-lang en` / `-lang ar` forces one (for screenshots).
+enum Lang {
+    static let english: Bool = {
+        let a = CommandLine.arguments
+        if let i = a.firstIndex(of: "-lang"), i + 1 < a.count { return a[i + 1] == "en" }
+        return (Locale.preferredLanguages.first ?? "ar").hasPrefix("en")
+    }()
+    static var direction: LayoutDirection { english ? .leftToRight : .rightToLeft }
+    static var locale: Locale { Locale(identifier: english ? "en" : "ar") }
+}
+
+/// Picks the Arabic or English text.
+func t(_ arabic: String, _ english: String) -> String { Lang.english ? english : arabic }

@@ -5,8 +5,8 @@ struct LamlimApp: App {
     var body: some Scene {
         WindowGroup {
             Root()
-                .environment(\.layoutDirection, .rightToLeft)
-                .environment(\.locale, Locale(identifier: "ar"))
+                .environment(\.layoutDirection, Lang.direction)
+                .environment(\.locale, Lang.locale)
                 .preferredColorScheme(.light)
                 .statusBarHidden()
         }

@@ -14,10 +14,10 @@ final class Shop: ObservableObject {
         let tag: String?
     }
     static let packs: [Pack] = [
-        Pack(id: "com.ralphgeb.halo.coins500", name: "حفنة عملات", coins: 500, fallbackPrice: "$0.99", tag: nil),
-        Pack(id: "com.ralphgeb.halo.coins1200", name: "كيس عملات", coins: 1200, fallbackPrice: "$1.99", tag: "+٢٠٪"),
-        Pack(id: "com.ralphgeb.halo.coins3500", name: "صندوق عملات", coins: 3500, fallbackPrice: "$4.99", tag: "الأكثر طلباً"),
-        Pack(id: "com.ralphgeb.halo.coins8000", name: "كنز العملات", coins: 8000, fallbackPrice: "$9.99", tag: "أفضل قيمة"),
+        Pack(id: "com.ralphgeb.halo.coins500", name: t("حفنة عملات", "Handful of coins"), coins: 500, fallbackPrice: "$0.99", tag: nil),
+        Pack(id: "com.ralphgeb.halo.coins1200", name: t("كيس عملات", "Bag of coins"), coins: 1200, fallbackPrice: "$1.99", tag: t("+٢٠٪", "+20%")),
+        Pack(id: "com.ralphgeb.halo.coins3500", name: t("صندوق عملات", "Chest of coins"), coins: 3500, fallbackPrice: "$4.99", tag: t("الأكثر طلباً", "Most popular")),
+        Pack(id: "com.ralphgeb.halo.coins8000", name: t("كنز العملات", "Coin treasure"), coins: 8000, fallbackPrice: "$9.99", tag: t("أفضل قيمة", "Best value")),
     ]
     static let adCoins = 50
 
@@ -46,7 +46,7 @@ final class Shop: ObservableObject {
 
     func buy(_ p: Pack) async {
         guard let product = products[p.id] else {
-            message = "المتجر غير متاح الحين، جرّب بعدين"
+            message = t("المتجر غير متاح الحين، جرّب بعدين", "The store isn't available right now, try later")
             Haptics.fail()
             return
         }
@@ -55,11 +55,11 @@ final class Shop: ObservableObject {
         do {
             switch try await product.purchase() {
             case .success(let r): await handle(r)
-            case .pending: message = "الشراء ينتظر الموافقة"
+            case .pending: message = t("الشراء ينتظر الموافقة", "The purchase is waiting for approval")
             default: break
             }
         } catch {
-            message = "ما تم الشراء"
+            message = t("ما تم الشراء", "Purchase didn't go through")
         }
     }
 
@@ -91,7 +91,7 @@ struct CoinStore: View {
         ZStack {
             Color.black.opacity(0.6).ignoresSafeArea().onTapGesture { close() }
             VStack(spacing: 0) {
-                Ribbon(text: "متجر العملات", fill: [Color(hex: 0xFFD34D), Color(hex: 0xE89A12)]).zIndex(2).padding(.bottom, -16)
+                Ribbon(text: t("متجر العملات", "Coin Store"), fill: [Color(hex: 0xFFD34D), Color(hex: 0xE89A12)]).zIndex(2).padding(.bottom, -16)
                 VStack(spacing: 12) {
                     HStack {
                         Button(action: close) { RoundGlossy(icon: "xmark", size: 40) }.buttonStyle(.plain)
@@ -108,8 +108,8 @@ struct CoinStore: View {
                         HStack(spacing: 10) {
                             AdBadge(size: 34)
                             VStack(alignment: .leading, spacing: -3) {
-                                Text("عملات مجانية").font(Theme.body(14, .heavy)).foregroundStyle(.white.opacity(0.9))
-                                StrokeText(text: "شاهد إعلان", size: 22)
+                                Text(t("عملات مجانية", "Free coins")).font(Theme.body(14, .heavy)).foregroundStyle(.white.opacity(0.9))
+                                StrokeText(text: t("شاهد إعلان", "Watch an ad"), size: 22)
                             }
                             Spacer()
                             HStack(spacing: 3) {

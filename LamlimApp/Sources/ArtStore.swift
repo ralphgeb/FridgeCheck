@@ -149,7 +149,17 @@ final class ArtStore {
 
 /// Arabic names for each kind of thing.
 enum Names {
-    static let category: [String: String] = [
+    static var category: [String: String] { Lang.english ? categoryEn : categoryAr }
+    static let categoryEn: [String: String] = [
+        "clock": "Clocks", "mug": "Mugs", "book": "Books", "electronics": "Gadgets", "games": "Video games", "towel": "Towels",
+        "clothes": "Clothes", "tees": "Clothes", "slippers": "Slippers", "packs": "Bags", "playthings": "Toys", "drinks": "Drinks",
+        "blanket": "Blankets", "cushion": "Cushions", "fruit": "Fruit", "plant": "Plants", "candle": "Candles",
+        "coffee": "Coffee & tea", "snack": "Snacks", "shoes": "Shoes", "cap": "Caps", "glasses": "Glasses",
+        "perfume": "Perfume", "ball": "Sports", "toy": "Teddies", "makeup": "Makeup", "bag": "Bags",
+        "hair": "Hair things", "scarf": "Scarves",
+        "bottle": "Bottles", "beach": "Beach things", "food": "Food", "cleaning": "Cleaning", "icecream": "Ice cream",
+    ]
+    static let categoryAr: [String: String] = [
         "clock": "ساعات", "mug": "أكواب", "book": "كتب", "electronics": "أجهزة", "games": "ألعاب فيديو", "towel": "مناشف", "clothes": "ملابس", "tees": "ملابس", "slippers": "شباشب", "packs": "شنط", "playthings": "ألعاب", "drinks": "مشروبات",
         "blanket": "بطانيات", "cushion": "مخدات", "fruit": "فواكه", "plant": "نباتات", "candle": "شموع",
         "coffee": "قهوة وشاي", "snack": "سناكات", "shoes": "أحذية", "cap": "كابات", "glasses": "نظارات",

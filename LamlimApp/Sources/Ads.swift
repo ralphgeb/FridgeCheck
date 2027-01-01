@@ -35,7 +35,7 @@ struct AdOverlay: View {
                 Color.black.opacity(0.92).ignoresSafeArea()
                 VStack(spacing: 18) {
                     HStack {
-                        Text("إعلان").font(Theme.body(14, .heavy)).foregroundStyle(.white.opacity(0.8))
+                        Text(t("إعلان", "Ad")).font(Theme.body(14, .heavy)).foregroundStyle(.white.opacity(0.8))
                             .padding(.horizontal, 10).padding(.vertical, 3)
                             .background(Capsule().fill(.white.opacity(0.15)))
                         Spacer()
@@ -52,10 +52,10 @@ struct AdOverlay: View {
                     .padding(.horizontal, 22)
                     Spacer()
                     Image(systemName: "play.rectangle.fill").font(.system(size: 80)).foregroundStyle(Theme.gold)
-                    Text("هنا يظهر الإعلان").font(Theme.display(30)).foregroundStyle(.white)
-                    Text("بعد ما يخلص تاخذ جائزتك").font(Theme.body(17, .heavy)).foregroundStyle(.white.opacity(0.75))
+                    Text(t("هنا يظهر الإعلان", "Your ad shows here")).font(Theme.display(30)).foregroundStyle(.white)
+                    Text(t("بعد ما يخلص تاخذ جائزتك", "When it ends, you get your reward")).font(Theme.body(17, .heavy)).foregroundStyle(.white.opacity(0.75))
                     Spacer()
-                    Button { ads.finish(watched: true) } label: { StrokeText(text: left > 0 ? "انتظر \(ar(left))" : "خذ الجائزة", size: 26) }
+                    Button { ads.finish(watched: true) } label: { StrokeText(text: left > 0 ? t("انتظر \(ar(left))", "Wait \(ar(left))") : t("خذ الجائزة", "Get reward"), size: 26) }
                         .buttonStyle(GameButtonStyle(fill: Theme.green, edge: Theme.greenDeep, height: 60))
                         .disabled(left > 0).opacity(left > 0 ? 0.55 : 1)
                         .frame(width: 260)
