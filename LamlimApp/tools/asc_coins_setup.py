@@ -102,8 +102,9 @@ def main():
                 "relationships": {"inAppPurchase": rel("inAppPurchases", iap),
                                   "availableTerritories": {"data": [{"type": "territories", "id": t} for t in territories]}}}})
             print(" available in", len(territories), "territories")
-        sched = call("GET", f"/v2/inAppPurchases/{iap}/iapPriceSchedule", ok=(200, 404))
-        if not sched.get("data"):
+        # every pack has an (empty) schedule from the start, so look at its prices, not just the schedule
+        prices = call("GET", f"/v1/inAppPurchasePriceSchedules/{iap}/manualPrices", ok=(200, 404))
+        if not prices.get("data"):
             points = pages(f"/v2/inAppPurchases/{iap}/pricePoints?filter[territory]=USA&limit=200")
             point = next((p for p in points if p["attributes"]["customerPrice"] == price), None)
             if not point:
