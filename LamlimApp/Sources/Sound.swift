@@ -1,9 +1,8 @@
 import AVFoundation
 import UIKit
 
-/// Every sound in Lamlim is made in code when the app starts: plucked strings tuned to the Hijaz scale
-/// (an oud-like Middle Eastern sound), soft pops and wooden taps, and a composed Khaleeji-style tune with darbuka and claps.
-/// No audio files to license.
+/// Lamlim's sounds and music are rendered offline by `art/audio.py` (marimba, kalimba, bells, darbuka, all synthesised)
+/// into `Audio/sfx_*.wav` and `Audio/music.m4a`. If a file is missing, the old in-code synth is the fallback for effects.
 final class Sound {
     static let shared = Sound()
 
@@ -13,6 +12,31 @@ final class Sound {
     private var players: [AVAudioPlayerNode] = []
     private var next = 0
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+    private let stereo = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!
+
+    /// Reads a bundled sound into a buffer in the given format (nil if it isn't there or doesn't match).
+    private func load(_ name: String, _ ext: String, as f: AVAudioFormat) -> AVAudioPCMBuffer? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: ext),
+              let file = try? AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false),
+              file.processingFormat.channelCount == f.channelCount, file.processingFormat.sampleRate == f.sampleRate,
+              let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(file.length)) else { return nil }
+        do { try file.read(into: b) } catch { return nil }
+        return b
+    }
+    private func fileName(_ e: Effect) -> String {
+        switch e {
+        case .click: return "sfx_click"
+        case .pick: return "sfx_pick"
+        case .tray: return "sfx_tray"
+        case .basket(let n): return "sfx_basket\(min(max(n - 1, 0), 7))"
+        case .basketDone: return "sfx_basketDone"
+        case .win: return "sfx_win"
+        case .fail: return "sfx_fail"
+        case .whoosh: return "sfx_whoosh"
+        case .coin: return "sfx_coin"
+        case .unlock: return "sfx_unlock"
+        }
+    }
     private var cache: [Effect: AVAudioPCMBuffer] = [:]
     private var started = false
 
@@ -31,8 +55,11 @@ final class Sound {
         for _ in 0..<10 {
             let p = AVAudioPlayerNode()
             engine.attach(p)
-            engine.connect(p, to: engine.mainMixerNode, format: format)
             players.append(p)
+        }
+        // effects are mono; the last player is the music, in stereo
+        for (i, p) in players.enumerated() {
+            engine.connect(p, to: engine.mainMixerNode, format: i == players.count - 1 ? stereo : format)
         }
         engine.mainMixerNode.outputVolume = 0.9
         try? engine.start()
@@ -49,7 +76,7 @@ final class Sound {
     func play(_ e: Effect, volume: Float = 1) {
         guard started, effectsOn, ready() else { return }
         let buf: AVAudioPCMBuffer
-        if let b = cache[e] { buf = b } else { buf = make(e); cache[e] = buf }
+        if let b = cache[e] { buf = b } else { buf = load(fileName(e), "wav", as: format) ?? make(e); cache[e] = buf }
         let p = players[next % (players.count - 2)]     // the last two players are for music
         next += 1
         p.volume = volume
@@ -68,8 +95,9 @@ final class Sound {
         let p = players[players.count - 1]
         if let b = musicBuffer { loop(b, on: p); return }
         DispatchQueue.global(qos: .utility).async {
-            let b = self.buffer(Self.composeTune(self.sr, pluck: self.pluckSamples))
+            let b = self.load("music", "m4a", as: self.stereo)
             DispatchQueue.main.async {
+                guard let b else { return }
                 self.musicBuffer = b
                 if self.musicPlaying { self.loop(b, on: p) }
             }
@@ -82,7 +110,7 @@ final class Sound {
     private func loop(_ b: AVAudioPCMBuffer, on p: AVAudioPlayerNode) {
         guard ready() else { return }
         p.stop()
-        p.volume = 0.5
+        p.volume = 0.42
         p.scheduleBuffer(b, at: nil, options: .loops, completionHandler: nil)
         p.play()
     }
