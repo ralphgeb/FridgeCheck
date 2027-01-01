@@ -126,7 +126,7 @@ def cut(path, logos=()):
 
 def rooms():
     """Ralph's painted rooms replace the drawn ones (same layout, so the spots still fit)."""
-    for r in ('living', 'brother', 'sister'):
+    for r in ('living', 'brother', 'sister', 'diwan', 'kitchen', 'courtyard', 'bedroom', 'beach', 'bathroom'):
         src = os.path.join(HERE, 'sheets', f'room_{r}.jpg')
         dst = os.path.join(OUT, f'room_{r}.jpg')
         if os.path.exists(src):
