@@ -19,6 +19,8 @@ typeset -A WAIT
 ARGS=(
   home      "-reset -setLevel 7"
   settings  "-setLevel 7 -settings"
+  fly       "-level 4 -noads -slowfly -autoplay 1"
+  pause     "-level 4 -pause"
   level31   "-level 31"
   level36   "-level 36"
   level41   "-level 41"
@@ -40,7 +42,7 @@ ARGS=(
   unlocked  "-level 3 -noads -unlock"
   zoom      "-level 3 -zoom 16"
 )
-WAIT=(settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
+WAIT=(fly 2.6 pause 3 settings 3 win 14 lose 6 rescue 6 ad 2.5 midgame 6 win38 22 blocked 3.2)
 NAMES=($@)
 (( ${#NAMES} )) || NAMES=(home level1 level7 midgame win)
 for n in $NAMES; do

@@ -76,6 +76,7 @@ enum Demo {
                 m.blunder(12)
             }
         }
+        if args.contains("-pause") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { m.state = .paused } }
         if args.contains("-ad") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { m.unlockBasket() } }
         if args.contains("-unlock") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { m.unlockBasket(); m.unlockTraySpace() } }
         return m

@@ -55,5 +55,5 @@ Later kinds (sheets `bottles`, `beach` (its palm is left out: a `None` entry ski
 - `zsh tools/upload.sh <build>`: archives and uploads to TestFlight.
 
 ## Launch arguments
-`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results), `-dump A -to B` (print layouts), `-store`, `-ad`, `-unlock`, `-noads`, `-zoom N`, `-settings`.
+`-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results), `-dump A -to B` (print layouts), `-store`, `-ad`, `-unlock`, `-noads`, `-zoom N`, `-settings`, `-pause`, `-slowfly` (flights take 3 s, to check their path).
 The "Lamlim – screenshots of every level" workflow builds in CI, photographs levels 1–30 and the store/rescue screens, and commits contact sheets to `LamlimApp/screens/ci/` (run it by hand, or push a change to `tools/shots-ci.txt`).
