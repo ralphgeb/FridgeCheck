@@ -53,7 +53,7 @@ Later kinds (sheets `bottles`, `beach` (its palm is left out: a `None` entry ski
 ## Tools (run on the Mac)
 - `zsh tools/shots.sh home level7 win lose`: builds and screenshots in the simulator into `screens/` (any `levelN` works).
 - `swift tools/sheet.swift out.jpg 4 a.png b.png ...`: tiles screenshots into one sheet.
-- `zsh tools/upload.sh <build>`: archives and uploads to TestFlight.
+- `zsh tools/upload.sh <build>`: archives and uploads to TestFlight (needs the Mac's keychain unlocked). If it fails with "Failed to Use Accounts", run the "Lamlim – upload to TestFlight" workflow instead (input: build number); it signs with the App Store Connect API key from the repo secrets.
 
 ## Launch arguments
 `-reset`, `-setLevel N`, `-level N`, `-autoplay K`, `-win`, `-lose`, `-blocked` (tap something buried), `-check A -to B` (play levels A to B without the screen and print the results), `-dump A -to B` (print layouts), `-store`, `-ad`, `-unlock`, `-noads`, `-zoom N`, `-settings`, `-pause`, `-slowfly` (flights take 3 s, to check their path).
