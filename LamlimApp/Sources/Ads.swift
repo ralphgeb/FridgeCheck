@@ -9,9 +9,10 @@ import UserMessagingPlatform
 final class Ads: NSObject, ObservableObject, FullScreenContentDelegate {
     static let shared = Ads()
 
-    /// Lamlim is made for children: ads are tagged child-directed (no personalisation, family-safe ads only).
-    /// Set to false only if the game is not aimed at under-13s; then the consent form (UMP) is shown where the law needs it.
-    static let forKids = true
+    /// Lamlim is for a general 12+ audience (Ralph's choice): ads are not tagged child-directed, Google's consent form
+    /// is shown where the law needs it, and ads are still family-safe (G) and never personalised.
+    /// Set to true to tag every request child-directed / under the age of consent instead.
+    static let forKids = false
 
     static let appID = "ca-app-pub-2191867800888189~6748462784"
     static let units: [String: String] = [
@@ -131,6 +132,12 @@ final class Ads: NSObject, ObservableObject, FullScreenContentDelegate {
         withAnimation(.easeIn(duration: 0.2)) { showing = nil }
         Analytics.shared.log("ad_done", num: watched ? 1 : 0, str: placement)
         if watched { s?.reward() }
+    }
+
+    /// Whether the law needs a "privacy choices" button (Google's consent form, shown again) in settings.
+    var needsPrivacyChoices: Bool { !Self.forKids && started && ConsentInformation.shared.privacyOptionsRequirementStatus == .required }
+    func showPrivacyChoices() {
+        ConsentForm.presentPrivacyOptionsForm(from: Self.topController()) { _ in }
     }
 
     static func topController() -> UIViewController {

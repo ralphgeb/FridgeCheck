@@ -310,6 +310,19 @@ struct SettingsSheet: View {
                            on: Binding(get: { !hapticsOff }, set: { hapticsOff = !$0 }))
                 Divider().overlay(Theme.sandDeep)
                 LanguageRow()
+                if Ads.shared.needsPrivacyChoices {
+                    Button { Ads.shared.showPrivacyChoices() } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "hand.raised.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 38, height: 38)
+                                .background(Circle().fill(LinearGradient(colors: [Theme.teal.opacity(0.85), Theme.teal], startPoint: .top, endPoint: .bottom)))
+                            Text(t("خيارات الخصوصية", "Privacy choices")).font(Theme.body(20, .heavy)).foregroundStyle(Theme.ink)
+                            Spacer()
+                        }
+                        .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(.horizontal, 16).padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white.opacity(0.75)))
