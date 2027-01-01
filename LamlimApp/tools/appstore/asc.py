@@ -167,13 +167,15 @@ def age_rating(info):
     none = {k: "NONE" for k in ("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "horrorOrFearThemes",
             "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
             "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic")}
-    put({**none, "unrestrictedWebAccess": False, "kidsAgeBand": None})
-    for k, v in (("gambling", False), ("lootBox", False), ("gunsOrOtherWeapons", "NONE"), ("advertising", True),
-                 ("messagingAndChat", False), ("userGeneratedContent", False), ("parentalControls", False),
-                 ("ageAssurance", False), ("healthOrWellnessTopics", False), ("ageRatingOverrideV2", "THIRTEEN_PLUS")):
-        put({k: v})
-    a = get(f"/ageRatingDeclarations/{d['id']}")["data"]["attributes"]
-    print("Age rating:", {k: v for k, v in a.items() if v not in (None, "NONE", False)} or "all none")
+    answers = {**none, "unrestrictedWebAccess": False, "gambling": False, "lootBox": False, "gunsOrOtherWeapons": "NONE",
+               "advertising": True, "messagingAndChat": False, "socialMedia": False, "userGeneratedContent": False,
+               "parentalControls": False, "ageAssurance": False, "healthOrWellnessTopics": False}
+    # Apple takes every answer in one request (and can't be read back); try with the 13+ override, then without
+    for extra in ({"ageRatingOverrideV2": "THIRTEEN_PLUS"}, {}):
+        if put({**answers, **extra}) is not None:
+            print("Age rating written", extra or "(no override: Apple works the rating out from the answers)")
+            return
+    print("::warning::age rating not written; answer the questions in App Store Connect")
 
 
 def apply(listing):
