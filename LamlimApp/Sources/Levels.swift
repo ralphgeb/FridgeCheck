@@ -144,6 +144,15 @@ struct Level {
                 && q.x > 20 && q.x < info.w - 20
         }
         func length(_ art: ItemArt) -> CGFloat { art.size.width * k * 0.62 }
+        func rect(_ p: P3, _ art: ItemArt) -> CGRect {
+            let q = picture(p), z = info.zoom * k
+            return CGRect(x: q.x - art.anchor.x * z, y: q.y - art.anchor.y * z, width: art.size.width * z, height: art.size.height * z)
+        }
+        func overlapShare(_ a: CGRect, _ b: CGRect) -> CGFloat {
+            let i = a.intersection(b)
+            guard !i.isNull, i.width > 0, i.height > 0 else { return 0 }
+            return i.width * i.height / max(1, min(a.width * a.height, b.width * b.height))
+        }
 
         // ---- placing things like a person tidying a set, not tipping out a bag ----
         // Every surface gets its share. Each thing goes where there is most room (the best of a few tries),
@@ -226,6 +235,12 @@ struct Level {
                 let p = P3(x: S.x0 + m + rand() * max(0, S.x1 - S.x0 - 2 * m),
                            y: S.y0 + m + rand() * max(0, S.y1 - S.y0 - 2 * m), z: S.z)
                 guard inBand(p, art), !hidden(p, art, cubby: S.maxW > 0) else { continue }
+                // a heap comes apart in box order: things placed later (for earlier boxes) must land in front of
+                // whatever they overlap, never tucked behind it, or they'd be buried under things needed later
+                let me = rect(p, art)
+                if placed.contains(where: { q in
+                    q.root > p.x + p.y - 0.5 && overlapShare(me, rect(q.p, store.item(q.art))) > 0.06
+                }) { continue }
                 var gap = CGFloat.infinity      // room left before touching the nearest neighbour, as a share of this thing's size
                 for q in placed where q.level == 0 && abs(q.p.z - p.z) < 15 {
                     let d = hypot(q.p.x - p.x, q.p.y - p.y) - (r + radius(store.item(q.art)))
@@ -283,7 +298,11 @@ struct Level {
                 var p = base.p
                 if S.axis == "y" { p.y += shift } else { p.x += shift }
                 p.z += ba.thickness * k
-                if inBand(p, art) {
+                let me = rect(p, art)
+                let buried = placed.indices.contains { q in
+                    q != b && placed[q].root > base.root + 0.5 && overlapShare(me, rect(placed[q].p, store.item(placed[q].art))) > 0.06
+                }
+                if inBand(p, art) && !buried {
                     stackTop[b] = 1
                     placed.append(Placed(cat: w.0, art: w.1, p: p, flip: rng.next() % 2 == 0, under: b, level: base.level + 1, root: base.root, spot: base.spot, tilt: tiltFor(w.0)))
                     continue
