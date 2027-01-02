@@ -89,20 +89,15 @@ struct HomeView: View {
     }
 }
 
-/// The game's logo, in the chunky toy-box style of the genre but our own: لملم in glossy yellow bubble letters
-/// sitting on a red majlis cushion with a Sadu band, and LAMLIM in white on the cushion.
+/// The game's logo, in the same style as the app icon: a turquoise tile with لملم in white, LAMLIM under it
+/// and a Sadu band (drawn by art/logo_options.py into ArtOut/title.png).
 struct GameLogo: View {
     var body: some View {
-        ZStack(alignment: .top) {
-            MajlisCushion()
-                .frame(width: 316, height: 100)
-                .overlay(alignment: .top) { BubbleText(text: "LAMLIM", font: .system(size: 50, weight: .black, design: .rounded),
-                                      fill: [.white, Color(hex: 0xDCEBFF)], outline: 6).padding(.top, 12) }
-                .padding(.top, 162)
-            BubbleText(text: "لملم", font: Theme.display(134),
-                       fill: [Color(hex: 0xFFF27A), Color(hex: 0xFFD21F), Color(hex: 0xFFA800)], outline: 7)
-        }
-        .frame(height: 274)
+        Image(uiImage: UIImage(named: "title.png") ?? UIImage()).resizable().scaledToFit()
+            .frame(width: 300)
+            .shadow(color: .black.opacity(0.3), radius: 10, y: 6)
+            .padding(.vertical, 20)
+            .accessibilityLabel(t("لملم", "Lamlim"))
     }
 }
 

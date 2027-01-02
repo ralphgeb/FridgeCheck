@@ -111,3 +111,39 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def home_title():
+    """The home screen's title in the icon's style (option A): a wide turquoise tile, white لملم with a deep edge,
+    LAMLIM small under it and the Sadu band along the bottom. Written to Sources/ArtOut/title.png (transparent corners)."""
+    W, H = 900, 470
+    tile = Image.new('RGBA', (W, H))
+    d = ImageDraw.Draw(tile)
+    for y in range(H):
+        t = y / (H - 1)
+        d.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip((38, 200, 190), (8, 120, 124))) + (255,))
+    y0 = H - 78
+    d.rectangle((0, y0, W, y0 + 46), fill=(184, 50, 47, 255))
+    for i, x in enumerate(range(-30, W + 40, 40)):
+        d.polygon([(x, y0 + 40), (x + 20, y0 + 6), (x + 40, y0 + 40)], fill=(255, 255, 255, 255) if i % 2 else (31, 26, 23, 255))
+    w = word('لملم', 'Lalezar-Regular.ttf', 300, (255, 255, 255), depth=18, depth_col=(7, 84, 88))
+    paste_center(tile, w, W / 2, 175, shadow=12)
+    f = ImageFont.truetype(os.path.join(FONTS, 'BalooBhaijaan2.ttf'), 50)
+    f.set_variation_by_axes([800])
+    text, sp = 'LAMLIM', 14
+    tw = sum(f.getlength(c) for c in text) + sp * (len(text) - 1)
+    x = (W - tw) / 2
+    for c in text:
+        d.text((x, 322), c, font=f, fill=(255, 255, 255, 235))
+        x += f.getlength(c) + sp
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, W - 1, H - 1), 90, fill=255)
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0)); out.paste(tile, (0, 0), mask)
+    # a soft white rim
+    ImageDraw.Draw(out).rounded_rectangle((3, 3, W - 4, H - 4), 88, outline=(255, 255, 255, 200), width=6)
+    out.save(os.path.join(ART, 'title.png'), optimize=True)
+    print('title.png written')
+
+
+if __name__ == '__main__' and os.environ.get('TITLE'):
+    home_title()

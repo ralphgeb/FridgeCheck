@@ -19,7 +19,7 @@ struct Page { let shot: String; let ar: (String, String); let en: (String, Strin
 let pages: [Page] = [
     Page(shot: "hero", ar: ("لملم الفوضى!", "رتّب الغرفة واملأ السلال"), en: ("Tidy up the mess!", "Sort every room, fill every box"),
          top: 0xFFE3B0, bottom: 0xF6C27A, deco: ["i_mugs_cat", "i_socks_argyle", "i_candles_jar"]),
-    Page(shot: "level3", ar: ("غرف مليانة أغراض", "دوّر تحت الكوم وطلّع كل شي"), en: ("Rooms packed with stuff", "Dig through the heaps"),
+    Page(shot: "level4", ar: ("غرف مليانة أغراض", "دوّر تحت الكوم وطلّع كل شي"), en: ("Rooms packed with stuff", "Dig through the heaps"),
          top: 0xF9D2C4, bottom: 0xE9A48E, deco: ["i_pastries_croissant", "i_bowls_blue"]),
     Page(shot: "play", ar: ("اضغط ويطير للسلة", "كل غرض له سلته"), en: ("Tap it, it flies home", "Every thing has its box"),
          top: 0xD5ECD9, bottom: 0x9ED2AE, deco: ["i_juices_orange", "i_remotes_tv"]),

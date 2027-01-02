@@ -85,7 +85,7 @@ jobs:
 
       - name: Photograph (Arabic and English)
         run: |
-          N=""; for s in hero level3 play level8 level10 level6; do N="$N $s ${s}_en"; done
+          N=""; for s in hero level4 play level8 level10 level6; do N="$N $s ${s}_en"; done
           SLOW=4 zsh tools/shots.sh $N
           # iPad, landscape (the simulator saves it sideways: turned upright)
           SIM=$IPAD OUT=screens/ipad ROTATE=270 SLOW=4 zsh tools/shots.sh $N
