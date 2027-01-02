@@ -1,4 +1,4 @@
-"""Lamlim's app icon: the game's teal Sadu basket overflowing with its painted things, on warm sun rays.
+"""Earlier Lamlim icon (basket overflowing). Not used now: art/icon.png is option A from art/logo_options.py.
 python3 art/icon.py  ->  art/icon.png (1024 x 1024, opaque). tools/make_icon.swift copies it into the app before each build."""
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter
