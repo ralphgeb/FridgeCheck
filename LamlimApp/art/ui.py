@@ -15,7 +15,7 @@ STYLES = {
 }
 
 
-def basket(style, part):
+def basket(style, part, scale=3):
     w, c = style['wicker'], style['cloth']
     dark, light = shade(w, 0.72), shade(w, 1.18)
     o = []
@@ -67,7 +67,7 @@ def basket(style, part):
             hx = cx + side * (tw - 2)
             o.append(f'<path d="M{hx},{top + 4} q{side * 12},2 {side * 9},14" stroke="{ink(w)}" stroke-width="4.6" fill="none" stroke-linecap="round"/>')
             o.append(f'<path d="M{hx},{top + 4} q{side * 12},2 {side * 9},14" stroke="{shade(w, 1.05)}" stroke-width="2.8" fill="none" stroke-linecap="round"/>')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W * 3}" height="{H * 3}" viewBox="0 0 {W} {H}">'
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W * scale}" height="{H * scale}" viewBox="0 0 {W} {H}">'
            f'<defs>{"".join(defs)}</defs>{"".join(o)}</svg>')
     return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
 
